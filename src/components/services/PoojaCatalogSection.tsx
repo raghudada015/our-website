@@ -1,0 +1,230 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo } from "react";
+import { useAppStore } from "@/components/layout/AppStoreProvider";
+import { isInquiryService } from "@/lib/currency";
+import { SACRED_COPY } from "@/lib/i18n";
+import { ACHARYA_PROFILE } from "@/lib/mockData";
+import type { Service } from "@/lib/types";
+
+function getPoojaDeliveryBadge(service: Service): string {
+  if (service.category === "online_pooja") {
+    return "Live Video from India";
+  }
+  const hasOnline = service.deliveryModes.includes("online_video");
+  const hasOnSite =
+    service.deliveryModes.includes("in_person_residence") ||
+    service.deliveryModes.includes("in_person_temple");
+
+  if (hasOnSite && hasOnline) {
+    return "On-Site / Live Sankalp";
+  }
+  if (hasOnline) {
+    return "Live Video Participation";
+  }
+  return "On-Site Vidhi";
+}
+
+const NRI_EPOOJA_STEPS = [
+  "Share family members' names, Gotra, and preferred tithi or auspicious date window.",
+  "Pujya Shree Raghu Dada performs the authentic Vedic Vidhi in India at the finalized Muhurat.",
+  "Your family joins live via Zoom or WhatsApp Video for Sankalp, Mantra, and Aarti from anywhere in the world.",
+] as const;
+
+const SAMAGRI_DAKSHINA_POINTS = [
+  "Receive a clear, itemized Samagri checklist once your ritual scope is finalized.",
+  "For Live E-Poojas and select India rituals, Samagri can be arranged directly by our Seva Desk.",
+  "Dakshina is discussed transparently during your inquiry call — no hidden charges or rigid online tiers.",
+] as const;
+
+export function PoojaCatalogSection() {
+  const { services, locale } = useAppStore();
+  const servicesCopy = SACRED_COPY[locale].servicesPage;
+
+  const poojaServices = useMemo(
+    () =>
+      services
+        .filter(
+          (service) =>
+            service.isActive &&
+            service.kind === "pooja_vidhi" &&
+            isInquiryService(service)
+        )
+        .sort((a, b) => a.sortOrder - b.sortOrder),
+    [services]
+  );
+
+  return (
+    <section
+      id="pooja-epooja"
+      aria-labelledby="pooja-epooja-heading"
+      className="scroll-mt-20 bg-ivory py-16 md:py-24"
+    >
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Section Header */}
+        <div className="max-w-3xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] leading-relaxed text-marigold">
+            {servicesCopy.track2Heading}
+          </p>
+          <h2
+            id="pooja-epooja-heading"
+            className="mt-2.5 font-display text-3xl font-semibold leading-snug tracking-tight text-ink md:text-4xl"
+          >
+            Vedic Poojas, Havan &amp; Live NRI E-Pooja
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-umber sm:text-base">
+            Whether performed in person in India or via Live Video Sankalp for
+            overseas families, every ritual is tailored to your family&apos;s
+            Muhurat and tradition, with Dakshina decided together on a call.
+          </p>
+        </div>
+
+        {/* Pooja & Live E-Pooja Cards Grid */}
+        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {poojaServices.map((service) => {
+            const whatsappText = encodeURIComponent(
+              `Radhe Radhe! I would like to connect to plan "${service.title}" and discuss auspicious Muhurat, Samagri & Dakshina.`
+            );
+            const whatsappHref = `${ACHARYA_PROFILE.whatsappUrl}?text=${whatsappText}`;
+
+            return (
+              <article
+                key={service.id}
+                className="group relative flex flex-col justify-between rounded-2xl border border-border-subtle bg-parchment/75 p-6 transition-colors hover:border-marigold/80"
+              >
+                {/* Understated marigold top hairline on hover */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-6 top-0 h-[2px] rounded-full bg-marigold opacity-0 transition-opacity group-hover:opacity-100"
+                />
+
+                <div>
+                  {/* Top Metadata Row */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center rounded-full border border-border-subtle bg-ivory px-2.5 py-0.5 text-[11px] font-semibold text-kumkum">
+                      {getPoojaDeliveryBadge(service)}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-marigold/45 bg-ivory px-2.5 py-0.5 text-[11px] font-medium text-umber">
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-marigold"
+                      />
+                      <span>{servicesCopy.inquiryPriceNote}</span>
+                    </span>
+                  </div>
+
+                  {/* Title & Description */}
+                  <h3 className="mt-4 font-display text-2xl font-semibold leading-snug text-ink">
+                    {service.title}
+                  </h3>
+                  {service.sanskritSubtitle ? (
+                    <p
+                      lang="sa"
+                      className="mt-1 font-serif text-xs text-umber/90 sm:text-sm"
+                    >
+                      {service.sanskritSubtitle}
+                    </p>
+                  ) : null}
+                  <p className="mt-2.5 text-sm leading-relaxed text-umber">
+                    {service.shortDescription}
+                  </p>
+
+                  {/* Ritual Highlights List */}
+                  <ul className="mt-5 space-y-2 border-t border-border-subtle pt-4">
+                    {service.highlights.slice(0, 3).map((highlight) => (
+                      <li
+                        key={highlight}
+                        className="flex items-start gap-2.5 text-xs leading-relaxed text-ink/90 sm:text-sm"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-marigold"
+                        />
+                        <span>{highlight}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Mobile-First Dual Action Footer */}
+                <div className="mt-6 flex flex-col gap-2.5 border-t border-border-subtle pt-5">
+                  <Link
+                    href={`/contact?intent=pooja&service=${service.slug}`}
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border border-kumkum bg-ivory px-4 py-2.5 text-sm font-semibold text-kumkum transition-colors hover:border-marigold hover:bg-parchment"
+                  >
+                    <span>Connect to Inquire</span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
+
+                  <a
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border border-border-subtle bg-transparent px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold hover:bg-ivory/75 sm:text-sm"
+                  >
+                    <span>WhatsApp Desk Directly</span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+
+                  <Link
+                    href={`/services/${service.slug}`}
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 border border-border-subtle bg-ivory/60 px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold hover:bg-ivory sm:text-sm"
+                  >
+                    <span>View Offering Details</span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Live NRI E-Pooja & Samagri Transparency Box */}
+        <div className="mt-10 rounded-2xl border border-border-subtle bg-parchment p-6 md:p-8">
+          <div className="grid grid-cols-1 gap-8 divide-y divide-border-subtle md:grid-cols-2 md:divide-x md:divide-y-0">
+            {/* Left Column: How Live NRI E-Pooja Works */}
+            <div className="md:pr-6">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-marigold">
+                Worldwide Sankalp Participation
+              </p>
+              <h3 className="mt-1.5 font-display text-2xl font-semibold text-ink">
+                How Live NRI E-Pooja Works
+              </h3>
+              <ol className="mt-4 space-y-3">
+                {NRI_EPOOJA_STEPS.map((step, index) => (
+                  <li key={step} className="flex items-start gap-3">
+                    <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-ivory font-display text-xs font-semibold text-kumkum">
+                      0{index + 1}
+                    </span>
+                    <p className="text-sm leading-relaxed text-umber">{step}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            {/* Right Column: Samagri & Dakshina Clarity */}
+            <div className="pt-8 md:pl-8 md:pt-0">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-marigold">
+                Transparent Coordination
+              </p>
+              <h3 className="mt-1.5 font-display text-2xl font-semibold text-ink">
+                Samagri &amp; Dakshina Clarity
+              </h3>
+              <ol className="mt-4 space-y-3">
+                {SAMAGRI_DAKSHINA_POINTS.map((point, index) => (
+                  <li key={point} className="flex items-start gap-3">
+                    <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-ivory font-display text-xs font-semibold text-kumkum">
+                      0{index + 1}
+                    </span>
+                    <p className="text-sm leading-relaxed text-umber">{point}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,576 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { useAppStore } from "@/components/layout/AppStoreProvider";
+import { usePreferences } from "@/components/layout/PreferencesProvider";
+import { formatServicePriceLabel } from "@/lib/currency";
+import { openRazorpayCheckout } from "@/lib/razorpayClient";
+import type {
+  Booking,
+  ComputedSlot,
+  DeliveryMode,
+  DevoteeLanguage,
+  Payment,
+  PaymentMethod,
+  Service,
+} from "@/lib/types";
+import type { BookingIntakeFormState } from "./StepIntakeForm";
+
+interface StepReviewPayProps {
+  service: Service;
+  deliveryMode: DeliveryMode;
+  slot: ComputedSlot;
+  intakeData: BookingIntakeFormState;
+  onEditStep: (step: 1 | 2 | 3) => void;
+  onBack: () => void;
+  onConfirmed: (booking: Booking, payment: Payment) => void;
+}
+
+const MODE_LABELS: Record<DeliveryMode, string> = {
+  online_video: "Online Video (Zoom / WhatsApp)",
+  online_audio: "Online Audio Call",
+  in_person_temple: "In-Person Consultation",
+  in_person_residence: "In-Person Residence / Site Visit",
+  on_site_katha: "On-Site Event",
+};
+
+const LANGUAGE_LABELS: Record<DevoteeLanguage, string> = {
+  en: "English",
+  gu: "Gujarati",
+  hi: "Hindi",
+};
+
+const INR_METHODS: ReadonlyArray<{
+  id: Extract<PaymentMethod, "upi" | "card">;
+  title: string;
+  subtitle: string;
+}> = [
+  {
+    id: "upi",
+    title: "UPI (GPay / PhonePe / Paytm)",
+    subtitle: "Powered by Razorpay — Ready for Live Keys",
+  },
+  {
+    id: "card",
+    title: "Indian Debit / Credit Card / NetBanking",
+    subtitle: "Powered by Razorpay — Ready for Live Keys",
+  },
+];
+
+const USD_METHODS: ReadonlyArray<{
+  id: Extract<PaymentMethod, "card" | "apple_pay">;
+  title: string;
+  subtitle: string;
+}> = [
+  {
+    id: "card",
+    title: "International Card (Visa / Mastercard / Amex)",
+    subtitle: "Razorpay International / Stripe Ready",
+  },
+  {
+    id: "apple_pay",
+    title: "Global Wallet / Express Pay",
+    subtitle: "Razorpay International / Stripe Ready",
+  },
+];
+
+export function StepReviewPay({
+  service,
+  deliveryMode,
+  slot,
+  intakeData,
+  onEditStep,
+  onBack,
+  onConfirmed,
+}: StepReviewPayProps) {
+  const {
+    ingestServerBooking,
+    preferredCurrency: currency,
+    setPreferredCurrency: setCurrency,
+  } = useAppStore();
+  const { timeZone } = usePreferences();
+
+  const [inrMethod, setInrMethod] = useState<"upi" | "card">("upi");
+  const [usdMethod, setUsdMethod] = useState<"card" | "apple_pay">("card");
+  const [agreedToPolicy, setAgreedToPolicy] = useState(false);
+  const [policyError, setPolicyError] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [conflictError, setConflictError] = useState<string | null>(null);
+
+  const isVastuService = service.category === "muhurat_vastu";
+  const formattedFee = formatServicePriceLabel(service, currency);
+  const activePaymentMethod = currency === "INR" ? inrMethod : usdMethod;
+
+  const handleConfirmAndPay = async () => {
+    setConflictError(null);
+
+    if (!agreedToPolicy) {
+      setPolicyError(true);
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    const cityCountryParts = intakeData.countryCity
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const cityPart =
+      cityCountryParts.length > 1
+        ? cityCountryParts.slice(0, -1).join(", ")
+        : cityCountryParts[0] || "";
+    const countryPart =
+      cityCountryParts.length > 1
+        ? cityCountryParts[cityCountryParts.length - 1]
+        : intakeData.countryCity.trim();
+
+    const startTimeIST = slot.startTimeIST ?? "09:00";
+    const checkoutCurrency: "INR" | "USD" = currency === "INR" ? "INR" : "USD";
+
+    const payloadIntakeData = isVastuService
+      ? {
+          propertyType: intakeData.vastuPropertyType,
+          facingDirection: intakeData.vastuFacingDirection,
+          questions: [
+            intakeData.vastuPropertyLocation
+              ? `Location: ${intakeData.vastuPropertyLocation}`
+              : "",
+            intakeData.vastuFloorPlanNote
+              ? `Floor Plan: ${intakeData.vastuFloorPlanNote}`
+              : "",
+            intakeData.vastuQuestions || "Vastu Shastra Assessment",
+          ]
+            .filter(Boolean)
+            .join(" | "),
+        }
+      : {
+          birthDate: intakeData.dateOfBirth,
+          birthTime: intakeData.isBirthTimeUnknown
+            ? undefined
+            : intakeData.timeOfBirth || undefined,
+          isBirthTimeExact: !intakeData.isBirthTimeUnknown,
+          birthPlace: intakeData.placeOfBirth,
+          partnerName: intakeData.partnerName || undefined,
+          partnerBirthDate: intakeData.partnerDateOfBirth || undefined,
+          partnerBirthTime: intakeData.partnerTimeOfBirth || undefined,
+          partnerBirthPlace: intakeData.partnerPlaceOfBirth || undefined,
+          questions:
+            intakeData.astrologyQuestions || "General Jyotish Consultation",
+        };
+
+    try {
+      // Step 1: Initialize Razorpay / Demo Order on server (authoritative fee & slot check)
+      const orderRes = await fetch("/api/payments/razorpay/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          serviceId: service.id,
+          currency: checkoutCurrency,
+          dateISO: slot.anchorDate,
+          startTimeIST,
+          consultationMode: deliveryMode,
+          visitorTimeZone: timeZone,
+        }),
+      });
+
+      const orderJson = (await orderRes.json()) as {
+        ok?: boolean;
+        error?: string;
+        mode?: "live" | "demo";
+        keyId?: string | null;
+        orderId?: string;
+        amountSubunit?: number;
+        currency?: "INR" | "USD";
+        serviceTitle?: string;
+      };
+
+      if (!orderRes.ok || !orderJson.ok || !orderJson.orderId) {
+        setConflictError(
+          orderJson.error ||
+            "This sacred slot is no longer available. Please select another time."
+        );
+        setIsSubmitting(false);
+        return;
+      }
+
+      // Step 2: Open live Razorpay checkout or synthesize demo payment proof
+      let proof: {
+        razorpayOrderId: string;
+        razorpayPaymentId: string;
+        razorpaySignature: string;
+      };
+
+      if (orderJson.mode === "live" && orderJson.keyId) {
+        proof = await openRazorpayCheckout({
+          keyId: orderJson.keyId,
+          orderId: orderJson.orderId,
+          amountSubunit: orderJson.amountSubunit ?? 0,
+          currency: orderJson.currency ?? checkoutCurrency,
+          serviceTitle: orderJson.serviceTitle ?? service.title,
+          prefill: {
+            name: intakeData.fullName,
+            email: intakeData.email,
+            contact: intakeData.phoneWhatsApp,
+          },
+        });
+      } else {
+        proof = {
+          razorpayOrderId: orderJson.orderId,
+          razorpayPaymentId: `pay_demo_${Date.now()}`,
+          razorpaySignature: "demo_signature",
+        };
+      }
+
+      // Step 3: Verify payment signature & persist booking on server
+      const verifyRes = await fetch("/api/payments/razorpay/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          serviceId: service.id,
+          consultationMode: deliveryMode,
+          dateISO: slot.anchorDate,
+          startTimeIST,
+          currency: checkoutCurrency,
+          visitorTimeZone: timeZone,
+          fullName: intakeData.fullName,
+          email: intakeData.email,
+          phoneWhatsApp: intakeData.phoneWhatsApp,
+          city: cityPart || intakeData.countryCity.trim(),
+          country: countryPart || "India",
+          preferredLanguage: intakeData.preferredLanguage,
+          paymentMethod: activePaymentMethod,
+          intakeData: payloadIntakeData,
+          razorpayOrderId: proof.razorpayOrderId,
+          razorpayPaymentId: proof.razorpayPaymentId,
+          razorpaySignature: proof.razorpaySignature,
+        }),
+      });
+
+      const verifyJson = (await verifyRes.json()) as {
+        ok?: boolean;
+        error?: string;
+        booking?: Booking;
+        payment?: Payment;
+      };
+
+      if (
+        !verifyRes.ok ||
+        !verifyJson.ok ||
+        !verifyJson.booking ||
+        !verifyJson.payment
+      ) {
+        setConflictError(
+          verifyJson.error ||
+            "Unable to verify payment and confirm slot. Please try again."
+        );
+        setIsSubmitting(false);
+        return;
+      }
+
+      ingestServerBooking(verifyJson.booking, verifyJson.payment);
+      setIsSubmitting(false);
+      onConfirmed(verifyJson.booking, verifyJson.payment);
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Unable to complete checkout right now. Please try again.";
+      setConflictError(msg);
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Slot Conflict Alert */}
+      {conflictError ? (
+        <div
+          role="alert"
+          className="rounded-2xl border border-kumkum bg-parchment p-5"
+        >
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-kumkum">
+            Slot Unavailable
+          </p>
+          <p className="mt-1.5 text-sm leading-relaxed text-ink">
+            {conflictError}
+          </p>
+          <button
+            type="button"
+            onClick={() => onEditStep(2)}
+            className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-full border border-kumkum bg-ivory px-5 py-2 text-sm font-semibold text-kumkum transition-colors hover:border-marigold"
+          >
+            Choose Another Slot
+          </button>
+        </div>
+      ) : null}
+
+      {/* Review Card */}
+      <section
+        aria-labelledby="review-details-heading"
+        className="rounded-2xl border border-border-subtle bg-ivory p-6"
+      >
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-marigold">
+          Step 04 • Review &amp; Checkout
+        </p>
+        <h2
+          id="review-details-heading"
+          className="mt-1.5 font-display text-2xl font-semibold text-ink"
+        >
+          Review Your Consultation Summary
+        </h2>
+
+        <div className="mt-5 divide-y divide-border-subtle">
+          {/* 1. Service & Mode */}
+          <div className="flex items-start justify-between gap-4 pb-4">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-umber">
+                Consultation &amp; Mode
+              </p>
+              <p className="mt-1 font-display text-xl font-semibold text-ink">
+                {service.title}
+              </p>
+              <p className="mt-0.5 text-sm text-umber">
+                {MODE_LABELS[deliveryMode]} • {service.durationMinutes} mins
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onEditStep(1)}
+              className="inline-flex min-h-[44px] shrink-0 items-center px-2 text-xs font-semibold text-kumkum underline decoration-marigold/60 underline-offset-4 hover:text-kumkum-hover"
+            >
+              Edit
+            </button>
+          </div>
+
+          {/* 2. Date & Time */}
+          <div className="flex items-start justify-between gap-4 py-4">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-umber">
+                Confirmed Date &amp; Time
+              </p>
+              <p className="mt-1 text-sm font-semibold text-ink">
+                {slot.visitorDateLabel ?? slot.clientDate} •{" "}
+                {slot.clientTimeLabel}
+              </p>
+              {!slot.isSameZone ? (
+                <p className="mt-0.5 text-xs text-umber">
+                  IST Reference: {slot.istDateLabel ?? slot.anchorDate} •{" "}
+                  {slot.anchorTimeLabel}
+                </p>
+              ) : null}
+            </div>
+            <button
+              type="button"
+              onClick={() => onEditStep(2)}
+              className="inline-flex min-h-[44px] shrink-0 items-center px-2 text-xs font-semibold text-kumkum underline decoration-marigold/60 underline-offset-4 hover:text-kumkum-hover"
+            >
+              Edit
+            </button>
+          </div>
+
+          {/* 3. Client & Birth/Vastu Summary */}
+          <div className="flex items-start justify-between gap-4 pt-4">
+            <div className="min-w-0 flex-1 space-y-1.5 text-sm">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-umber">
+                Devotee &amp; Preparation Details
+              </p>
+              <p className="font-semibold text-ink">{intakeData.fullName}</p>
+              <p className="text-umber">
+                {intakeData.email} • {intakeData.phoneWhatsApp}
+              </p>
+              <p className="text-umber">
+                {intakeData.countryCity} • Language:{" "}
+                <strong className="font-medium text-ink">
+                  {LANGUAGE_LABELS[intakeData.preferredLanguage]}
+                </strong>
+              </p>
+
+              {isVastuService ? (
+                <p className="pt-1 text-xs leading-relaxed text-umber">
+                  <strong className="font-semibold text-ink">Property:</strong>{" "}
+                  {intakeData.vastuPropertyType} ({intakeData.vastuFacingDirection}
+                  ) — {intakeData.vastuPropertyLocation}
+                </p>
+              ) : (
+                <p className="pt-1 text-xs leading-relaxed text-umber">
+                  <strong className="font-semibold text-ink">
+                    Birth Details:
+                  </strong>{" "}
+                  {intakeData.dateOfBirth} •{" "}
+                  {intakeData.isBirthTimeUnknown
+                    ? "Approximate / Prashna"
+                    : intakeData.timeOfBirth}{" "}
+                  • {intakeData.placeOfBirth}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => onEditStep(3)}
+              className="inline-flex min-h-[44px] shrink-0 items-center px-2 text-xs font-semibold text-kumkum underline decoration-marigold/60 underline-offset-4 hover:text-kumkum-hover"
+            >
+              Edit
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Payment Method Selector */}
+      <section
+        aria-labelledby="payment-method-heading"
+        className="rounded-2xl border border-border-subtle bg-parchment/60 p-6"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2
+              id="payment-method-heading"
+              className="font-display text-2xl font-semibold text-ink"
+            >
+              Select Payment Method
+            </h2>
+            <p className="mt-0.5 text-xs text-umber sm:text-sm">
+              Active currency:{" "}
+              <strong className="font-semibold text-ink">
+                {currency === "INR" ? "INR (₹)" : "USD ($)"}
+              </strong>{" "}
+              • Fee:{" "}
+              <strong className="font-semibold text-kumkum">
+                {formattedFee}
+              </strong>
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setCurrency(currency === "INR" ? "USD" : "INR")}
+            className="inline-flex min-h-[44px] self-start items-center justify-center rounded-full border border-border-strong bg-ivory px-4 py-1.5 text-xs font-semibold text-kumkum transition-colors hover:border-marigold sm:self-auto"
+          >
+            Switch to {currency === "INR" ? "USD ($)" : "INR (₹)"}
+          </button>
+        </div>
+
+        <div
+          role="radiogroup"
+          aria-label="Payment method options"
+          className="mt-4 space-y-3"
+        >
+          {(currency === "INR" ? INR_METHODS : USD_METHODS).map((option) => {
+            const isSelected = activePaymentMethod === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                onClick={() => {
+                  if (currency === "INR") {
+                    setInrMethod(option.id as "upi" | "card");
+                  } else {
+                    setUsdMethod(option.id as "card" | "apple_pay");
+                  }
+                }}
+                className={`flex min-h-[60px] w-full items-center justify-between gap-4 rounded-xl border p-4 text-left transition-colors ${
+                  isSelected
+                    ? "border-kumkum bg-ivory ring-1 ring-kumkum/20"
+                    : "border-border-subtle bg-ivory/75 hover:border-marigold"
+                }`}
+              >
+                <div>
+                  <p className="text-sm font-semibold text-ink">
+                    {option.title}
+                  </p>
+                  <p className="mt-0.5 text-xs text-umber">{option.subtitle}</p>
+                </div>
+
+                <span
+                  aria-hidden="true"
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                    isSelected
+                      ? "border-marigold bg-marigold text-ivory"
+                      : "border-border-strong bg-parchment"
+                  }`}
+                >
+                  {isSelected ? (
+                    <span className="h-2 w-2 rounded-full bg-ivory" />
+                  ) : null}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Cancellation & Rescheduling Policy */}
+      <div className="rounded-2xl border border-border-subtle bg-ivory p-4">
+        <label className="flex min-h-[44px] cursor-pointer items-start gap-3 text-sm text-ink">
+          <input
+            type="checkbox"
+            checked={agreedToPolicy}
+            onChange={(e) => {
+              setAgreedToPolicy(e.target.checked);
+              if (e.target.checked) setPolicyError(false);
+            }}
+            className="mt-0.5 h-5 w-5 shrink-0 rounded border-border-strong accent-kumkum"
+          />
+          <span className="leading-relaxed">
+            I agree to the{" "}
+            <Link
+              href="/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="font-semibold text-kumkum underline decoration-marigold/60 underline-offset-4 hover:text-kumkum-hover"
+            >
+              Terms of Service
+            </Link>{" "}
+            and{" "}
+            <Link
+              href="/cancellation-policy"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="font-semibold text-kumkum underline decoration-marigold/60 underline-offset-4 hover:text-kumkum-hover"
+            >
+              Cancellation &amp; Rescheduling Policy
+            </Link>
+            : slots can be rescheduled with at least 12 hours&apos; prior notice
+            via the desk.
+          </span>
+        </label>
+        {policyError ? (
+          <p className="mt-2 text-xs font-medium text-kumkum">
+            Please acknowledge the 12-hour rescheduling policy to confirm your
+            booking.
+          </p>
+        ) : null}
+      </div>
+
+      {/* Bottom Checkout & Back Controls */}
+      <div className="flex flex-col-reverse gap-3 border-t border-border-subtle pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <button
+          type="button"
+          onClick={onBack}
+          disabled={isSubmitting}
+          className="inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-full border border-border-strong bg-ivory px-6 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-marigold sm:w-auto"
+        >
+          <span aria-hidden="true">←</span>
+          <span>Back to Details</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleConfirmAndPay}
+          disabled={isSubmitting}
+          className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full border border-kumkum bg-kumkum px-7 py-3 text-sm font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover disabled:cursor-wait disabled:opacity-80 sm:flex-1 sm:max-w-md"
+        >
+          <span>
+            {isSubmitting
+              ? "Confirming your sacred slot..."
+              : `Pay ${formattedFee} & Confirm Slot →`}
+          </span>
+        </button>
+      </div>
+    </div>
+  );
+}

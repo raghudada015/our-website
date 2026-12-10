@@ -1,0 +1,258 @@
+import { connection, type NextRequest } from "next/server";
+import { isAdminAuthenticated } from "@/lib/adminAuth";
+import { apiError, apiOk } from "@/lib/apiResponse";
+import {
+  getSupabaseAdminClient,
+  isSupabaseConfigured,
+  mapSacredMediaRow,
+} from "@/lib/supabaseServer";
+import type {
+  SacredMediaCategory,
+  SacredMediaItem,
+  SacredMediaPlatform,
+} from "@/lib/types";
+import { generateOpaqueId, sanitizeText } from "@/lib/validation";
+
+const ALLOWED_PLATFORMS = new Set<SacredMediaPlatform>([
+  "YouTube",
+  "Instagram",
+]);
+
+const ALLOWED_CATEGORIES = new Set<SacredMediaCategory>([
+  "Shrimad Bhagwat Katha",
+  "Astrology & Kundli",
+  "Vastu Guidance",
+  "Bhajan & Satsang",
+]);
+
+function normalizeSafeHttpsUrl(raw: string): string | null {
+  if (!raw || !raw.startsWith("https://")) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "https:") return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+export async function POST(request: NextRequest) {
+  await connection();
+
+  if (!(await isAdminAuthenticated())) {
+    return apiError("Unauthorized desk session.", 401, "UNAUTHORIZED");
+  }
+
+  let rawBody: unknown;
+  try {
+    rawBody = await request.json();
+  } catch {
+    return apiError("Malformed JSON request body.", 400, "INVALID_JSON");
+  }
+
+  if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+    return apiError("Request body must be a JSON object.", 400, "INVALID_BODY");
+  }
+
+  const body = rawBody as Record<string, unknown>;
+  const title = sanitizeText(body.title, 200);
+  const platform = sanitizeText(body.platform, 24) as SacredMediaPlatform;
+  const category = sanitizeText(body.category, 60) as SacredMediaCategory;
+  const rawExternalUrl = sanitizeText(body.externalUrl, 400);
+  const durationLabel = sanitizeText(body.durationLabel, 80);
+  const publishedLabel = sanitizeText(body.publishedLabel, 80);
+  const summary = sanitizeText(body.summary, 600);
+  const rawVideoId = sanitizeText(body.youtubeVideoId, 24);
+
+  if (
+    !title ||
+    !platform ||
+    !category ||
+    !rawExternalUrl ||
+    !durationLabel ||
+    !publishedLabel ||
+    !summary
+  ) {
+    return apiError(
+      "title, platform, category, externalUrl, durationLabel, publishedLabel, and summary are required.",
+      400,
+      "MISSING_REQUIRED_FIELDS"
+    );
+  }
+
+  if (!ALLOWED_PLATFORMS.has(platform)) {
+    return apiError(
+      "platform must be 'YouTube' or 'Instagram'.",
+      400,
+      "INVALID_PLATFORM"
+    );
+  }
+
+  if (!ALLOWED_CATEGORIES.has(category)) {
+    return apiError(
+      "category must be Shrimad Bhagwat Katha, Astrology & Kundli, Vastu Guidance, or Bhajan & Satsang.",
+      400,
+      "INVALID_CATEGORY"
+    );
+  }
+
+  const externalUrl = normalizeSafeHttpsUrl(rawExternalUrl);
+  if (!externalUrl) {
+    return apiError(
+      "externalUrl must be a valid https:// URL.",
+      400,
+      "INVALID_EXTERNAL_URL"
+    );
+  }
+
+  let youtubeVideoId: string | undefined;
+  if (rawVideoId) {
+    if (!/^[A-Za-z0-9_-]{11}$/.test(rawVideoId)) {
+      return apiError(
+        "youtubeVideoId must be a valid 11-character YouTube video ID.",
+        400,
+        "INVALID_YOUTUBE_ID"
+      );
+    }
+    youtubeVideoId = rawVideoId;
+  }
+
+  const rawId = sanitizeText(body.id, 80);
+  const id = rawId || generateOpaqueId("sm");
+
+  const item: SacredMediaItem = {
+    id,
+    title,
+    platform,
+    category,
+    externalUrl,
+    youtubeVideoId,
+    durationLabel,
+    publishedLabel,
+    summary,
+    isFeatured: body.isFeatured === true,
+    isPublished: body.isPublished !== false,
+  };
+
+  try {
+    if (isSupabaseConfigured()) {
+      const supabase = getSupabaseAdminClient();
+      if (!supabase) {
+        return apiError(
+          "Database client could not be initialized.",
+          500,
+          "DB_UNAVAILABLE"
+        );
+      }
+
+      const { data, error } = await supabase
+        .from("media_items")
+        .upsert(
+          {
+            id: item.id,
+            title: item.title,
+            platform: item.platform,
+            category: item.category,
+            external_url: item.externalUrl,
+            youtube_video_id: item.youtubeVideoId ?? null,
+            duration_label: item.durationLabel,
+            published_label: item.publishedLabel,
+            summary: item.summary,
+            is_featured: item.isFeatured,
+            is_published: item.isPublished,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "id" }
+        )
+        .select("*")
+        .single();
+
+      if (error || !data) {
+        console.error("POST /api/admin/media Supabase error:", error);
+        return apiError(
+          "Failed to save sacred media item.",
+          500,
+          "DB_WRITE_FAILED"
+        );
+      }
+
+      return apiOk({
+        source: "supabase" as const,
+        item: mapSacredMediaRow(data as Record<string, unknown>),
+      });
+    }
+
+    return apiOk({
+      source: "demo" as const,
+      item,
+    });
+  } catch (err) {
+    console.error("POST /api/admin/media unexpected error:", err);
+    return apiError(
+      "Unable to save sacred media item.",
+      500,
+      "INTERNAL_ERROR"
+    );
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  await connection();
+
+  if (!(await isAdminAuthenticated())) {
+    return apiError("Unauthorized desk session.", 401, "UNAUTHORIZED");
+  }
+
+  const deletedId = sanitizeText(request.nextUrl.searchParams.get("id"), 80);
+  if (!deletedId) {
+    return apiError(
+      "Query parameter 'id' is required to delete a media item.",
+      400,
+      "MISSING_MEDIA_ID"
+    );
+  }
+
+  try {
+    if (isSupabaseConfigured()) {
+      const supabase = getSupabaseAdminClient();
+      if (!supabase) {
+        return apiError(
+          "Database client could not be initialized.",
+          500,
+          "DB_UNAVAILABLE"
+        );
+      }
+
+      const { error } = await supabase
+        .from("media_items")
+        .delete()
+        .eq("id", deletedId);
+
+      if (error) {
+        console.error("DELETE /api/admin/media Supabase error:", error);
+        return apiError(
+          "Failed to delete sacred media item.",
+          500,
+          "DB_DELETE_FAILED"
+        );
+      }
+
+      return apiOk({
+        source: "supabase" as const,
+        deletedId,
+      });
+    }
+
+    return apiOk({
+      source: "demo" as const,
+      deletedId,
+    });
+  } catch (err) {
+    console.error("DELETE /api/admin/media unexpected error:", err);
+    return apiError(
+      "Unable to delete sacred media item.",
+      500,
+      "INTERNAL_ERROR"
+    );
+  }
+}

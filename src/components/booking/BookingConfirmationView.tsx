@@ -1,0 +1,294 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { SacredVoucherCard } from "@/components/ui/SacredVoucherCard";
+import { downloadBookingIcs } from "@/lib/calendarIcs";
+import { recordSavedSacredReference } from "@/lib/devoteeMemory";
+import { ACHARYA_PROFILE } from "@/lib/mockData";
+import {
+  ANCHOR_TIMEZONE,
+  formatReadableDateInTimezone,
+  getTimezoneShortCode,
+  isIndiaTimezone,
+} from "@/lib/timezone";
+import type { Booking, Payment, Service } from "@/lib/types";
+import { SessionPrepCard } from "./SessionPrepCard";
+
+interface BookingConfirmationViewProps {
+  booking: Booking;
+  payment: Payment | null;
+  service: Service | null;
+}
+
+function formatTimeRange(
+  startUtc: string,
+  endUtc: string,
+  timeZone: string
+): string {
+  const fmt = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+  const start = fmt.format(new Date(startUtc)).replace(/\s+/g, " ").trim();
+  const end = fmt.format(new Date(endUtc)).replace(/\s+/g, " ").trim();
+  const code = getTimezoneShortCode(timeZone, new Date(startUtc));
+  return `${start} – ${end} ${code}`;
+}
+
+export function BookingConfirmationView({
+  booking,
+  payment,
+  service,
+}: BookingConfirmationViewProps) {
+  const startDate = new Date(booking.slot.startTimeUtc);
+  const clientDateLabel = formatReadableDateInTimezone(
+    startDate,
+    booking.slot.clientTimezone
+  );
+  const clientTimeLabel = formatTimeRange(
+    booking.slot.startTimeUtc,
+    booking.slot.endTimeUtc,
+    booking.slot.clientTimezone
+  );
+  const istTimeLabel = formatTimeRange(
+    booking.slot.startTimeUtc,
+    booking.slot.endTimeUtc,
+    ANCHOR_TIMEZONE
+  );
+  const showDualTime = !isIndiaTimezone(booking.slot.clientTimezone);
+
+  const isVastu = service?.category === "muhurat_vastu";
+  const startTimeIST = new Intl.DateTimeFormat("en-US", {
+    timeZone: ANCHOR_TIMEZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  })
+    .format(startDate)
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const resolvedServiceTitle = service?.title ?? booking.serviceTitleSnapshot;
+  const canonicalTrackPath = `/track?ref=${encodeURIComponent(
+    booking.bookingReference
+  )}`;
+
+  const [copiedTrackLink, setCopiedTrackLink] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    recordSavedSacredReference({
+      referenceId: booking.bookingReference,
+      kind: "booking",
+      title: resolvedServiceTitle,
+      contactIdentifier:
+        booking.clientEmailSnapshot || booking.clientPhoneSnapshot,
+      dateLabel: `${booking.slot.dateAnchor} • ${startTimeIST} IST`,
+    });
+  }, [
+    booking.bookingReference,
+    booking.clientEmailSnapshot,
+    booking.clientPhoneSnapshot,
+    booking.slot.dateAnchor,
+    resolvedServiceTitle,
+    startTimeIST,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  async function handleCopyTrackLink() {
+    if (typeof window === "undefined") return;
+    try {
+      await navigator.clipboard.writeText(
+        `${window.location.origin}${canonicalTrackPath}`
+      );
+      setCopiedTrackLink(true);
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = setTimeout(() => {
+        setCopiedTrackLink(false);
+      }, 2500);
+    } catch {
+      setCopiedTrackLink(false);
+    }
+  }
+
+  const whatsappConfirmText = encodeURIComponent(
+    [
+      "Radhe Radhe! My consultation is confirmed.",
+      `Booking Ref: ${booking.bookingReference}`,
+      `Service: ${booking.serviceTitleSnapshot}`,
+      `Date & Time: ${clientDateLabel}, ${clientTimeLabel}${
+        showDualTime ? ` (${istTimeLabel})` : ""
+      }`,
+      `Name: ${booking.clientNameSnapshot}`,
+    ].join("\n")
+  );
+  const whatsappHref = `${ACHARYA_PROFILE.whatsappUrl}?text=${whatsappConfirmText}`;
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-8">
+      {/* Sacred Confirmation Header */}
+      <div className="no-print text-center">
+        <div
+          aria-hidden="true"
+          className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-marigold/65 bg-parchment text-kumkum"
+        >
+          <svg viewBox="0 0 24 24" fill="none" className="h-7 w-7">
+            <path
+              d="M5 12.5L9.5 17L19 7.5"
+              stroke="#C88A2B"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
+
+        <p className="mt-4 font-serif text-xs font-semibold uppercase tracking-[0.2em] text-marigold sm:text-sm">
+          Radhe Radhe • Your Consultation Is Confirmed
+        </p>
+        <h1 className="mt-2 font-display text-3xl font-semibold text-ink sm:text-4xl">
+          Booking Confirmed
+        </h1>
+      </div>
+
+      {/* Centerpiece Printable Voucher & Receipt */}
+      <SacredVoucherCard
+        kind="booking"
+        booking={booking}
+        serviceTitle={resolvedServiceTitle}
+        paymentRef={payment?.receiptNumber ?? booking.paymentId}
+        visitorTimeZone={booking.slot.clientTimezone}
+        onDownloadIcs={() => downloadBookingIcs(booking, service)}
+      />
+
+      {/* Direct Status Link Strip */}
+      <div className="no-print flex flex-col gap-2.5 rounded-xl border border-border-subtle bg-[#F3ECE1] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-umber">
+            Direct Status Link
+          </p>
+          <Link
+            href={canonicalTrackPath}
+            className="mt-0.5 block truncate font-mono text-xs font-medium text-kumkum underline decoration-marigold/60 underline-offset-4 hover:text-kumkum-hover sm:text-sm"
+          >
+            /track?ref={booking.bookingReference}
+          </Link>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void handleCopyTrackLink()}
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-border-strong bg-[#FAF6F0] px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kumkum/40 sm:text-sm"
+        >
+          {copiedTrackLink ? "Copied ✓" : "Copy Track Link"}
+        </button>
+      </div>
+
+      {/* Interactive Pre-Session Preparation Checklist */}
+      <SessionPrepCard
+        bookingRef={booking.bookingReference}
+        devoteeName={booking.clientNameSnapshot}
+        serviceTitle={service?.title ?? booking.serviceTitleSnapshot}
+        category={service?.category ?? "vedic_astrology"}
+        dateISO={booking.slot.dateAnchor}
+        startTimeIST={startTimeIST}
+      />
+
+      {/* Next Steps Checklist */}
+      <section
+        aria-labelledby="next-steps-heading"
+        className="no-print rounded-2xl border border-border-subtle bg-parchment/75 p-6 md:p-8"
+      >
+        <h2
+          id="next-steps-heading"
+          className="font-display text-2xl font-semibold text-ink"
+        >
+          Next Steps Before Your Session
+        </h2>
+        <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-umber sm:text-sm">
+          <li className="flex items-start gap-2.5">
+            <span
+              aria-hidden="true"
+              className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-marigold"
+            />
+            <span>
+              Your video link and session reminder will be shared to{" "}
+              <strong className="font-medium text-ink">
+                {booking.clientPhoneSnapshot}
+              </strong>{" "}
+              and{" "}
+              <strong className="font-medium text-ink">
+                {booking.clientEmailSnapshot}
+              </strong>
+              .
+            </span>
+          </li>
+          <li className="flex items-start gap-2.5">
+            <span
+              aria-hidden="true"
+              className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-marigold"
+            />
+            <span>
+              {isVastu
+                ? "Have a floor plan PDF or photo? Send it directly on our WhatsApp desk (+91 63555 80770) right now so Pujya Shree Raghu Dada can review it beforehand."
+                : "Keep your birth details and up to three focused questions ready so you get the most clarity from your session."}
+            </span>
+          </li>
+          <li className="flex items-start gap-2.5">
+            <span
+              aria-hidden="true"
+              className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-marigold"
+            />
+            <span>
+              If you ever need to reschedule, message our desk at least 12 hours
+              prior at {ACHARYA_PROFILE.kathaContactDisplay}.
+            </span>
+          </li>
+        </ul>
+
+        <div className="mt-6">
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-full border border-kumkum bg-kumkum px-6 py-3 text-sm font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover sm:w-auto"
+          >
+            <span>Send Confirmation on WhatsApp Desk</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </section>
+
+      {/* Footer Navigation Links */}
+      <div className="no-print flex flex-wrap items-center justify-center gap-4">
+        <Link
+          href="/"
+          className="inline-flex min-h-[44px] items-center px-4 text-sm font-semibold text-kumkum underline decoration-marigold/70 underline-offset-4 hover:text-kumkum-hover"
+        >
+          Return to Home
+        </Link>
+        <span aria-hidden="true" className="text-border-strong">
+          •
+        </span>
+        <Link
+          href="/services"
+          className="inline-flex min-h-[44px] items-center px-4 text-sm font-semibold text-umber underline decoration-border-strong underline-offset-4 hover:text-ink"
+        >
+          Explore Services
+        </Link>
+      </div>
+    </div>
+  );
+}

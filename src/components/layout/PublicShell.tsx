@@ -1,0 +1,44 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { Footer } from "./Footer";
+import { MobileQuickBar } from "./MobileQuickBar";
+import { Navbar } from "./Navbar";
+import { TopDevotionalBar } from "./TopDevotionalBar";
+
+export function PublicShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const isAdminRoute = pathname?.startsWith("/admin") ?? false;
+
+  const skipLink = (
+    <a
+      href="#main-content"
+      className="skip-to-content inline-flex min-h-[44px] items-center justify-center rounded-full border border-kumkum bg-ivory px-5 py-2 text-sm font-semibold text-kumkum shadow-[var(--shadow-card)]"
+    >
+      Skip to main content
+    </a>
+  );
+
+  if (isAdminRoute) {
+    return (
+      <>
+        {skipLink}
+        {children}
+      </>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      {skipLink}
+      <TopDevotionalBar />
+      <Navbar />
+      <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+        {children}
+      </div>
+      <Footer />
+      <MobileQuickBar />
+    </div>
+  );
+}

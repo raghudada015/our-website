@@ -1,0 +1,620 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useAppStore } from "@/components/layout/AppStoreProvider";
+import { usePreferences } from "@/components/layout/PreferencesProvider";
+import {
+  generateSlotsForDate,
+  getAvailableDatesSummary,
+  type DateAvailabilitySummary,
+} from "@/lib/slotEngine";
+import {
+  ANCHOR_TIMEZONE,
+  SUPPORTED_TIMEZONES,
+  formatDateISOInTimezone,
+  getTimezoneShortCode,
+  isIndiaTimezone,
+  istDateTimeToUtc,
+} from "@/lib/timezone";
+import type {
+  ComputedSlot,
+  DeliveryMode,
+  ISODateString,
+  IanaTimezone,
+  Service,
+} from "@/lib/types";
+
+interface StepDateTimeSelectProps {
+  service: Service;
+  selectedMode: DeliveryMode | null;
+  selectedDateISO: ISODateString | null;
+  selectedSlot: ComputedSlot | null;
+  onSelectDate: (dateISO: ISODateString) => void;
+  onSelectSlot: (slot: ComputedSlot) => void;
+}
+
+type DayPeriod = "Morning" | "Afternoon" | "Evening";
+
+function getDateTileParts(dateISO: ISODateString): {
+  weekday: string;
+  day: string;
+  month: string;
+} {
+  const istMidday = istDateTimeToUtc(dateISO, "12:00");
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: ANCHOR_TIMEZONE,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).formatToParts(istMidday);
+
+  return {
+    weekday: parts.find((p) => p.type === "weekday")?.value ?? "",
+    day: parts.find((p) => p.type === "day")?.value ?? "",
+    month: parts.find((p) => p.type === "month")?.value ?? "",
+  };
+}
+
+function getVisitorLocalHour(
+  utcIso: string,
+  timeZone: IanaTimezone
+): number {
+  try {
+    const formatted = new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      hour: "2-digit",
+      hour12: false,
+    }).format(new Date(utcIso));
+    const hour = Number(formatted);
+    return Number.isNaN(hour) ? 12 : hour % 24;
+  } catch {
+    return 12;
+  }
+}
+
+function getDayPeriod(hour: number): DayPeriod {
+  if (hour < 12) return "Morning";
+  if (hour < 17) return "Afternoon";
+  return "Evening";
+}
+
+function extractStartLabel(rangeLabel: string): string {
+  const parts = rangeLabel.split("–");
+  return parts[0]?.trim() ?? rangeLabel;
+}
+
+export function StepDateTimeSelect({
+  service,
+  selectedMode,
+  selectedDateISO,
+  selectedSlot,
+  onSelectDate,
+  onSelectSlot,
+}: StepDateTimeSelectProps) {
+  const {
+    availabilityRules,
+    overrides,
+    blockedRanges,
+    bookings,
+    dataSource,
+  } = useAppStore();
+  const {
+    timeZone,
+    setTimeZone,
+    detectedTimezone,
+    isHydrated,
+    clientSessionTimestamp,
+  } = usePreferences();
+
+  const serverSlotRequestKey = `${service.id}|${timeZone}|${selectedDateISO ?? ""}`;
+  const [serverSlotsState, setServerSlotsState] = useState<{
+    requestKey: string;
+    source: "supabase" | "demo";
+    selectedDateISO: ISODateString;
+    datesSummary: DateAvailabilitySummary[];
+    isBlocked: boolean;
+    unavailableReason: string | null;
+    slots: ComputedSlot[];
+  } | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+    const key = `${service.id}|${timeZone}|${selectedDateISO ?? ""}`;
+    const query = new URLSearchParams({
+      serviceId: service.id,
+      tz: timeZone,
+    });
+    if (selectedDateISO) {
+      query.set("date", selectedDateISO);
+    }
+
+    fetch(`/api/slots?${query.toString()}`, {
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          json: {
+            ok?: boolean;
+            source?: "supabase" | "demo";
+            selectedDateISO?: ISODateString;
+            datesSummary?: DateAvailabilitySummary[];
+            isBlocked?: boolean;
+            unavailableReason?: string | null;
+            slots?: ComputedSlot[];
+          } | null
+        ) => {
+          if (cancelled || !json?.ok || json.source !== "supabase") {
+            return;
+          }
+          setServerSlotsState({
+            requestKey: key,
+            source: json.source,
+            selectedDateISO: json.selectedDateISO ?? selectedDateISO ?? "",
+            datesSummary: json.datesSummary ?? [],
+            isBlocked: Boolean(json.isBlocked),
+            unavailableReason: json.unavailableReason ?? null,
+            slots: json.slots ?? [],
+          });
+        }
+      )
+      .catch(() => {
+        // Offline / demo gracefully falls back to local slotEngine computation
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [service.id, timeZone, selectedDateISO]);
+
+  const timezoneOptions = useMemo(() => {
+    const base = [...SUPPORTED_TIMEZONES];
+    const seen = new Set(base.map((item) => item.iana));
+
+    if (detectedTimezone && !seen.has(detectedTimezone)) {
+      seen.add(detectedTimezone);
+      base.unshift({
+        iana: detectedTimezone,
+        label: `Detected (${detectedTimezone.replace(/_/g, " ")})`,
+        shortCode: getTimezoneShortCode(detectedTimezone),
+        regionGroup: isIndiaTimezone(detectedTimezone)
+          ? "India"
+          : "North America",
+      });
+    }
+
+    if (timeZone && !seen.has(timeZone)) {
+      base.unshift({
+        iana: timeZone,
+        label: timeZone.replace(/_/g, " "),
+        shortCode: getTimezoneShortCode(timeZone),
+        regionGroup: isIndiaTimezone(timeZone) ? "India" : "North America",
+      });
+    }
+
+    return base;
+  }, [detectedTimezone, timeZone]);
+
+  const nowDate = useMemo(
+    () => (clientSessionTimestamp ? new Date(clientSessionTimestamp) : null),
+    [clientSessionTimestamp]
+  );
+
+  const startDateISO = useMemo(
+    () =>
+      nowDate
+        ? formatDateISOInTimezone(nowDate, ANCHOR_TIMEZONE)
+        : "2026-12-09",
+    [nowDate]
+  );
+
+  const activeServerSlots =
+    dataSource === "supabase" &&
+    serverSlotsState &&
+    serverSlotsState.requestKey === serverSlotRequestKey
+      ? serverSlotsState
+      : null;
+
+  const localDateSummaries = useMemo(
+    () =>
+      getAvailableDatesSummary({
+        startDateISO,
+        daysCount: 14,
+        service,
+        visitorTimeZone: timeZone,
+        availabilityRules,
+        overrides,
+        blockedRanges,
+        existingBookings: bookings,
+        deliveryMode: selectedMode ?? undefined,
+        now: nowDate ?? new Date(0),
+      }),
+    [
+      startDateISO,
+      service,
+      timeZone,
+      availabilityRules,
+      overrides,
+      blockedRanges,
+      bookings,
+      selectedMode,
+      nowDate,
+    ]
+  );
+
+  const dateSummaries = useMemo(
+    () => activeServerSlots?.datesSummary ?? localDateSummaries,
+    [activeServerSlots, localDateSummaries]
+  );
+
+  const firstOpenDate = useMemo(
+    () => dateSummaries.find((d) => d.availableCount > 0) ?? dateSummaries[0],
+    [dateSummaries]
+  );
+
+  const effectiveDateISO = useMemo(() => {
+    if (
+      selectedDateISO &&
+      dateSummaries.some((item) => item.dateISO === selectedDateISO)
+    ) {
+      return selectedDateISO;
+    }
+    return activeServerSlots?.selectedDateISO || firstOpenDate?.dateISO || startDateISO;
+  }, [
+    selectedDateISO,
+    dateSummaries,
+    activeServerSlots,
+    firstOpenDate,
+    startDateISO,
+  ]);
+
+  const localDateResult = useMemo(
+    () =>
+      generateSlotsForDate({
+        dateISO: effectiveDateISO,
+        service,
+        visitorTimeZone: timeZone,
+        availabilityRules,
+        overrides,
+        blockedRanges,
+        existingBookings: bookings,
+        deliveryMode: selectedMode ?? undefined,
+        now: nowDate ?? new Date(0),
+      }),
+    [
+      effectiveDateISO,
+      service,
+      timeZone,
+      availabilityRules,
+      overrides,
+      blockedRanges,
+      bookings,
+      selectedMode,
+      nowDate,
+    ]
+  );
+
+  const dateResult = useMemo(() => {
+    if (activeServerSlots) {
+      return {
+        dateISO: effectiveDateISO,
+        isBlocked: activeServerSlots.isBlocked,
+        unavailableReason: activeServerSlots.unavailableReason ?? undefined,
+        slots: activeServerSlots.slots,
+      };
+    }
+    return localDateResult;
+  }, [activeServerSlots, effectiveDateISO, localDateResult]);
+
+  const visibleSlots = useMemo(
+    () => dateResult.slots.filter((slot) => slot.conflictReason !== "past"),
+    [dateResult.slots]
+  );
+
+  const groupedSlots = useMemo(() => {
+    const groups: Record<DayPeriod, ComputedSlot[]> = {
+      Morning: [],
+      Afternoon: [],
+      Evening: [],
+    };
+
+    for (const slot of visibleSlots) {
+      const localHour = getVisitorLocalHour(slot.startTimeUtc, timeZone);
+      groups[getDayPeriod(localHour)].push(slot);
+    }
+
+    return groups;
+  }, [visibleSlots, timeZone]);
+
+  const nextAvailableDate = useMemo(() => {
+    const afterCurrent = dateSummaries.find(
+      (item) => item.dateISO > effectiveDateISO && item.availableCount > 0
+    );
+    return afterCurrent ?? firstOpenDate ?? null;
+  }, [dateSummaries, effectiveDateISO, firstOpenDate]);
+
+  const activeSummary = useMemo(
+    () => dateSummaries.find((item) => item.dateISO === effectiveDateISO),
+    [dateSummaries, effectiveDateISO]
+  );
+
+  const hasAnyAvailableInDay = visibleSlots.some((slot) => slot.isAvailable);
+  const showIstSyncBadge = !isIndiaTimezone(timeZone);
+
+  if (!isHydrated) {
+    return (
+      <div className="rounded-2xl border border-border-subtle bg-parchment/60 p-6 text-center">
+        <p className="font-serif text-base font-semibold text-ink">
+          Loading open consultation slots…
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Top Timezone Bar */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-parchment/75 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-marigold">
+            Step 02 • Date &amp; Fixed Time
+          </p>
+          <p className="mt-1 text-sm font-medium text-ink">
+            Times shown in your local timezone
+          </p>
+          {showIstSyncBadge ? (
+            <p className="mt-0.5 text-xs text-umber">
+              Auto-synced with IST (India Standard Time)
+            </p>
+          ) : null}
+        </div>
+
+        <div className="w-full sm:w-auto sm:min-w-[260px]">
+          <label htmlFor="booking-timezone-select" className="sr-only">
+            Select your display timezone
+          </label>
+          <select
+            id="booking-timezone-select"
+            value={timeZone}
+            onChange={(event) => {
+              setTimeZone(event.target.value);
+            }}
+            className="min-h-[44px] w-full rounded-xl border border-border-strong bg-ivory px-3.5 py-2 text-sm font-medium text-ink focus:border-kumkum focus:outline-none"
+          >
+            {timezoneOptions.map((option) => (
+              <option key={option.iana} value={option.iana}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* 14-Day Horizontal Date Strip */}
+      <div>
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="font-display text-2xl font-semibold text-ink">
+            Select Date
+          </h2>
+          <span className="text-xs text-umber">Next 14 days (IST schedule)</span>
+        </div>
+
+        <div className="mt-3 overflow-x-auto pb-2">
+          <div
+            role="radiogroup"
+            aria-label="Available consultation dates"
+            className="flex snap-x snap-mandatory gap-2.5"
+          >
+            {dateSummaries.map((summary) => {
+              const parts = getDateTileParts(summary.dateISO);
+              const isSelected = summary.dateISO === effectiveDateISO;
+              const isKatha =
+                summary.isBlocked &&
+                summary.blockedReason?.toLowerCase().includes("katha");
+
+              let statusText = `${summary.availableCount} ${
+                summary.availableCount === 1 ? "slot" : "slots"
+              }`;
+              if (summary.isBlocked) {
+                statusText = isKatha ? "Katha" : "Closed";
+              } else if (summary.availableCount === 0) {
+                statusText = "Full";
+              }
+
+              return (
+                <button
+                  key={summary.dateISO}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  onClick={() => onSelectDate(summary.dateISO)}
+                  className={`flex min-h-[82px] min-w-[76px] shrink-0 snap-start flex-col items-center justify-between rounded-2xl border px-2.5 py-2.5 text-center transition-colors ${
+                    isSelected
+                      ? "border-kumkum bg-kumkum text-ivory"
+                      : summary.isBlocked || summary.availableCount === 0
+                        ? "border-border-subtle bg-parchment/55 text-umber hover:border-border-strong"
+                        : "border-border-subtle bg-ivory text-ink hover:border-marigold"
+                  }`}
+                >
+                  <span
+                    className={`text-[11px] font-medium uppercase tracking-wider ${
+                      isSelected ? "text-ivory/85" : "text-umber"
+                    }`}
+                  >
+                    {parts.weekday}
+                  </span>
+
+                  <span
+                    className={`font-display text-2xl font-semibold leading-none ${
+                      isSelected ? "text-ivory" : "text-ink"
+                    }`}
+                  >
+                    {parts.day}
+                  </span>
+
+                  <span
+                    className={`text-[11px] ${
+                      isSelected ? "text-ivory/80" : "text-umber"
+                    }`}
+                  >
+                    {parts.month}
+                  </span>
+
+                  <span
+                    className={`mt-1 inline-flex items-center gap-1 text-[10px] font-semibold ${
+                      isSelected
+                        ? "text-marigold"
+                        : summary.availableCount > 0 && !summary.isBlocked
+                          ? "text-kumkum"
+                          : "text-umber/80"
+                    }`}
+                  >
+                    {summary.availableCount > 0 && !summary.isBlocked ? (
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-marigold"
+                      />
+                    ) : null}
+                    <span>{statusText}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Grouped Time Slot Grid */}
+      <div>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-2xl font-semibold text-ink">
+            Select Available Time
+          </h2>
+          {activeSummary ? (
+            <span className="text-xs font-medium text-umber">
+              {activeSummary.dayLabel} (IST)
+            </span>
+          ) : null}
+        </div>
+
+        {dateResult.isBlocked ? (
+          <div className="mt-4 rounded-2xl border border-border-subtle bg-parchment/75 p-6 text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-kumkum">
+              Schedule Notice
+            </p>
+            <p className="mt-2 font-display text-xl font-semibold text-ink">
+              {dateResult.unavailableReason ?? "Unavailable on this date"}
+            </p>
+            <p className="mt-1.5 text-sm text-umber">
+              Please select another open date for your{" "}
+              {service.durationMinutes}-minute consultation.
+            </p>
+            {nextAvailableDate &&
+            nextAvailableDate.availableCount > 0 &&
+            nextAvailableDate.dateISO !== effectiveDateISO ? (
+              <button
+                type="button"
+                onClick={() => onSelectDate(nextAvailableDate.dateISO)}
+                className="mt-5 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-kumkum bg-ivory px-5 py-2 text-sm font-semibold text-kumkum transition-colors hover:border-marigold hover:bg-parchment"
+              >
+                <span>Jump to Next Available Date</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            ) : null}
+          </div>
+        ) : !hasAnyAvailableInDay ? (
+          <div className="mt-4 rounded-2xl border border-border-subtle bg-parchment/75 p-6 text-center">
+            <p className="font-display text-xl font-semibold text-ink">
+              No Open Slots Remaining on This Date
+            </p>
+            <p className="mt-1.5 text-sm text-umber">
+              All consultation slots for this day are booked or past the
+              2-hour advance notice window.
+            </p>
+            {nextAvailableDate &&
+            nextAvailableDate.availableCount > 0 &&
+            nextAvailableDate.dateISO !== effectiveDateISO ? (
+              <button
+                type="button"
+                onClick={() => onSelectDate(nextAvailableDate.dateISO)}
+                className="mt-5 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-kumkum bg-ivory px-5 py-2 text-sm font-semibold text-kumkum transition-colors hover:border-marigold hover:bg-parchment"
+              >
+                <span>Jump to Next Available Date</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          <div className="mt-4 space-y-6">
+            {(["Morning", "Afternoon", "Evening"] as const).map((period) => {
+              const periodSlots = groupedSlots[period];
+              if (periodSlots.length === 0) return null;
+
+              return (
+                <div key={period}>
+                  <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-umber">
+                    {period}
+                  </h3>
+                  <div className="mt-2.5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {periodSlots.map((slot) => {
+                      const isSelected =
+                        selectedSlot?.slotId === slot.slotId;
+                      const visitorStart = extractStartLabel(
+                        slot.clientTimeLabel
+                      );
+                      const istStart = `${extractStartLabel(
+                        slot.anchorTimeLabel
+                      )} IST`;
+
+                      return (
+                        <button
+                          key={slot.slotId}
+                          type="button"
+                          disabled={!slot.isAvailable}
+                          aria-pressed={isSelected}
+                          onClick={() => {
+                            if (slot.isAvailable) {
+                              onSelectSlot(slot);
+                            }
+                          }}
+                          className={`flex min-h-[56px] flex-col items-center justify-center rounded-xl border px-3 py-2.5 text-center transition-colors ${
+                            !slot.isAvailable
+                              ? "cursor-not-allowed border-border-subtle bg-parchment/70 text-umber/70"
+                              : isSelected
+                                ? "border-kumkum bg-kumkum text-ivory ring-2 ring-marigold/65"
+                                : "border-border-subtle bg-ivory text-ink hover:border-marigold"
+                          }`}
+                        >
+                          <span className="text-sm font-semibold">
+                            {visitorStart}
+                          </span>
+
+                          {!slot.isAvailable ? (
+                            <span className="mt-0.5 text-[11px] font-medium text-umber">
+                              Booked
+                            </span>
+                          ) : !slot.isSameZone ? (
+                            <span
+                              className={`mt-0.5 text-[11px] ${
+                                isSelected ? "text-ivory/85" : "text-umber"
+                              }`}
+                            >
+                              {istStart}
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
