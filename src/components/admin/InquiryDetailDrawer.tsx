@@ -11,7 +11,7 @@ import {
   formatReadableDateInTimezone,
 } from "@/lib/timezone";
 import type {
-  KathaLanguage,
+  // KathaLanguage,
   ServiceInquiry,
   ServiceInquiryIntent,
   ServiceInquiryStatus,
@@ -95,12 +95,13 @@ function InquiryDrawerBody({
   const [decisionTitle, setDecisionTitle] = useState(
     `${inquiry.serviceTitle || INTENT_LABELS[inquiry.intent]} — ${inquiry.fullName}`
   );
-  const [publishPublicKatha, setPublishPublicKatha] = useState(false);
-  const [decisionVenue, setDecisionVenue] = useState(
-    `${inquiry.city}, ${inquiry.country}`
-  );
-  const [decisionLanguage, setDecisionLanguage] =
-    useState<KathaLanguage>("Gujarati & Hindi");
+  // Commented out Public /katha announcement option while /katha page is hidden
+  // const [publishPublicKatha, setPublishPublicKatha] = useState(false);
+  // const [decisionVenue, setDecisionVenue] = useState(
+  //   `${inquiry.city}, ${inquiry.country}`
+  // );
+  // const [decisionLanguage, setDecisionLanguage] =
+  //   useState<KathaLanguage>("Gujarati & Hindi");
   const [isSubmittingDecision, setIsSubmittingDecision] = useState(false);
   const [decisionFeedback, setDecisionFeedback] = useState<{
     type: "success" | "error";
@@ -575,6 +576,7 @@ function InquiryDrawerBody({
                 )}
               </div>
 
+              {/*
               {inquiry.intent === "katha" ? (
                 <div className="space-y-2 border-t border-border-subtle pt-3">
                   <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink">
@@ -611,6 +613,7 @@ function InquiryDrawerBody({
                   ) : null}
                 </div>
               ) : null}
+              */}
 
               {decisionFeedback ? (
                 <p
@@ -651,14 +654,7 @@ function InquiryDrawerBody({
                       confirmedMuhuratLabel: muhuratDraft.trim() || undefined,
                       devoteeGuidanceNote: guidanceDraft.trim() || undefined,
                       adminNotes: notesDraft,
-                      publishPublicKatha:
-                        inquiry.intent === "katha" && publishPublicKatha
-                          ? {
-                              enabled: true,
-                              venueName: decisionVenue,
-                              language: decisionLanguage,
-                            }
-                          : undefined,
+                      // publishPublicKatha disabled while /katha is commented out
                     });
                     setIsSubmittingDecision(false);
                     if (!res.ok) {

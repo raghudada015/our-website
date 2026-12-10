@@ -499,13 +499,13 @@ export function SacredGuidanceFinder() {
                 <Link
                   href={
                     selectedNeed === "katha"
-                      ? "/katha"
+                      ? "/services#bhagwat-katha" // Commented out /katha schedule route
                       : "/services#pooja-epooja"
                   }
                   className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-border-subtle bg-parchment/70 px-5 py-2.5 text-center text-sm font-medium text-ink transition-colors hover:border-marigold hover:bg-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kumkum/40"
                 >
                   {selectedNeed === "katha"
-                    ? "View Katha Schedule"
+                    ? "Explore Katha Overview"
                     : "Explore Pooja Vidhis"}
                 </Link>
               </div>

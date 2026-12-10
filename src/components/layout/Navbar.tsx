@@ -10,7 +10,7 @@ import {
 } from "@/lib/i18n";
 import { useDrawerBehavior } from "@/lib/useDrawerBehavior";
 import { useAppStore } from "./AppStoreProvider";
-import { LiveKathaRibbon } from "./LiveKathaRibbon";
+// import { LiveKathaRibbon } from "./LiveKathaRibbon";
 import { NetworkStatusBanner } from "./NetworkStatusBanner";
 import { usePreferences } from "./PreferencesProvider";
 
@@ -33,8 +33,8 @@ export function Navbar() {
     { href: "/", label: copy.nav.home },
     { href: "/about", label: copy.nav.about },
     { href: "/services", label: copy.nav.services },
-    { href: "/katha", label: copy.nav.katha },
-    { href: "/media", label: copy.nav.media },
+    // { href: "/katha", label: copy.nav.katha },
+    // { href: "/media", label: copy.nav.media },
     { href: "/contact", label: copy.nav.contact },
   ] as const;
 
@@ -42,7 +42,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border-subtle bg-ivory/95 backdrop-blur-md">
-      <LiveKathaRibbon />
+      {/* <LiveKathaRibbon /> */}
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         {/* Brand Identity Lockup */}
         <Link

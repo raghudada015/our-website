@@ -11,15 +11,15 @@ import type {
   ServiceInquiryStatus,
 } from "@/lib/types";
 import { InquiryDetailDrawer } from "./InquiryDetailDrawer";
-import { KathaScheduleManager } from "./KathaScheduleManager";
-import { MediaCuratorManager } from "./MediaCuratorManager";
+// import { KathaScheduleManager } from "./KathaScheduleManager";
+// import { MediaCuratorManager } from "./MediaCuratorManager";
 import { NewDeskInquiryDrawer } from "./NewDeskInquiryDrawer";
 
 interface InquiriesManagerProps {
   onJumpToCalendar?: () => void;
 }
 
-type DeskSubTab = "inquiries" | "katha-events" | "media";
+// type DeskSubTab = "inquiries" | "katha-events" | "media";
 
 type StatusFilter = "all" | ServiceInquiryStatus;
 type IntentFilter = "all" | ServiceInquiryIntent;
@@ -51,7 +51,7 @@ export function InquiriesManager({
 }: InquiriesManagerProps) {
   const { inquiries } = useAppStore();
 
-  const [subTab, setSubTab] = useState<DeskSubTab>("inquiries");
+  // const [subTab, setSubTab] = useState<DeskSubTab>("inquiries");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [intentFilter, setIntentFilter] = useState<IntentFilter>("all");
@@ -115,7 +115,7 @@ export function InquiriesManager({
             Connect-to-Finalize Desk
           </p>
           <h1 className="mt-1 font-display text-2xl font-semibold text-ink sm:text-3xl">
-            Pooja, Live E-Pooja, Kathas &amp; Media
+            Pooja, Live E-Pooja &amp; Katha Inquiries
           </h1>
         </div>
 
@@ -136,7 +136,7 @@ export function InquiriesManager({
         </div>
       </div>
 
-      {/* Sub-navigation Switcher: Inquiries | Public Katha Announcements | Media Curator */}
+      {/* Sub-navigation Switcher (Public /katha Schedule & Sacred Media commented out)
       <div
         role="tablist"
         aria-label="Pooja, Katha & Media views"
@@ -175,6 +175,7 @@ export function InquiriesManager({
         <MediaCuratorManager />
       ) : (
         <>
+      */}
 
       {/* Filter Toolbar */}
       <div className="space-y-4 rounded-2xl border border-border-subtle bg-parchment/60 p-4 sm:p-5">
@@ -439,8 +440,6 @@ export function InquiriesManager({
         isOpen={isNewDrawerOpen}
         onClose={() => setIsNewDrawerOpen(false)}
       />
-        </>
-      )}
     </div>
   );
 }

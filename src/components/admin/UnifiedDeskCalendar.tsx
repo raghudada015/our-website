@@ -102,7 +102,7 @@ export function UnifiedDeskCalendar({
   const {
     bookings,
     blockedRanges,
-    kathaEvents,
+    // kathaEvents,
     addBlockedRange,
     removeBlockedRange,
   } = useAppStore();
@@ -290,9 +290,9 @@ export function UnifiedDeskCalendar({
           !blk.linkedInquiryId && blk.reasonType !== "bhagwat_katha"
       );
 
-      const dayPublicKathas = kathaEvents.filter(
-        (k) => k.startDateISO <= dateISO && dateISO <= k.endDateISO
-      );
+      // const dayPublicKathas = kathaEvents.filter(
+      //   (k) => k.startDateISO <= dateISO && dateISO <= k.endDateISO
+      // );
 
       const dayGoogleEvents = gcalEvents.filter(
         (ev) => ev.startDateISO <= dateISO && dateISO <= ev.endDateISO
@@ -302,11 +302,11 @@ export function UnifiedDeskCalendar({
         dayConsultations,
         approvedCeremonyBlocks,
         personalBlocks,
-        dayPublicKathas,
+        // dayPublicKathas,
         dayGoogleEvents,
       };
     },
-    [activeConsultations, blockedRanges, kathaEvents, gcalEvents]
+    [activeConsultations, blockedRanges, gcalEvents]
   );
 
   const selectedAgenda = useMemo(
@@ -700,9 +700,8 @@ export function UnifiedDeskCalendar({
               const isToday = dateISO === todayIstISO;
               const summary = getDaySummary(dateISO);
               const consultCount = summary.dayConsultations.length;
-              const hasCeremony =
-                summary.approvedCeremonyBlocks.length > 0 ||
-                summary.dayPublicKathas.length > 0;
+              const hasCeremony = summary.approvedCeremonyBlocks.length > 0;
+              // summary.dayPublicKathas.length > 0
               const hasPersonalBlock = summary.personalBlocks.length > 0;
               const hasGoogle = summary.dayGoogleEvents.length > 0;
 
@@ -958,7 +957,6 @@ export function UnifiedDeskCalendar({
             <div className="space-y-2.5">
               {selectedAgenda.dayConsultations.length === 0 &&
               selectedAgenda.approvedCeremonyBlocks.length === 0 &&
-              selectedAgenda.dayPublicKathas.length === 0 &&
               selectedAgenda.personalBlocks.length === 0 &&
               selectedAgenda.dayGoogleEvents.length === 0 ? (
                 <div className="rounded-xl border border-border-subtle bg-ivory px-4 py-5 text-center text-xs text-umber">
@@ -1047,7 +1045,7 @@ export function UnifiedDeskCalendar({
                     </div>
                   ))}
 
-                  {/* 3. Published Katha Announcements */}
+                  {/* 3. Published Katha Announcements (commented out while Public /katha Schedule is paused)
                   {selectedAgenda.dayPublicKathas.map((katha) => (
                     <div
                       key={katha.id}
@@ -1064,6 +1062,7 @@ export function UnifiedDeskCalendar({
                       </p>
                     </div>
                   ))}
+                  */}
 
                   {/* 4. Panditji Personal / Event Blocks */}
                   {selectedAgenda.personalBlocks.map((blk) => (

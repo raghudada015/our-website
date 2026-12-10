@@ -42,6 +42,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.8,
     },
+    /*
     {
       url: `${base}/media`,
       lastModified: LAST_MODIFIED,
@@ -54,6 +55,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.85,
     },
+    */
     {
       url: `${base}/contact`,
       lastModified: LAST_MODIFIED,

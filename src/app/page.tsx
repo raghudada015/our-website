@@ -8,8 +8,8 @@ import { HeroSection } from "@/components/home/HeroSection";
 import { LineageSnapshotSection } from "@/components/home/LineageSnapshotSection";
 import { TestimonialsSection } from "@/components/home/TestimonialsSection";
 import { TrustBar } from "@/components/home/TrustBar";
-import { ViralMediaSection } from "@/components/home/ViralMediaSection";
-import { UpcomingKathaSection } from "@/components/media/UpcomingKathaSection";
+// import { ViralMediaSection } from "@/components/home/ViralMediaSection";
+// import { UpcomingKathaSection } from "@/components/media/UpcomingKathaSection";
 import { StructuredData } from "@/components/seo/StructuredData";
 import { SacredGuidanceFinder } from "@/components/services/SacredGuidanceFinder";
 
@@ -37,10 +37,10 @@ export default function HomePage() {
       </section>
       <LineageSnapshotSection />
       <DevoteeBlessingsSection />
-      <ViralMediaSection />
+      {/* <ViralMediaSection /> */}
       <TestimonialsSection />
       <FaqSection />
-      <UpcomingKathaSection />
+      {/* <UpcomingKathaSection /> */}
       <FinalCtaSection />
     </main>
   );

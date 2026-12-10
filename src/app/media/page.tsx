@@ -1,3 +1,11 @@
+import { redirect } from "next/navigation";
+
+export default function MediaPage() {
+  redirect("/");
+}
+
+/*
+// Sacred Media (/media) archive temporarily commented out for later activation.
 import type { Metadata } from "next";
 import { CuratedMediaArchive } from "@/components/media/CuratedMediaArchive";
 import { MediaArchiveClient } from "@/components/media/MediaArchiveClient";
@@ -25,3 +33,4 @@ export default function MediaPage() {
     </main>
   );
 }
+*/

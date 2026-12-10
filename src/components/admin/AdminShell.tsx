@@ -33,7 +33,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   {
     id: "inquiries",
     label: "Pooja & Katha",
-    description: "Inquiries, Kathas & Media",
+    description: "Connect Inquiries & Approvals",
   },
   {
     id: "services",

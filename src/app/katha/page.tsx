@@ -1,3 +1,11 @@
+import { redirect } from "next/navigation";
+
+export default function KathaPage() {
+  redirect("/contact?intent=katha");
+}
+
+/*
+// Public /katha Schedule temporarily commented out for later activation.
 import type { Metadata } from "next";
 import { KathaHubClient } from "@/components/katha/KathaHubClient";
 import { siteConfig } from "@/lib/siteConfig";
@@ -66,3 +74,4 @@ export default function KathaPage() {
     </>
   );
 }
+*/

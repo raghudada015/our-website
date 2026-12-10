@@ -35,9 +35,9 @@ export function Footer() {
     { href: "/", label: copy.nav.home },
     { href: "/about", label: copy.nav.about },
     { href: "/services", label: copy.nav.services },
-    { href: "/katha", label: copy.nav.katha },
+    // { href: "/katha", label: copy.nav.katha },
     { href: "/book", label: copy.nav.bookCta },
-    { href: "/media", label: copy.nav.media },
+    // { href: "/media", label: copy.nav.media },
     { href: "/faq", label: copy.nav.faqLink },
     { href: "/track", label: copy.nav.trackLink },
     { href: "/contact", label: copy.nav.contact },
@@ -46,7 +46,7 @@ export function Footer() {
   const sacredOfferings = [
     { href: "/book", label: copy.footer.astrologyTrackLabel },
     { href: "/services#pooja-epooja", label: copy.footer.poojaTrackLabel },
-    { href: "/katha", label: copy.footer.kathaTrackLabel },
+    // { href: "/katha", label: copy.footer.kathaTrackLabel },
     { href: "/contact?intent=katha", label: copy.footer.kathaHostCtaLabel },
   ] as const;
 
