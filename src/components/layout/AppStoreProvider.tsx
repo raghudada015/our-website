@@ -239,8 +239,8 @@ export interface AppStoreContextValue extends AppStoreSnapshot {
   upsertMediaItem: (item: SacredMediaItem) => void;
   deleteMediaItem: (id: string) => void;
   setLocale: (next: DevotionalLocale) => void;
-  preferredCurrency: "INR" | "USD";
-  setPreferredCurrency: (currency: "INR" | "USD") => void;
+  preferredCurrency: "INR" | "USD" | "GBP";
+  setPreferredCurrency: (currency: "INR" | "USD" | "GBP") => void;
   updatePaymentStatus: (
     paymentId: string,
     status: "paid" | PaymentStatus,

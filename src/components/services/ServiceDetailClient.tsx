@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
-import { formatServicePriceLabel, isFixedSlotService } from "@/lib/currency";
+import {
+  formatServicePriceLabel,
+  getConsultationSessionLabel,
+  isFixedSlotService,
+} from "@/lib/currency";
 import { getServiceEditorialDetails } from "@/lib/serviceEditorial";
 import { siteConfig } from "@/lib/siteConfig";
 import { generateSlotsForDate } from "@/lib/slotEngine";
@@ -350,16 +354,32 @@ export function ServiceDetailClient({
                       >
                         USD $
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreferredCurrency("GBP")}
+                        aria-pressed={preferredCurrency === "GBP"}
+                        className={`min-h-[44px] px-3 text-xs font-semibold transition-colors ${
+                          preferredCurrency === "GBP"
+                            ? "bg-kumkum text-ivory"
+                            : "text-ink hover:text-kumkum"
+                        }`}
+                      >
+                        GBP £
+                      </button>
                     </div>
                   </div>
 
-                  {/* Fee & Duration */}
+                  {/* Fee & Track Label */}
                   <div className="space-y-2">
                     <p className="font-display text-3xl font-semibold text-kumkum sm:text-4xl">
                       {primaryPrice}
                     </p>
                     <p className="text-xs font-medium text-umber sm:text-sm">
-                      or {alternatePrice} • {liveService.durationMinutes} minutes
+                      or {alternatePrice} •{" "}
+                      {getConsultationSessionLabel(
+                        liveService,
+                        preferredCurrency
+                      )}
                     </p>
 
                     <div className="flex flex-wrap gap-2 pt-2">

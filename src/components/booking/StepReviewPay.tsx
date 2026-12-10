@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
-import { formatServicePriceLabel } from "@/lib/currency";
+import {
+  formatServicePriceLabel,
+  getConsultationSessionLabel,
+} from "@/lib/currency";
 import { openRazorpayCheckout } from "@/lib/razorpayClient";
 import type {
   Booking,
@@ -99,6 +102,11 @@ export function StepReviewPay({
   const [conflictError, setConflictError] = useState<string | null>(null);
 
   const isVastuService = service.category === "muhurat_vastu";
+  const isPalmistryService =
+    service.slug.includes("palmistry") ||
+    service.slug.includes("hastrekha") ||
+    service.title.toLowerCase().includes("palmistry") ||
+    service.title.toLowerCase().includes("hastrekha");
   const formattedFee = formatServicePriceLabel(service, currency);
   const activePaymentMethod = currency === "INR" ? inrMethod : usdMethod;
 
@@ -144,7 +152,19 @@ export function StepReviewPay({
             .filter(Boolean)
             .join(" | "),
         }
-      : {
+      : isPalmistryService
+        ? {
+            questions: [
+              `Hastrekha Hand: ${intakeData.palmHandDominance}`,
+              intakeData.palmPhotoNote
+                ? `Palm Photo Note: ${intakeData.palmPhotoNote}`
+                : "",
+              intakeData.palmQuestions || "Palmistry (Hastrekha) Consultation",
+            ]
+              .filter(Boolean)
+              .join(" | "),
+          }
+        : {
           birthDate: intakeData.dateOfBirth,
           birthTime: intakeData.isBirthTimeUnknown
             ? undefined
@@ -331,7 +351,8 @@ export function StepReviewPay({
                 {service.title}
               </p>
               <p className="mt-0.5 text-sm text-umber">
-                {MODE_LABELS[deliveryMode]} • {service.durationMinutes} mins
+                {MODE_LABELS[deliveryMode]} •{" "}
+                {getConsultationSessionLabel(service, currency)}
               </p>
             </div>
             <button

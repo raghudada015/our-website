@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { CountryFlag } from "@/components/ui/CountryFlag";
+import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
 import {
   ENABLE_MULTI_LANGUAGE_SWITCHER,
   LOCALE_OPTIONS,
@@ -34,7 +36,7 @@ export function Navbar() {
     { href: "/about", label: copy.nav.about },
     { href: "/services", label: copy.nav.services },
     // { href: "/katha", label: copy.nav.katha },
-    // { href: "/media", label: copy.nav.media },
+    { href: "/media", label: copy.nav.media },
     { href: "/contact", label: copy.nav.contact },
   ] as const;
 
@@ -110,8 +112,64 @@ export function Navbar() {
           })}
         </nav>
 
-        {/* Desktop Utility Language Switcher, CTA & Mobile Toggle */}
-        <div className="flex items-center gap-2">
+        {/* Desktop Currency Switcher, CTA & Mobile Toggle */}
+        <div className="flex items-center gap-2.5">
+          {/* Desktop Currency Switcher (INR / USD / GBP) */}
+          <div
+            role="group"
+            aria-label="Display currency"
+            className="hidden items-center rounded-full border border-border-subtle bg-parchment/90 p-0.5 shadow-[var(--shadow-subtle)] md:inline-flex"
+          >
+            <button
+              type="button"
+              onClick={() => setCurrency("INR")}
+              aria-pressed={currency === "INR"}
+              className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                currency === "INR"
+                  ? "bg-kumkum text-ivory"
+                  : "text-umber hover:text-ink"
+              }`}
+            >
+              <CountryFlag
+                code="IN"
+                className="h-2.5 w-3.5 shrink-0 rounded-[1px]"
+              />
+              <span>INR ₹</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCurrency("USD")}
+              aria-pressed={currency === "USD"}
+              className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                currency === "USD"
+                  ? "bg-kumkum text-ivory"
+                  : "text-umber hover:text-ink"
+              }`}
+            >
+              <CountryFlag
+                code="US"
+                className="h-2.5 w-3.5 shrink-0 rounded-[1px]"
+              />
+              <span>USD $</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCurrency("GBP")}
+              aria-pressed={currency === "GBP"}
+              className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                currency === "GBP"
+                  ? "bg-kumkum text-ivory"
+                  : "text-umber hover:text-ink"
+              }`}
+            >
+              <CountryFlag
+                code="UK"
+                className="h-2.5 w-3.5 shrink-0 rounded-[1px]"
+              />
+              <span>GBP £</span>
+            </button>
+          </div>
+
           {ENABLE_MULTI_LANGUAGE_SWITCHER ? (
             <div
               role="group"
@@ -308,25 +366,40 @@ export function Navbar() {
                   type="button"
                   onClick={() => setCurrency("INR")}
                   aria-pressed={currency === "INR"}
-                  className={`min-h-[44px] rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[40px] items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
                     currency === "INR"
                       ? "bg-kumkum text-ivory"
                       : "text-umber hover:text-ink"
                   }`}
                 >
-                  INR ₹
+                  <CountryFlag code="IN" className="h-2.5 w-3.5 rounded-[1px]" />
+                  <span>INR ₹</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setCurrency("USD")}
                   aria-pressed={currency === "USD"}
-                  className={`min-h-[44px] rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[40px] items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
                     currency === "USD"
                       ? "bg-kumkum text-ivory"
                       : "text-umber hover:text-ink"
                   }`}
                 >
-                  USD $
+                  <CountryFlag code="US" className="h-2.5 w-3.5 rounded-[1px]" />
+                  <span>USD $</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCurrency("GBP")}
+                  aria-pressed={currency === "GBP"}
+                  className={`inline-flex min-h-[40px] items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
+                    currency === "GBP"
+                      ? "bg-kumkum text-ivory"
+                      : "text-umber hover:text-ink"
+                  }`}
+                >
+                  <CountryFlag code="UK" className="h-2.5 w-3.5 rounded-[1px]" />
+                  <span>GBP £</span>
                 </button>
               </div>
             </div>
@@ -347,6 +420,7 @@ export function Navbar() {
                 onClick={() => setMobileMenuOpen(false)}
                 className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-border-strong bg-parchment px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-marigold"
               >
+                <SocialBrandIcon platform="whatsapp" className="h-4 w-4 shrink-0" />
                 <span>WhatsApp Katha Desk</span>
                 <span className="text-xs font-medium text-umber">
                   +91 63555 80770

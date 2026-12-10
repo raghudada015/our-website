@@ -8,6 +8,7 @@ export const siteConfig = {
   lineage: "Son of Bhagwatacharya Pujya Shree Harshad Dada",
   deskPhoneDisplay: "+91 63555 80770",
   deskPhoneE164: "+916355580770",
+  calendarEmail: "raghudada015@gmail.com",
   sameAs: [
     "https://www.instagram.com/pujya_shree_raghudada",
     "https://www.youtube.com/@raghudadaradheradhe",

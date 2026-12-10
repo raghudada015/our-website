@@ -19,10 +19,10 @@ export const DEFAULT_INDIA_CURRENCY: CurrencyCode = "INR";
 export const DEFAULT_INTERNATIONAL_CURRENCY: CurrencyCode = "USD";
 
 /**
- * Infers default display currency ('INR' | 'USD') from the browser timezone
+ * Infers default display currency ('INR' | 'USD' | 'GBP') from the browser timezone
  * on client mount, falling back safely to 'INR' on SSR.
  */
-export function detectDefaultCurrency(): "INR" | "USD" {
+export function detectDefaultCurrency(): "INR" | "USD" | "GBP" {
   if (typeof window === "undefined") {
     return "INR";
   }
@@ -35,6 +35,9 @@ export function detectDefaultCurrency(): "INR" | "USD" {
       tz.startsWith("Asia/Calcutta")
     ) {
       return "INR";
+    }
+    if (tz === "Europe/London") {
+      return "GBP";
     }
     return tz ? "USD" : "INR";
   } catch {
@@ -65,7 +68,7 @@ export const SUPPORTED_CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
     name: "British Pound",
     locale: "en-GB",
     minorUnitDigits: 2,
-    ratePerUsd: 0.79,
+    ratePerUsd: 0.8,
   },
   CAD: {
     code: "CAD",
@@ -272,4 +275,24 @@ export function formatServicePriceLabel(
 
   const price = getServicePrice(service, currency);
   return formatMoney(price);
+}
+
+/**
+ * Returns the track-aware session label for fixed-slot consultations.
+ * India (INR) cards never display a strict minute limit ("15 mins"),
+ * while Overseas/NRI (USD/GBP) cards explicitly highlight the 15-Minute Call & Kundli Analysis.
+ */
+export function getConsultationSessionLabel(
+  service: Service,
+  currency: CurrencyCode
+): string {
+  if (currency === "INR") {
+    return service.category === "muhurat_vastu"
+      ? "India Vastu Consultation"
+      : "India Kundli Consultation";
+  }
+
+  return service.category === "muhurat_vastu"
+    ? `${service.durationMinutes}-Minute Call & Vastu Review`
+    : "15-Minute Call & Kundli Analysis";
 }

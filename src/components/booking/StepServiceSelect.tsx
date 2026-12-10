@@ -6,6 +6,7 @@ import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
 import {
   formatServicePriceLabel,
+  getConsultationSessionLabel,
   isFixedSlotService,
 } from "@/lib/currency";
 import type { DeliveryMode, Service } from "@/lib/types";
@@ -106,7 +107,11 @@ export function StepServiceSelect({
           <p className="mt-1 text-xs text-umber sm:text-sm">
             Showing fees in{" "}
             <strong className="font-semibold text-ink">
-              {currency === "INR" ? "INR (₹)" : "USD ($)"}
+              {currency === "INR"
+                ? "INR (₹)"
+                : currency === "GBP"
+                  ? "GBP (£)"
+                  : "USD ($)"}
             </strong>{" "}
             • Slots adapt to{" "}
             <strong className="font-semibold text-ink">{timezoneShort}</strong>
@@ -122,7 +127,7 @@ export function StepServiceSelect({
             type="button"
             onClick={() => setCurrency("INR")}
             aria-pressed={currency === "INR"}
-            className={`min-h-[44px] rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+            className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
               currency === "INR"
                 ? "bg-kumkum text-ivory"
                 : "text-umber hover:text-ink"
@@ -134,13 +139,25 @@ export function StepServiceSelect({
             type="button"
             onClick={() => setCurrency("USD")}
             aria-pressed={currency === "USD"}
-            className={`min-h-[44px] rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+            className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
               currency === "USD"
                 ? "bg-kumkum text-ivory"
                 : "text-umber hover:text-ink"
             }`}
           >
             USD $
+          </button>
+          <button
+            type="button"
+            onClick={() => setCurrency("GBP")}
+            aria-pressed={currency === "GBP"}
+            className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              currency === "GBP"
+                ? "bg-kumkum text-ivory"
+                : "text-umber hover:text-ink"
+            }`}
+          >
+            GBP £
           </button>
         </div>
       </div>
@@ -180,7 +197,7 @@ export function StepServiceSelect({
                       {categoryLabel}
                     </span>
                     <span className="text-xs font-medium text-umber">
-                      {service.durationMinutes} mins fixed slot
+                      {getConsultationSessionLabel(service, currency)}
                     </span>
                   </div>
 

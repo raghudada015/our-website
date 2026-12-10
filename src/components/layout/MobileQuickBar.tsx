@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
 
 const WHATSAPP_DESK_URL = "https://wa.me/916355580770";
 
@@ -45,19 +46,7 @@ export function MobileQuickBar() {
           rel="noopener noreferrer"
           className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-border-strong bg-parchment px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:border-marigold"
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 20 20"
-            fill="none"
-            className="h-4 w-4 text-kumkum"
-          >
-            <path
-              d="M10 3C6.13 3 3 5.95 3 9.58C3 11.08 3.54 12.47 4.45 13.58L3.7 16.7L6.97 15.88C7.9 16.29 8.93 16.52 10 16.52C13.87 16.52 17 13.57 17 9.94C17 6.31 13.87 3 10 3Z"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <SocialBrandIcon platform="whatsapp" className="h-4 w-4 shrink-0" />
           <span>WhatsApp Desk</span>
         </a>
       </div>

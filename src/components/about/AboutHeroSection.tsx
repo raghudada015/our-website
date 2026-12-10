@@ -17,21 +17,20 @@ export function AboutHeroSection() {
       <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-14 lg:px-8">
         {/* Left Column: Editorial Intro */}
         <div className="lg:col-span-7">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-marigold">
-            Lineage &amp; Spiritual Journey
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-kumkum">
+            International Astrologer &amp; Vastu Consultant
           </p>
 
           <h1
             id="about-hero-heading"
-            className="mt-3 font-display text-4xl font-semibold leading-[1.1] tracking-tight text-ink md:text-5xl"
+            className="mt-2.5 font-display text-4xl font-semibold leading-[1.1] tracking-tight text-ink md:text-5xl"
           >
-            {ACHARYA_PROFILE.name} — Carrying Forward a Timeless Bhagwat
-            Parampara
+            {ACHARYA_PROFILE.name}
           </h1>
 
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-umber md:text-lg">
-            Youngster Bhagwatacharya, Vedic Astrologer, and Ritual Guide — son
-            of revered Bhagwatacharya{" "}
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-umber md:text-lg">
+            Youngster Bhagwatacharya &amp; Ritual Guide — son of revered
+            Bhagwatacharya{" "}
             <strong className="font-semibold text-ink">
               Pujya Shree Harshad Dada
             </strong>{" "}

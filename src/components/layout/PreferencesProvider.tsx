@@ -16,7 +16,7 @@ import {
 } from "@/lib/timezone";
 import type { CurrencyCode, IanaTimezone } from "@/lib/types";
 
-export type DisplayCurrency = Extract<CurrencyCode, "INR" | "USD">;
+export type DisplayCurrency = Extract<CurrencyCode, "INR" | "USD" | "GBP">;
 
 interface PreferencesSnapshot {
   timezone: IanaTimezone;
@@ -95,9 +95,13 @@ function detectBrowserTimezone(): IanaTimezone {
 function readStoredCurrency(): DisplayCurrency | null {
   try {
     const primary = window.localStorage.getItem(CURRENCY_STORAGE_KEY);
-    if (primary === "INR" || primary === "USD") return primary;
+    if (primary === "INR" || primary === "USD" || primary === "GBP") {
+      return primary;
+    }
     const legacy = window.localStorage.getItem(LEGACY_CURRENCY_STORAGE_KEY);
-    return legacy === "INR" || legacy === "USD" ? legacy : null;
+    return legacy === "INR" || legacy === "USD" || legacy === "GBP"
+      ? legacy
+      : null;
   } catch {
     return null;
   }

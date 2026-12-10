@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
-import { formatServicePriceLabel } from "@/lib/currency";
+import {
+  formatServicePriceLabel,
+  getConsultationSessionLabel,
+} from "@/lib/currency";
 import type { ComputedSlot, DeliveryMode, Service } from "@/lib/types";
 
 interface BookingSummaryCardProps {
@@ -62,9 +65,11 @@ export function BookingSummaryCard({
         </div>
 
         <div className="flex items-start justify-between gap-4">
-          <dt className="text-umber">Duration</dt>
+          <dt className="text-umber">Session</dt>
           <dd className="text-right font-medium text-ink">
-            {selectedService ? `${selectedService.durationMinutes} mins` : "—"}
+            {selectedService
+              ? getConsultationSessionLabel(selectedService, currency)
+              : "—"}
           </dd>
         </div>
 

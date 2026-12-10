@@ -1,28 +1,41 @@
 import Link from "next/link";
+import {
+  SocialBrandIcon,
+  type SocialPlatformKind,
+} from "@/components/ui/SocialBrandIcons";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
 
-const OFFICIAL_CHANNELS = [
+const OFFICIAL_CHANNELS: ReadonlyArray<{
+  platform: SocialPlatformKind;
+  name: string;
+  detail: string;
+  href: string;
+}> = [
   {
+    platform: "instagram",
     name: "Instagram",
     detail: ACHARYA_PROFILE.socials.instagramHandle,
     href: ACHARYA_PROFILE.socials.instagram,
   },
   {
+    platform: "youtube",
     name: "YouTube",
     detail: `${ACHARYA_PROFILE.socials.youtubeHandle} • 315+ Videos`,
     href: ACHARYA_PROFILE.socials.youtube,
   },
   {
+    platform: "facebook",
     name: "Facebook",
     detail: "Satsang & Katha Highlights",
     href: ACHARYA_PROFILE.socials.facebook,
   },
   {
+    platform: "google",
     name: "Google Profile",
     detail: "Verified Reviews & Listing",
     href: ACHARYA_PROFILE.socials.googleProfile,
   },
-] as const;
+];
 
 export function ContactDeskInfo() {
   return (
@@ -53,8 +66,9 @@ export function ContactDeskInfo() {
                 href={ACHARYA_PROFILE.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-kumkum bg-kumkum px-4 py-2 text-sm font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-kumkum bg-kumkum px-4 py-2 text-sm font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover"
               >
+                <SocialBrandIcon platform="whatsapp" className="h-4 w-4 shrink-0" />
                 <span>WhatsApp Desk</span>
                 <span aria-hidden="true">↗</span>
               </a>
@@ -99,12 +113,18 @@ export function ContactDeskInfo() {
                 rel="noopener noreferrer"
                 className="group flex min-h-[44px] items-center justify-between gap-3 py-2.5 text-sm transition-colors hover:text-kumkum"
               >
-                <span>
-                  <span className="block font-semibold text-ink group-hover:text-kumkum">
-                    {channel.name}
-                  </span>
-                  <span className="block text-xs text-umber">
-                    {channel.detail}
+                <span className="flex items-center gap-3">
+                  <SocialBrandIcon
+                    platform={channel.platform}
+                    className="h-5 w-5 shrink-0"
+                  />
+                  <span>
+                    <span className="block font-semibold text-ink group-hover:text-kumkum">
+                      {channel.name}
+                    </span>
+                    <span className="block text-xs text-umber">
+                      {channel.detail}
+                    </span>
                   </span>
                 </span>
                 <span

@@ -1,9 +1,32 @@
 "use client";
 
-import { usePreferences } from "./PreferencesProvider";
+import {
+  CountryFlag,
+  type CountryFlagCode,
+} from "@/components/ui/CountryFlag";
+import { usePreferences, type DisplayCurrency } from "./PreferencesProvider";
+
+const COUNTRY_QUICK_REGIONS: ReadonlyArray<{
+  code: CountryFlagCode;
+  label: string;
+  currency: DisplayCurrency;
+  timezone: string;
+}> = [
+  { code: "IN", label: "India (IST • ₹)", currency: "INR", timezone: "Asia/Kolkata" },
+  { code: "US", label: "USA (EST • $)", currency: "USD", timezone: "America/New_York" },
+  { code: "UK", label: "UK / London (GMT • £)", currency: "GBP", timezone: "Europe/London" },
+  { code: "CA", label: "Canada (EST • $)", currency: "USD", timezone: "America/Toronto" },
+  { code: "AU", label: "Australia (AEST • $)", currency: "USD", timezone: "Australia/Sydney" },
+  { code: "AE", label: "UAE (GST • $)", currency: "USD", timezone: "Asia/Dubai" },
+  { code: "SG", label: "Singapore (SGT • $)", currency: "USD", timezone: "Asia/Singapore" },
+  { code: "NZ", label: "New Zealand (NZST • $)", currency: "USD", timezone: "Pacific/Auckland" },
+  { code: "DE", label: "Europe / Germany (CET • $)", currency: "USD", timezone: "Europe/Berlin" },
+  { code: "KE", label: "Kenya / East Africa (EAT • $)", currency: "USD", timezone: "Africa/Nairobi" },
+];
 
 export function TopDevotionalBar() {
-  const { currency, setCurrency, timezone, timezoneShort } = usePreferences();
+  const { setCurrency, timezone, setTimezone, timezoneShort } =
+    usePreferences();
 
   return (
     <div className="no-print border-b border-border-subtle bg-parchment/90 text-xs text-ink">
@@ -18,19 +41,53 @@ export function TopDevotionalBar() {
           </span>
           <span
             aria-hidden="true"
-            className="hidden text-marigold sm:inline"
+            className="hidden text-marigold 2xl:inline"
           >
             •
           </span>
-          <span className="hidden text-[13px] italic tracking-wide text-umber sm:inline">
+          <span className="hidden text-[13px] italic tracking-wide text-umber 2xl:inline">
             Radhe Radhe • Jay Dwarkadhish
           </span>
         </div>
 
-        {/* Regional Timezone & Currency Switcher */}
-        <div className="ml-auto flex items-center gap-2 sm:gap-3">
+        {/* Global Country Flags & Active Timezone */}
+        <div className="ml-auto flex max-w-full items-center gap-2 overflow-x-auto sm:gap-2.5">
+          <div
+            role="group"
+            aria-label="Select country region"
+            className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-ivory/90 px-2 py-0.5 shadow-[var(--shadow-subtle)]"
+          >
+            {COUNTRY_QUICK_REGIONS.map((region) => {
+              const isSelected = timezone === region.timezone;
+              return (
+                <button
+                  key={region.code}
+                  type="button"
+                  title={region.label}
+                  aria-label={region.label}
+                  aria-pressed={isSelected}
+                  onClick={() => {
+                    setCurrency(region.currency);
+                    setTimezone(region.timezone);
+                  }}
+                  className={`inline-flex h-5 shrink-0 cursor-pointer items-center gap-1 rounded-full px-1.5 text-[10px] font-semibold transition-colors ${
+                    isSelected
+                      ? "bg-kumkum text-ivory"
+                      : "text-umber hover:bg-parchment hover:text-ink"
+                  }`}
+                >
+                  <CountryFlag
+                    code={region.code}
+                    className="h-3 w-4 shrink-0 rounded-[2px] border border-black/10"
+                  />
+                  <span>{region.code}</span>
+                </button>
+              );
+            })}
+          </div>
+
           <span
-            className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-ivory/85 px-2.5 py-0.5 text-[11px] font-medium text-umber"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border-subtle bg-ivory/90 px-2.5 py-0.5 text-[11px] font-medium text-umber"
             title={`Active schedule display timezone: ${timezone}. Slots & pricing adapt automatically to your region.`}
           >
             <svg
@@ -54,37 +111,6 @@ export function TopDevotionalBar() {
             </svg>
             <span className="text-ink">{timezoneShort}</span>
           </span>
-
-          <div
-            role="group"
-            aria-label="Display currency"
-            className="inline-flex items-center rounded-full border border-border-subtle bg-ivory/90 p-0.5 shadow-[var(--shadow-subtle)]"
-          >
-            <button
-              type="button"
-              onClick={() => setCurrency("INR")}
-              aria-pressed={currency === "INR"}
-              className={`rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors ${
-                currency === "INR"
-                  ? "bg-kumkum text-ivory"
-                  : "text-umber hover:text-ink"
-              }`}
-            >
-              INR ₹
-            </button>
-            <button
-              type="button"
-              onClick={() => setCurrency("USD")}
-              aria-pressed={currency === "USD"}
-              className={`rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors ${
-                currency === "USD"
-                  ? "bg-kumkum text-ivory"
-                  : "text-umber hover:text-ink"
-              }`}
-            >
-              USD $
-            </button>
-          </div>
         </div>
       </div>
     </div>

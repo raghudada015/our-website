@@ -180,11 +180,13 @@ export function SacredVoucherCard(props: SacredVoucherCardProps) {
 
             <div>
               <dt className="text-xs font-medium uppercase tracking-wider text-umber">
-                Session Mode &amp; Duration
+                Session Mode
               </dt>
               <dd className="mt-0.5 font-medium text-ink">
-                {MODE_LABELS[booking.deliveryMode]} •{" "}
-                {booking.slot.durationMinutes} mins
+                {MODE_LABELS[booking.deliveryMode]}
+                {booking.quotedAmount.currency === "INR"
+                  ? " • India Consultation"
+                  : ` • ${booking.slot.durationMinutes}-Minute Call`}
               </dd>
             </div>
 

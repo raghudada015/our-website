@@ -543,6 +543,16 @@ export function UnifiedDeskCalendar({
         </div>
       ) : null}
 
+      {/* Security Reminder for Primary Account (raghudada015@gmail.com) */}
+      <div className="rounded-xl border border-border-subtle bg-parchment/60 px-4 py-2.5 text-xs leading-relaxed text-umber">
+        <strong className="font-semibold text-ink">
+          Calendar Account (raghudada015@gmail.com):
+        </strong>{" "}
+        After connecting Google OAuth for live slot &amp; event sync, advise
+        Dada to update his personal Google/Apple account password so his primary
+        account remains protected.
+      </div>
+
       {/* Google OAuth Credentials / Console Links Helper */}
       {showSetupGuide && !gcalStatus?.connected ? (
         <div className="space-y-3 rounded-xl border border-marigold bg-[#F3ECE1] p-4">

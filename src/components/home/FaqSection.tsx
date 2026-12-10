@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Reveal, ZAxisScrollStage } from "@/components/ui/MotionPrimitives";
+import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
 
 const FAQ_ITEMS = [
@@ -46,6 +49,7 @@ const FAQ_ITEMS = [
 
 export function FaqSection() {
   const [openId, setOpenId] = useState<string | null>(FAQ_ITEMS[0].id);
+  const prefersReduced = useReducedMotion();
 
   const toggleItem = (id: string) => {
     setOpenId((prev) => (prev === id ? null : id));
@@ -54,27 +58,30 @@ export function FaqSection() {
   return (
     <section
       aria-labelledby="faq-heading"
-      className="border-y border-border-subtle bg-parchment py-16 md:py-24"
+      className="bg-sacred-lattice border-y border-border-subtle bg-parchment py-14 md:py-20"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <ZAxisScrollStage className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
           {/* Left Column */}
-          <div className="lg:col-span-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-marigold">
+          <Reveal className="lg:col-span-4">
+            <p
+              style={{ fontFamily: "var(--font-ceremonial)" }}
+              className="text-xs font-bold uppercase tracking-[0.2em] text-marigold"
+            >
               Common Questions
             </p>
             <h2
               id="faq-heading"
-              className="mt-2.5 font-display text-3xl font-semibold leading-tight tracking-tight text-ink md:text-4xl"
+              className="text-sacred-gradient mt-2 font-display text-3xl font-semibold leading-tight tracking-tight md:text-4xl"
             >
               Clarity Before You Book
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-umber sm:text-base">
-              Answers on fixed-slot timezone sync, NRI consultations, and
-              personalized Pooja &amp; Katha planning.
+              Quick answers on India vs. NRI bookings, timezone sync, and
+              Pooja / Katha coordination.
             </p>
 
-            <div className="mt-6 rounded-2xl border border-border-subtle bg-ivory p-4">
+            <div className="mt-6 rounded-2xl border border-border-subtle bg-ivory p-4 shadow-[var(--shadow-subtle)]">
               <p className="text-xs font-semibold uppercase tracking-wider text-kumkum">
                 Have another question?
               </p>
@@ -88,13 +95,14 @@ export function FaqSection() {
                 rel="noopener noreferrer"
                 className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-border-strong bg-parchment/70 px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold hover:text-kumkum"
               >
+                <SocialBrandIcon platform="whatsapp" className="h-4 w-4 shrink-0" />
                 <span>WhatsApp Desk</span>
                 <span className="text-umber">
                   {ACHARYA_PROFILE.kathaContactDisplay}
                 </span>
               </a>
             </div>
-          </div>
+          </Reveal>
 
           {/* Right Column: Hairline Accordion */}
           <div className="lg:col-span-8">
@@ -135,22 +143,39 @@ export function FaqSection() {
                       </button>
                     </h3>
 
-                    <div
-                      id={panelId}
-                      role="region"
-                      aria-labelledby={triggerId}
-                      hidden={!isOpen}
-                      className="pb-5 pr-8 text-sm leading-relaxed text-umber sm:text-[15px]"
-                    >
-                      {item.answer}
-                    </div>
+                    <AnimatePresence initial={false}>
+                      {isOpen ? (
+                        <motion.div
+                          id={panelId}
+                          role="region"
+                          aria-labelledby={triggerId}
+                          initial={
+                            prefersReduced
+                              ? false
+                              : { height: 0, opacity: 0 }
+                          }
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={
+                            prefersReduced
+                              ? undefined
+                              : { height: 0, opacity: 0 }
+                          }
+                          transition={{ duration: 0.25, ease: "easeOut" }}
+                          className="overflow-hidden"
+                        >
+                          <p className="pb-5 pr-8 text-sm leading-relaxed text-umber sm:text-[15px]">
+                            {item.answer}
+                          </p>
+                        </motion.div>
+                      ) : null}
+                    </AnimatePresence>
                   </div>
                 );
               })}
             </div>
           </div>
         </div>
-      </div>
+      </ZAxisScrollStage>
     </section>
   );
 }

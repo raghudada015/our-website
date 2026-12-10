@@ -509,8 +509,7 @@ export function StepDateTimeSelect({
               {dateResult.unavailableReason ?? "Unavailable on this date"}
             </p>
             <p className="mt-1.5 text-sm text-umber">
-              Please select another open date for your{" "}
-              {service.durationMinutes}-minute consultation.
+              Please select another open date for your consultation.
             </p>
             {nextAvailableDate &&
             nextAvailableDate.availableCount > 0 &&

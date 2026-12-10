@@ -1,11 +1,19 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
 import {
+  ParallaxLayer,
+  Reveal,
+  SpotlightCard,
+  ZAxisScrollStage,
+} from "@/components/ui/MotionPrimitives";
+import {
   formatServicePriceLabel,
+  getConsultationSessionLabel,
   isFixedSlotService,
 } from "@/lib/currency";
 import type { Service, ServiceCategory } from "@/lib/types";
@@ -101,58 +109,77 @@ export function FeaturedServicesSection() {
   return (
     <section
       aria-labelledby="featured-services-heading"
-      className="bg-ivory py-16 md:py-24"
+      className="bg-ivory py-14 md:py-20"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div className="max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-marigold">
-            Sacred Offerings
-          </p>
-          <h2
-            id="featured-services-heading"
-            className="mt-2.5 font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl"
-          >
-            Personal Guidance, Vedic Rituals &amp; Shrimad Bhagwat Katha
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-umber sm:text-base">
-            Book fixed-slot Vedic astrology and Vastu consultations online, or
-            connect directly with our desk to plan personalized Pooja Vidhis and
-            Shrimad Bhagwat Kathas.
-          </p>
-        </div>
+        {/* Visual Editorial Split Header */}
+        <ZAxisScrollStage>
+          <div className="grid grid-cols-1 items-center gap-8 rounded-3xl border border-border-subtle bg-parchment/70 p-6 shadow-[var(--shadow-card)] sm:p-8 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <p
+                style={{ fontFamily: "var(--font-ceremonial)" }}
+                className="text-xs font-bold uppercase tracking-[0.2em] text-marigold"
+              >
+                Sacred Offerings
+              </p>
+              <h2
+                id="featured-services-heading"
+                className="text-sacred-gradient mt-2 font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl"
+              >
+                Jyotish, Vastu, Vedic Pooja &amp; Bhagwat Katha
+              </h2>
+              <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-umber sm:text-base">
+                Instant online slots for consultations, or direct Seva Desk
+                coordination for personalized rituals and Katha.
+              </p>
 
-        {/* Interactive Category Filter Pills */}
-        <div className="mt-8 -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <div
-            role="group"
-            aria-label="Filter sacred offerings by category"
-            className="inline-flex min-w-full flex-nowrap items-center gap-2.5 pb-1 sm:flex-wrap"
-          >
-            {CATEGORY_FILTERS.map((filter) => {
-              const isActive = activeFilter === filter.id;
-              return (
-                <button
-                  key={filter.id}
-                  type="button"
-                  onClick={() => setActiveFilter(filter.id)}
-                  aria-pressed={isActive}
-                  className={`inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-5 py-2 text-sm font-medium transition-colors ${
-                    isActive
-                      ? "border border-kumkum bg-kumkum text-ivory"
-                      : "border border-border-subtle bg-parchment/55 text-ink hover:border-marigold hover:bg-parchment"
-                  }`}
+              {/* Interactive Category Filter Pills */}
+              <div className="mt-6 -mx-1 overflow-x-auto px-1">
+                <div
+                  role="group"
+                  aria-label="Filter sacred offerings by category"
+                  className="inline-flex flex-wrap items-center gap-2 pb-1"
                 >
-                  {filter.label}
-                </button>
-              );
-            })}
+                  {CATEGORY_FILTERS.map((filter) => {
+                    const isActive = activeFilter === filter.id;
+                    return (
+                      <button
+                        key={filter.id}
+                        type="button"
+                        onClick={() => setActiveFilter(filter.id)}
+                        aria-pressed={isActive}
+                        className={`inline-flex min-h-[42px] shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold transition-all sm:text-sm ${
+                          isActive
+                            ? "border border-kumkum bg-kumkum text-ivory shadow-[var(--shadow-subtle)]"
+                            : "border border-border-subtle bg-ivory text-ink hover:border-marigold"
+                        }`}
+                      >
+                        {filter.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Real Editorial Flat-Lay Visual with Scroll Parallax */}
+            <ParallaxLayer offset={14} className="lg:col-span-5">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-marigold/55 bg-ivory shadow-[var(--shadow-elevated)]">
+                <Image
+                  src="/images/online-guidance.jpg"
+                  alt="Brass Janma Kundli mandala, Vastu compass, Rudraksha mala, and marigold petals"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 40vw"
+                  className="object-cover"
+                />
+              </div>
+            </ParallaxLayer>
           </div>
-        </div>
+        </ZAxisScrollStage>
 
         {/* Editorial Service Cards Grid */}
         <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {displayedServices.map((service) => {
+          {displayedServices.map((service, index) => {
             const isFixedSlot = isFixedSlotService(service);
             const isKatha = service.kind === "katha_inquiry";
             const isPoojaInquiry = !isFixedSlot && !isKatha;
@@ -166,7 +193,7 @@ export function FeaturedServicesSection() {
               ? "Multi-day Event"
               : isPoojaInquiry
                 ? "Personalized Vidhi"
-                : `${service.durationMinutes} mins`;
+                : getConsultationSessionLabel(service, currency);
 
             const ctaHref = isFixedSlot
               ? `/book?service=${service.slug}`
@@ -181,89 +208,83 @@ export function FeaturedServicesSection() {
                 : "Connect to Plan Pooja";
 
             return (
-              <article
-                key={service.id}
-                className="group relative flex flex-col rounded-2xl border border-border-subtle bg-parchment/60 p-6 transition-colors hover:border-marigold/80"
-              >
-                {/* Subtle top marigold hairline accent on hover */}
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-6 top-0 h-[2px] rounded-full bg-marigold opacity-0 transition-opacity group-hover:opacity-100"
-                />
-
-                {/* Top Metadata Row */}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center rounded-full border border-border-subtle bg-ivory px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-kumkum">
-                    {CATEGORY_LABELS[service.category]}
-                  </span>
-                  <span className="inline-flex items-center rounded-full border border-marigold/40 bg-ivory/80 px-2.5 py-0.5 text-[11px] font-medium text-umber">
-                    {getDeliveryModeBadge(service)}
-                  </span>
-                </div>
-
-                {/* Title & Description */}
-                <h3 className="mt-4 font-display text-2xl font-semibold leading-snug text-ink">
-                  {service.title}
-                </h3>
-                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-umber">
-                  {service.shortDescription}
-                </p>
-
-                {/* Practical Details Row */}
-                <div className="mt-auto pt-5">
-                  <div className="flex items-end justify-between gap-4 border-t border-border-subtle pt-4">
-                    <div>
-                      <p className="text-[11px] font-medium uppercase tracking-wider text-umber">
-                        {isFixedSlot ? "Duration" : "Format"}
-                      </p>
-                      <p className="mt-0.5 text-sm font-semibold text-ink">
-                        {durationLabel}
-                      </p>
+              <Reveal key={service.id} delay={(index % 3) * 0.05}>
+                <SpotlightCard className="h-full rounded-2xl border border-border-subtle bg-parchment/55 p-6 transition-all hover:-translate-y-0.5 hover:border-marigold/85 hover:bg-ivory hover:shadow-[var(--shadow-card)]">
+                  <article className="flex h-full flex-col">
+                    {/* Top Metadata Row */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center rounded-full border border-border-subtle bg-ivory px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-kumkum">
+                        {CATEGORY_LABELS[service.category]}
+                      </span>
+                      <span className="inline-flex items-center rounded-full border border-marigold/40 bg-ivory/80 px-2.5 py-0.5 text-[11px] font-medium text-umber">
+                        {getDeliveryModeBadge(service)}
+                      </span>
                     </div>
 
-                    <div className="text-right">
-                      {isFixedSlot ? (
-                        <>
+                    {/* Title & Concise Description */}
+                    <h3 className="mt-4 font-display text-2xl font-semibold leading-snug text-ink">
+                      {service.title}
+                    </h3>
+                    <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-umber">
+                      {service.shortDescription}
+                    </p>
+
+                    {/* Practical Details Row */}
+                    <div className="mt-auto pt-5">
+                      <div className="flex items-end justify-between gap-4 border-t border-border-subtle pt-4">
+                        <div>
                           <p className="text-[11px] font-medium uppercase tracking-wider text-umber">
-                            Consultation Fee
+                            {isFixedSlot ? "Track" : "Format"}
                           </p>
-                          <p className="mt-0.5 font-display text-xl font-semibold leading-none text-kumkum">
-                            {priceOrInquiryLabel}
+                          <p className="mt-0.5 text-xs font-semibold text-ink sm:text-sm">
+                            {durationLabel}
                           </p>
-                        </>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-marigold/45 bg-ivory px-3 py-1 text-xs font-semibold text-umber">
-                          <span
-                            aria-hidden="true"
-                            className="h-1.5 w-1.5 rounded-full bg-marigold"
-                          />
-                          <span>
-                            {service.pricingLabel ??
-                              (isKatha
-                                ? "Custom Event & Dates"
-                                : "Connect for Muhurat & Dakshina")}
-                          </span>
-                        </span>
-                      )}
-                    </div>
-                  </div>
+                        </div>
 
-                  {/* Full-width Mobile-Friendly CTA */}
-                  <Link
-                    href={ctaHref}
-                    className={`mt-5 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border px-4 py-2.5 text-sm font-semibold transition-colors ${
-                      isFixedSlot
-                        ? "border-kumkum bg-kumkum text-ivory hover:border-marigold hover:bg-kumkum-hover"
-                        : isPoojaInquiry
-                          ? "border-kumkum bg-ivory text-kumkum hover:border-marigold hover:bg-parchment"
-                          : "border-border-strong bg-ivory text-ink hover:border-marigold hover:bg-parchment"
-                    }`}
-                  >
-                    <span>{ctaLabel}</span>
-                    <span aria-hidden="true">→</span>
-                  </Link>
-                </div>
-              </article>
+                        <div className="text-right">
+                          {isFixedSlot ? (
+                            <>
+                              <p className="text-[11px] font-medium uppercase tracking-wider text-umber">
+                                Fee
+                              </p>
+                              <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-kumkum">
+                                {priceOrInquiryLabel}
+                              </p>
+                            </>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-marigold/45 bg-ivory px-3 py-1 text-xs font-semibold text-umber">
+                              <span
+                                aria-hidden="true"
+                                className="h-1.5 w-1.5 rounded-full bg-marigold"
+                              />
+                              <span>
+                                {service.pricingLabel ??
+                                  (isKatha
+                                    ? "Custom Event"
+                                    : "Connect for Muhurat")}
+                              </span>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <Link
+                        href={ctaHref}
+                        className={`mt-5 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border px-4 py-2.5 text-sm font-semibold transition-colors ${
+                          isFixedSlot
+                            ? "border-kumkum bg-kumkum text-ivory hover:border-marigold hover:bg-kumkum-hover"
+                            : isPoojaInquiry
+                              ? "border-kumkum bg-ivory text-kumkum hover:border-marigold hover:bg-parchment"
+                              : "border-border-strong bg-ivory text-ink hover:border-marigold hover:bg-parchment"
+                        }`}
+                      >
+                        <span>{ctaLabel}</span>
+                        <span aria-hidden="true">→</span>
+                      </Link>
+                    </div>
+                  </article>
+                </SpotlightCard>
+              </Reveal>
             );
           })}
         </div>
@@ -274,7 +295,7 @@ export function FeaturedServicesSection() {
             href="/services"
             className="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-kumkum underline decoration-marigold/70 underline-offset-4 transition-colors hover:text-kumkum-hover"
           >
-            <span>Explore Complete Service Catalog &amp; Samagri Details</span>
+            <span>Explore Complete Service Catalog</span>
             <span aria-hidden="true">→</span>
           </Link>
         </div>

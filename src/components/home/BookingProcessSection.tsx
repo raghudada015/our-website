@@ -2,186 +2,146 @@
 
 import Link from "next/link";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
-import { ACHARYA_PROFILE } from "@/lib/mockData";
+import {
+  CountryFlag,
+  type CountryFlagCode,
+} from "@/components/ui/CountryFlag";
+import {
+  Reveal,
+  SpotlightCard,
+  ZAxisScrollStage,
+} from "@/components/ui/MotionPrimitives";
 
 const BOOKING_STEPS = [
   {
     number: "01",
-    title: "Choose Consultation & Share Details",
-    description:
-      "Select Janma Kundli, Muhurat, Kundli Milan, or Vastu Shastra and enter birth details or floor-plan notes in a guided form.",
+    title: "Select Consultation",
+    caption: "Horoscope, Marriage, Vastu or Hastrekha",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" aria-hidden="true">
+        <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M8 9.5H16M8 13.5H13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+    ),
   },
   {
     number: "02",
-    title: "Pick a Fixed Slot in Your Local Time",
-    description:
-      "View real-time open slots automatically converted from IST into your local timezone so there is never AM/PM confusion.",
+    title: "Pick Local Time Slot",
+    caption: "Auto-converted from IST to your clock",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" aria-hidden="true">
+        <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M12 7.5V12L15 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+    ),
   },
   {
     number: "03",
-    title: "Instant Payment & Confirmed Session",
-    description:
-      "Complete payment securely in INR or USD and receive immediate confirmation along with your private video call link.",
+    title: "Confirm & Connect",
+    caption: "Instant Razorpay pass & direct call link",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" aria-hidden="true">
+        <path d="M5 12.5L9.5 17L19 7.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
   },
 ] as const;
 
+const GLOBAL_FLAGS: readonly CountryFlagCode[] = [
+  "IN",
+  "US",
+  "UK",
+  "CA",
+  "AU",
+  "AE",
+];
+
 export function BookingProcessSection() {
-  const { timezone, timezoneShort, currency } = usePreferences();
+  const { timezoneShort, currency } = usePreferences();
 
   return (
     <section
       aria-labelledby="booking-process-heading"
-      className="border-y border-border-subtle bg-parchment py-16 md:py-24"
+      className="bg-sacred-lattice border-y border-border-subtle bg-parchment py-14 md:py-20"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div className="max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-marigold">
-            Instant Astrology &amp; Vastu Booking
+        <Reveal className="mx-auto max-w-2xl text-center">
+          <p
+            style={{ fontFamily: "var(--font-ceremonial)" }}
+            className="text-xs font-bold uppercase tracking-[0.2em] text-marigold"
+          >
+            Simple 3-Step Booking
           </p>
           <h2
             id="booking-process-heading"
-            className="mt-2.5 font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl"
+            className="text-sacred-gradient mt-2 font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl"
           >
-            From Booking to Sacred Guidance in Three Clear Steps
+            From Selection to Guidance in Minutes
           </h2>
-          <p className="mt-3 text-sm leading-relaxed text-umber sm:text-base">
-            Astrology and Vastu consultations feature instant fixed-slot booking
-            across India, the USA, UK, Canada, UAE, and Australia — private and
-            confirmed immediately.
-          </p>
-        </div>
+        </Reveal>
 
-        {/* 3-Step Editorial Layout */}
-        <div className="relative mt-12">
-          {/* Desktop subtle horizontal connecting hairline */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute left-0 right-0 top-6 hidden h-px bg-border-subtle md:block"
-          />
-
-          <ol className="grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-8">
-            {BOOKING_STEPS.map((step) => (
-              <li
-                key={step.number}
-                className="relative border-l border-border-subtle pl-5 md:border-l-0 md:pl-0"
-              >
-                {/* Step numeral + hairline rule */}
-                <div className="relative inline-flex items-center gap-3 bg-parchment pr-4">
-                  <span className="font-display text-4xl font-semibold leading-none tracking-tight text-marigold tabular-nums">
-                    {step.number}
+        {/* 3 Visual Step Cards in Z-Axis Stage */}
+        <ZAxisScrollStage className="relative mt-10">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          {BOOKING_STEPS.map((step, index) => (
+            <Reveal key={step.number} delay={index * 0.08}>
+              <SpotlightCard className="h-full rounded-2xl border border-border-subtle bg-ivory p-6 shadow-[var(--shadow-subtle)] transition-all hover:-translate-y-0.5 hover:border-marigold">
+                <div className="flex items-center justify-between">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-marigold/50 bg-parchment text-kumkum">
+                    {step.icon}
                   </span>
                   <span
-                    aria-hidden="true"
-                    className="h-px w-10 bg-kumkum/60"
-                  />
+                    style={{ fontFamily: "var(--font-ceremonial)" }}
+                    className="text-3xl font-bold leading-none text-marigold/85 tabular-nums"
+                  >
+                    {step.number}
+                  </span>
                 </div>
-
-                <h3 className="mt-4 font-display text-2xl font-semibold leading-snug text-ink">
+                <h3 className="mt-5 font-display text-2xl font-semibold leading-snug text-ink">
                   {step.title}
                 </h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-umber">
-                  {step.description}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        {/* Global / NRI Devotee Assurance Card */}
-        <div className="mt-12 rounded-2xl border border-border-subtle bg-ivory p-6 md:mt-14 md:p-8">
-          <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
-            <div className="flex-1">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 rounded-full bg-marigold"
-                />
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-kumkum">
-                  NRI &amp; Domestic Devotee Assurance
-                </p>
-              </div>
-
-              <h3 className="mt-2 font-display text-2xl font-semibold leading-snug text-ink sm:text-3xl">
-                Designed for Global Devotees &amp; NRIs
-              </h3>
-
-              <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-3 sm:gap-6">
-                <div className="border-t border-border-subtle pt-3">
-                  <p className="text-sm font-semibold text-ink">
-                    Live Timezone Sync
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-umber sm:text-sm">
-                    Currently showing times for{" "}
-                    <strong className="font-semibold text-kumkum">
-                      {timezoneShort}
-                    </strong>{" "}
-                    <span className="break-words">({timezone})</span>.
-                  </p>
-                </div>
-
-                <div className="border-t border-border-subtle pt-3">
-                  <p className="text-sm font-semibold text-ink">
-                    Online &amp; In-Person Consultations
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-umber sm:text-sm">
-                    Private 1-on-1 Kundli, Muhurat, and Vastu guidance via HD
-                    video worldwide or in person in India.
-                  </p>
-                </div>
-
-                <div className="border-t border-border-subtle pt-3">
-                  <p className="text-sm font-semibold text-ink">
-                    Transparent INR &amp; USD Checkout
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-umber sm:text-sm">
-                    Supports Indian UPI/Cards as well as International
-                    Visa/Mastercard/Amex ({currency} display active).
-                  </p>
-                </div>
-              </div>
-
-              {/* Dignified Note for Inquiry-First Pooja & Bhagwat Katha */}
-              <div className="mt-6 rounded-xl border border-border-subtle bg-parchment/60 px-4 py-3 text-xs leading-relaxed text-umber sm:text-sm">
-                <strong className="font-semibold text-ink">
-                  Planning a Pooja, Live E-Pooja, or Shrimad Bhagwat Katha?
-                </strong>{" "}
-                No fixed fees are listed online — families connect directly with
-                our Seva Desk (
-                <a
-                  href={`tel:${ACHARYA_PROFILE.kathaContactE164}`}
-                  className="font-semibold text-kumkum underline decoration-marigold/60 underline-offset-2 hover:text-kumkum-hover"
-                >
-                  {ACHARYA_PROFILE.kathaContactDisplay}
-                </a>{" "}
-                or via{" "}
-                <Link
-                  href="/contact?intent=pooja"
-                  className="font-semibold text-kumkum underline decoration-marigold/60 underline-offset-2 hover:text-kumkum-hover"
-                >
-                  Inquiry Form
-                </Link>
-                ) to finalize auspicious Muhurat, Vidhi Samagri, and Dakshina.
-              </div>
-            </div>
-
-            <div className="flex shrink-0 flex-col gap-2.5 lg:pl-4">
-              <Link
-                href="/book"
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-kumkum bg-kumkum px-6 py-3 text-sm font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover sm:w-auto"
-              >
-                <span>Check Astrology / Vastu Slots</span>
-                <span aria-hidden="true">→</span>
-              </Link>
-              <Link
-                href="/contact?intent=pooja"
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border border-border-strong bg-parchment/70 px-6 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-marigold hover:bg-parchment sm:w-auto"
-              >
-                <span>Inquire for Pooja / Katha</span>
-              </Link>
-            </div>
+                <p className="mt-1.5 text-sm text-umber">{step.caption}</p>
+              </SpotlightCard>
+            </Reveal>
+          ))}
           </div>
-        </div>
+        </ZAxisScrollStage>
+
+        {/* Visual Global Assurance Strip */}
+        <Reveal delay={0.2}>
+          <div className="mt-8 flex flex-col items-center justify-between gap-6 rounded-2xl border border-border-strong bg-ivory p-5 shadow-[var(--shadow-subtle)] sm:flex-row sm:px-7">
+            <div className="flex flex-wrap items-center justify-center gap-4 sm:justify-start">
+              <div className="flex items-center gap-1.5">
+                {GLOBAL_FLAGS.map((code) => (
+                  <CountryFlag
+                    key={code}
+                    code={code}
+                    className="h-4 w-6 rounded-[2px] border border-black/10 shadow-xs"
+                  />
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-ink sm:text-sm">
+                <span className="rounded-full border border-border-subtle bg-parchment px-3 py-1">
+                  Clock: <span className="text-kumkum">{timezoneShort}</span>
+                </span>
+                <span className="rounded-full border border-border-subtle bg-parchment px-3 py-1">
+                  Currency: <span className="text-kumkum">{currency}</span>
+                </span>
+                <span className="rounded-full border border-border-subtle bg-parchment px-3 py-1">
+                  UPI • Cards • Global
+                </span>
+              </div>
+            </div>
+
+            <Link
+              href="/book"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full border border-kumkum bg-kumkum px-6 py-2.5 text-sm font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover"
+            >
+              <span>Check Open Slots</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+        </Reveal>
       </div>
     </section>
   );

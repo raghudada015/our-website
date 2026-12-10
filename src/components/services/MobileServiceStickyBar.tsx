@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
-import { formatServicePriceLabel, isFixedSlotService } from "@/lib/currency";
+import {
+  formatServicePriceLabel,
+  getConsultationSessionLabel,
+  isFixedSlotService,
+} from "@/lib/currency";
 import type { Service } from "@/lib/types";
 
 interface MobileServiceStickyBarProps {
@@ -37,7 +41,7 @@ export function MobileServiceStickyBar({
           <>
             <div className="min-w-0">
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C88A2B]">
-                {service.durationMinutes} MIN GUIDANCE
+                {getConsultationSessionLabel(service, preferredCurrency)}
               </p>
               <p className="truncate font-display text-[17px] font-bold leading-tight text-[#7A1C1C]">
                 {priceLabel}

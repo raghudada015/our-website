@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
+import { FourPillarsSection } from "@/components/home/FourPillarsSection";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
 import {
   formatServicePriceLabel,
+  getConsultationSessionLabel,
   isFixedSlotService,
 } from "@/lib/currency";
 import { SACRED_COPY } from "@/lib/i18n";
@@ -141,6 +143,8 @@ export function AstrologyVastuCatalog() {
       className="-mt-px scroll-mt-20 border-y border-border-subtle bg-parchment py-16 md:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <FourPillarsSection compact />
+
         {/* Section Header Row */}
         <div className="max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] leading-relaxed text-marigold">
@@ -174,6 +178,10 @@ export function AstrologyVastuCatalog() {
               alternateCurrency
             );
             const nextSlotLabel = nextOpenSlotByServiceId.get(service.id);
+            const sessionLabel = getConsultationSessionLabel(
+              service,
+              preferredCurrency
+            );
             const checklistItems = [
               ...service.highlights,
               ...(service.preparationNotes ?? []),
@@ -206,7 +214,9 @@ export function AstrologyVastuCatalog() {
                       {priceFormatted}
                     </p>
                     <p className="mt-1 text-[11px] font-medium text-umber">
-                      or {alternateFormatted} • {service.durationMinutes} mins
+                      {preferredCurrency === "INR"
+                        ? `${sessionLabel} • NRI ${alternateFormatted}`
+                        : `${sessionLabel} • India ${alternateFormatted}`}
                     </p>
                   </div>
                 </div>

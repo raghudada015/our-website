@@ -53,6 +53,15 @@ const SLUG_EDITORIAL_MAP: Record<
       "Pre-purchase or renovation alignment guidance before moving in or remodeling",
     ],
   },
+  "palmistry-hastrekha-consultation": {
+    sanskritEyebrow: "HASTREKHA & SAMUDRIKA SHASTRA",
+    whatIsCovered: [
+      "Detailed reading of Life, Head, Heart, and Fate (Bhagya) lines on both palms",
+      "Evaluation of Guru, Shani, Surya, Budha, and Shukra mounts for career and harmony",
+      "Auspicious markings, marriage line insights, and key turning-point timelines",
+      "Ideal when exact birth time is unknown; includes clear palm-photo review guidance",
+    ],
+  },
   "live-nri-epooja-sankalp-vidhi": {
     sanskritEyebrow: "LIVE VAIDIK SANKALP",
     whatIsCovered: [

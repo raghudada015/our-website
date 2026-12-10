@@ -27,7 +27,7 @@ export function GlobalScheduleCurrencyBar() {
             </p>
           </div>
 
-          {/* Right — Segmented Currency Switcher */}
+          {/* Right — Segmented Currency Switcher (INR / USD / GBP) */}
           <div
             role="group"
             aria-label="Select Astrology and Vastu display currency"
@@ -37,7 +37,7 @@ export function GlobalScheduleCurrencyBar() {
               type="button"
               onClick={() => setPreferredCurrency("INR")}
               aria-pressed={preferredCurrency === "INR"}
-              className={`min-h-[44px] flex-1 sm:flex-none px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`min-h-[44px] flex-1 sm:flex-none px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                 preferredCurrency === "INR"
                   ? "bg-[#7A1C1C] text-[#FAF6F0]"
                   : "text-umber hover:text-ink"
@@ -49,13 +49,25 @@ export function GlobalScheduleCurrencyBar() {
               type="button"
               onClick={() => setPreferredCurrency("USD")}
               aria-pressed={preferredCurrency === "USD"}
-              className={`min-h-[44px] flex-1 sm:flex-none px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`min-h-[44px] flex-1 sm:flex-none px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                 preferredCurrency === "USD"
                   ? "bg-[#7A1C1C] text-[#FAF6F0]"
                   : "text-umber hover:text-ink"
               }`}
             >
-              Global / NRI (USD $)
+              USA / Global (USD $)
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreferredCurrency("GBP")}
+              aria-pressed={preferredCurrency === "GBP"}
+              className={`min-h-[44px] flex-1 sm:flex-none px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                preferredCurrency === "GBP"
+                  ? "bg-[#7A1C1C] text-[#FAF6F0]"
+                  : "text-umber hover:text-ink"
+              }`}
+            >
+              UK (GBP £)
             </button>
           </div>
         </div>

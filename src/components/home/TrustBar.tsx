@@ -1,9 +1,16 @@
+"use client";
+
+import {
+  Reveal,
+  SpotlightCard,
+  ZAxisScrollStage,
+} from "@/components/ui/MotionPrimitives";
+
 const TRUST_PILLARS = [
   {
     id: "lineage",
     title: "Bhagwatacharya Lineage",
-    description:
-      "Carrying forward the Vedic parampara of Pujya Shree Harshad Dada",
+    subtitle: "Parampara of Pujya Shree Harshad Dada",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" aria-hidden="true">
         <path
@@ -18,9 +25,8 @@ const TRUST_PILLARS = [
   },
   {
     id: "global-consultations",
-    title: "Global Online Consultations",
-    description:
-      "Serving devotees across India, USA, UK, Canada, UAE & Australia",
+    title: "Worldwide Online Calls",
+    subtitle: "India, USA, UK, Canada, UAE & Australia",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" aria-hidden="true">
         <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.6" />
@@ -34,9 +40,8 @@ const TRUST_PILLARS = [
   },
   {
     id: "live-epooja",
-    title: "Live Video E-Pooja & Sankalp",
-    description:
-      "Authentic Vedic rituals performed in India with live NRI participation",
+    title: "Live NRI E-Pooja",
+    subtitle: "Vedic Sankalp in India via HD Video",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" aria-hidden="true">
         <path
@@ -57,8 +62,7 @@ const TRUST_PILLARS = [
   {
     id: "bhagwat-katha",
     title: "Shrimad Bhagwat Katha",
-    description:
-      "7-Day Katha discourses & spiritual gatherings worldwide",
+    subtitle: "7-Day Sacred Katha & Satsang Globally",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" aria-hidden="true">
         <path
@@ -82,36 +86,31 @@ export function TrustBar() {
   return (
     <section
       aria-label="Lineage and global trust pillars"
-      className="border-y border-border-subtle bg-parchment py-8 sm:py-10"
+      className="border-y border-border-subtle bg-parchment/90 py-6 sm:py-8"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-border-subtle">
+      <ZAxisScrollStage className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {TRUST_PILLARS.map((pillar, index) => (
-            <div
-              key={pillar.id}
-              className={`flex items-start gap-3.5 ${
-                index === 0
-                  ? "lg:pr-6"
-                  : index === TRUST_PILLARS.length - 1
-                    ? "lg:pl-6"
-                    : "lg:px-6"
-              }`}
-            >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-marigold/55 bg-ivory text-kumkum shadow-[var(--shadow-subtle)]">
-                {pillar.icon}
-              </div>
-              <div>
-                <h2 className="font-display text-lg font-semibold leading-snug text-ink">
-                  {pillar.title}
-                </h2>
-                <p className="mt-1 text-sm leading-relaxed text-umber">
-                  {pillar.description}
-                </p>
-              </div>
-            </div>
+            <Reveal key={pillar.id} delay={index * 0.05} y={12}>
+              <SpotlightCard className="h-full rounded-2xl border border-border-subtle bg-ivory/90 p-4 shadow-[var(--shadow-subtle)] transition-all hover:border-marigold/80 hover:shadow-[var(--shadow-card)]">
+                <div className="flex items-center gap-3.5">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-marigold/50 bg-parchment text-kumkum shadow-[var(--shadow-subtle)]">
+                    {pillar.icon}
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="font-display text-lg font-semibold leading-snug text-ink">
+                      {pillar.title}
+                    </h2>
+                    <p className="mt-0.5 text-xs leading-snug text-umber">
+                      {pillar.subtitle}
+                    </p>
+                  </div>
+                </div>
+              </SpotlightCard>
+            </Reveal>
           ))}
         </div>
-      </div>
+      </ZAxisScrollStage>
     </section>
   );
 }

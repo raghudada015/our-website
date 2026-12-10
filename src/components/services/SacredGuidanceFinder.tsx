@@ -4,7 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
-import { formatServicePriceLabel, isFixedSlotService } from "@/lib/currency";
+import { ZAxisScrollStage } from "@/components/ui/MotionPrimitives";
+import {
+  formatServicePriceLabel,
+  getConsultationSessionLabel,
+  isFixedSlotService,
+} from "@/lib/currency";
 import type { DevotionalLocale } from "@/lib/i18n";
 import { generateSlotsForDate } from "@/lib/slotEngine";
 import {
@@ -283,25 +288,29 @@ export function SacredGuidanceFinder() {
     locale === "en" ? "leading-snug" : "leading-relaxed";
 
   return (
-    <div
-      className="rounded-2xl border border-border-subtle bg-parchment/70 p-5 sm:p-7 md:p-8"
-      aria-labelledby="sacred-guidance-finder-heading"
-    >
-      {/* Header */}
-      <div className="max-w-3xl">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-kumkum">
-          {copy.eyebrow}
-        </p>
-        <h2
-          id="sacred-guidance-finder-heading"
-          className={`mt-2 font-display text-2xl font-semibold text-ink sm:text-3xl ${scriptLeading}`}
-        >
-          {copy.heading}
-        </h2>
-        <p className="mt-2 text-sm leading-relaxed text-umber sm:text-base">
-          {copy.subtitle}
-        </p>
-      </div>
+    <ZAxisScrollStage>
+      <div
+        className="rounded-3xl border border-marigold/45 bg-parchment/75 p-5 shadow-[var(--shadow-card)] sm:p-7 md:p-9"
+        aria-labelledby="sacred-guidance-finder-heading"
+      >
+        {/* Header */}
+        <div className="max-w-3xl">
+          <p
+            style={{ fontFamily: "var(--font-ceremonial)" }}
+            className="text-[11px] font-bold uppercase tracking-[0.2em] text-kumkum"
+          >
+            {copy.eyebrow}
+          </p>
+          <h2
+            id="sacred-guidance-finder-heading"
+            className={`text-sacred-gradient mt-2 font-display text-2xl font-semibold sm:text-3xl ${scriptLeading}`}
+          >
+            {copy.heading}
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-umber sm:text-base">
+            {copy.subtitle}
+          </p>
+        </div>
 
       {/* Step 1: Four Need Cards */}
       <div className="mt-6">
@@ -388,7 +397,10 @@ export function SacredGuidanceFinder() {
                       {copy.durationLabel}
                     </p>
                     <p className="mt-0.5 text-sm font-semibold text-ink">
-                      {matchedService.durationMinutes} min session
+                      {getConsultationSessionLabel(
+                        matchedService,
+                        preferredCurrency
+                      )}
                     </p>
                   </div>
 
@@ -513,6 +525,7 @@ export function SacredGuidanceFinder() {
           </div>
         )}
       </div>
-    </div>
+      </div>
+    </ZAxisScrollStage>
   );
 }

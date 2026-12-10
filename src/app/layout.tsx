@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
+import {
+  Cinzel,
+  Cormorant_Garamond,
+  Plus_Jakarta_Sans,
+} from "next/font/google";
 import { AppStoreProvider } from "@/components/layout/AppStoreProvider";
 import { PreferencesProvider } from "@/components/layout/PreferencesProvider";
 import { PublicShell } from "@/components/layout/PublicShell";
@@ -19,6 +23,13 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   weight: "variable",
   style: ["normal", "italic"],
   variable: "--font-jakarta",
+  display: "swap",
+});
+
+const cinzel = Cinzel({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-cinzel",
   display: "swap",
 });
 
@@ -66,7 +77,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${cormorantGaramond.variable} ${plusJakartaSans.variable} h-full antialiased`}
+      className={`${cormorantGaramond.variable} ${plusJakartaSans.variable} ${cinzel.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-ivory text-ink font-sans">
         <PreferencesProvider>

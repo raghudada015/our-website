@@ -104,13 +104,13 @@ export const SACRED_COPY: Record<DevotionalLocale, SacredCopyBundle> = {
       faqLink: "Preparation & FAQs",
     },
     hero: {
-      eyebrow: "Youngster Bhagwatacharya • Vedic Astrologer",
+      eyebrow: "International Astrologer & Vastu Consultant",
       honorificName: "Pujya Shree Raghu Dada",
       title:
-        "Vedic Astrology, Sacred Vidhi & Shrimad Bhagwat Wisdom for Global Families",
+        "International Astrologer & Vastu Consultant",
       subtitle:
-        "Book 1-on-1 Kundli consultations, Vastu guidance, and authentic Vedic Poojas online worldwide or in person with calm, scripture-grounded clarity.",
-      lineageNote: "Son of Bhagwatacharya Pujya Shree Harshad Dada",
+        "1-on-1 Kundli consultations, Vastu guidance, authentic Vedic Poojas, and Shrimad Bhagwat Katha — online worldwide or in person.",
+      lineageNote: "Youngster Bhagwatacharya • Son of Pujya Shree Harshad Dada",
       primaryCta: "Book Astrology / Vastu Slot",
       secondaryCta: "Inquire for Pooja / Katha",
     },

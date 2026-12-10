@@ -52,7 +52,7 @@ export interface AcharyaProfile {
 
 export const ACHARYA_PROFILE: AcharyaProfile = {
   name: "Pujya Shree Raghu Dada",
-  title: "Youngster Bhagwatacharya, Vedic Astrologer & Ritual Guide",
+  title: "International Astrologer & Vastu Consultant • Youngster Bhagwatacharya",
   lineage: "Son of Bhagwatacharya Pujya Shree Harshad Dada",
   salutation: "Radhe Radhe • Jay Dwarkadhish",
   mantra: "|| कृष्ण प्रेममयी राधा राधा प्रेममयो हरीः ||",
@@ -157,25 +157,25 @@ export const SERVICES_SEED: Service[] = [
     shortDescription:
       "In-depth Vedic birth-chart analysis covering planetary Dashas, life purpose, family harmony, and balanced Sattvik remedies.",
     fullDescription:
-      "A comprehensive 45-minute one-on-one Vedic astrology consultation examining your Lagna, Navamsha, current Mahadasha/Antardasha, and planetary transits. Guidance is rooted in classical Jyotish Shastra and devotional wisdom without superstition.",
+      "A comprehensive one-on-one Vedic astrology consultation examining your Lagna, Navamsha, current Mahadasha/Antardasha, and planetary transits. Guidance is rooted in classical Jyotish Shastra and devotional wisdom without superstition.",
     highlights: [
       "Complete Lagna, Chandra & Navamsha chart reading",
       "Dasha & Gochar timeline for the next 2–3 years",
       "Practical, Sattvik mantra & seva-based remedies",
-      "Available globally via HD video or in person",
+      "Available globally via HD video/call or in person",
     ],
     preparationNotes: [
       "Keep exact date, time, and city of birth ready.",
       "List 2–3 key life questions you wish to prioritize.",
     ],
     deliveryModes: ["online_video", "in_person_temple"],
-    durationMinutes: 45,
+    durationMinutes: 15,
     bufferAfterMinutes: 15,
     advanceBookingMinHours: 12,
     advanceBookingMaxDays: 45,
     pricing: {
-      inrMinor: 110000,
-      usdMinor: 3100,
+      inrMinor: 50100,
+      usdMinor: 2500,
       pricingModel: "fixed",
       allowCurrencyConversion: true,
     },
@@ -201,7 +201,7 @@ export const SERVICES_SEED: Service[] = [
     bookingMode: "fixed-slot",
     category: "vedic_astrology",
     shortDescription:
-      "Focused 30-minute Jyotish session for career transitions, new ventures, partnership alignment, and auspicious launch Muhurats.",
+      "Focused Jyotish session for career transitions, new ventures, partnership alignment, and auspicious launch Muhurats.",
     fullDescription:
       "Designed for entrepreneurs, professionals, and NRIs planning a business launch, job change, investment milestone, or commercial opening. Combines Dashamsha (D-10) chart analysis with Panchang-verified Shubh Muhurat selection.",
     highlights: [
@@ -213,12 +213,12 @@ export const SERVICES_SEED: Service[] = [
       "Share birth details and target launch month/window.",
     ],
     deliveryModes: ["online_video", "in_person_temple"],
-    durationMinutes: 30,
+    durationMinutes: 15,
     bufferAfterMinutes: 15,
     advanceBookingMinHours: 12,
     advanceBookingMaxDays: 45,
     pricing: {
-      inrMinor: 90100,
+      inrMinor: 50100,
       usdMinor: 2500,
       pricingModel: "fixed",
       allowCurrencyConversion: true,
@@ -247,7 +247,7 @@ export const SERVICES_SEED: Service[] = [
     shortDescription:
       "Detailed Ashtakoot Guna Milan, Nadi & Mangal Dosha review, and auspicious wedding dates for families in India and abroad.",
     fullDescription:
-      "A thoughtful 45-minute session evaluating compatibility beyond surface Guna scores — studying Navamsha harmony, longevity, temperament, and family alignment, followed by curated Vivah Muhurat dates in your chosen location.",
+      "A thoughtful session evaluating compatibility beyond surface Guna scores — studying Navamsha harmony, longevity, temperament, and family alignment, followed by curated Vivah Muhurat dates in your chosen location.",
     highlights: [
       "Ashtakoot Milan & deep Navamsha compatibility check",
       "Clear explanation of Manglik / Nadi nuances",
@@ -257,13 +257,13 @@ export const SERVICES_SEED: Service[] = [
       "Provide birth date, time, and birthplace for both partners in notes.",
     ],
     deliveryModes: ["online_video", "in_person_temple"],
-    durationMinutes: 45,
+    durationMinutes: 15,
     bufferAfterMinutes: 15,
     advanceBookingMinHours: 12,
     advanceBookingMaxDays: 60,
     pricing: {
-      inrMinor: 110000,
-      usdMinor: 3100,
+      inrMinor: 50100,
+      usdMinor: 2500,
       pricingModel: "fixed",
       allowCurrencyConversion: true,
     },
@@ -288,7 +288,7 @@ export const SERVICES_SEED: Service[] = [
     bookingMode: "fixed-slot",
     category: "muhurat_vastu",
     shortDescription:
-      "60-minute floor-plan review or on-site Vastu assessment offering non-demolition remedies for peace, health, and prosperity.",
+      "Floor-plan review or on-site Vastu assessment offering non-demolition remedies for peace, health, and prosperity.",
     fullDescription:
       "Whether purchasing a new home overseas or aligning an existing office or residence in India, Pujya Shree Raghu Dada reviews directional energy, entrance alignment, kitchen/puja placement, and offers practical non-structural remedies.",
     highlights: [
@@ -300,13 +300,13 @@ export const SERVICES_SEED: Service[] = [
       "Keep a floor plan with North direction marked ready for video review.",
     ],
     deliveryModes: ["online_video", "in_person_residence"],
-    durationMinutes: 60,
+    durationMinutes: 30,
     bufferAfterMinutes: 15,
     advanceBookingMinHours: 24,
     advanceBookingMaxDays: 45,
     pricing: {
       inrMinor: 210000,
-      usdMinor: 5100,
+      usdMinor: 2500,
       pricingModel: "fixed",
       allowCurrencyConversion: true,
     },
@@ -319,6 +319,50 @@ export const SERVICES_SEED: Service[] = [
     isFeatured: false,
     isActive: true,
     sortOrder: 4,
+    createdAt: "2026-11-01T06:00:00.000Z",
+    updatedAt: "2026-12-01T06:00:00.000Z",
+  },
+  {
+    id: "srv-palmistry-hastrekha",
+    slug: "palmistry-hastrekha-consultation",
+    title: "Palmistry (Hastrekha) Consultation",
+    sanskritSubtitle: "हस्तरेखा एवं सामुद्रिक शास्त्र परामर्श",
+    kind: "consultation",
+    bookingMode: "fixed-slot",
+    category: "vedic_astrology",
+    shortDescription:
+      "Traditional Hastrekha & Samudrika Shastra palm reading covering life lines, career mounts, marriage signs, and Sattvik guidance.",
+    fullDescription:
+      "A focused one-on-one Palmistry (Hastrekha) consultation examining your palm lines, planetary mounts, and Samudrika Shastra markings — ideal even when exact birth time is unavailable.",
+    highlights: [
+      "Life, Heart, Head & Fate line analysis (Hastrekha)",
+      "Planetary mount & Samudrika Shastra sign reading",
+      "Works seamlessly even without exact birth time",
+    ],
+    preparationNotes: [
+      "Take clear, well-lit photos of both palms (daylight) to share on WhatsApp or during the call.",
+    ],
+    deliveryModes: ["online_video", "in_person_temple"],
+    durationMinutes: 15,
+    bufferAfterMinutes: 15,
+    advanceBookingMinHours: 12,
+    advanceBookingMaxDays: 45,
+    pricing: {
+      inrMinor: 50100,
+      usdMinor: 2500,
+      pricingModel: "fixed",
+      allowCurrencyConversion: true,
+    },
+    intakeRequirements: {
+      requiresBirthDetails: false,
+      requiresGotraAndSankalpam: false,
+      requiresVenueAddress: false,
+      requiresSamagriPreference: false,
+    },
+    badge: "Hastrekha",
+    isFeatured: true,
+    isActive: true,
+    sortOrder: 5,
     createdAt: "2026-11-01T06:00:00.000Z",
     updatedAt: "2026-12-01T06:00:00.000Z",
   },

@@ -1,3 +1,4 @@
+import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
 
 export function MediaHeroSection() {
@@ -33,8 +34,9 @@ export function MediaHeroSection() {
             className="group flex min-h-[44px] flex-col justify-between rounded-2xl border border-border-subtle bg-parchment/80 p-4 transition-colors hover:border-marigold"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-[0.16em] text-kumkum">
-                Instagram
+              <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-kumkum">
+                <SocialBrandIcon platform="instagram" className="h-4 w-4" />
+                <span>Instagram</span>
               </span>
               <span
                 aria-hidden="true"
@@ -60,8 +62,9 @@ export function MediaHeroSection() {
             className="group flex min-h-[44px] flex-col justify-between rounded-2xl border border-border-subtle bg-parchment/80 p-4 transition-colors hover:border-marigold"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-[0.16em] text-kumkum">
-                YouTube
+              <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-kumkum">
+                <SocialBrandIcon platform="youtube" className="h-4 w-4" />
+                <span>YouTube</span>
               </span>
               <span
                 aria-hidden="true"
@@ -92,9 +95,10 @@ export function MediaHeroSection() {
                 href={ACHARYA_PROFILE.socials.facebook}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center text-kumkum underline decoration-marigold/60 underline-offset-4 hover:text-kumkum-hover"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-kumkum underline decoration-marigold/60 underline-offset-4 hover:text-kumkum-hover"
               >
-                Facebook Page ↗
+                <SocialBrandIcon platform="facebook" className="h-4 w-4" />
+                <span>Facebook Page ↗</span>
               </a>
               <span aria-hidden="true" className="text-border-strong">
                 •
@@ -103,9 +107,10 @@ export function MediaHeroSection() {
                 href={ACHARYA_PROFILE.socials.googleProfile}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center text-kumkum underline decoration-marigold/60 underline-offset-4 hover:text-kumkum-hover"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-kumkum underline decoration-marigold/60 underline-offset-4 hover:text-kumkum-hover"
               >
-                Google Profile ↗
+                <SocialBrandIcon platform="google" className="h-4 w-4" />
+                <span>Google Profile ↗</span>
               </a>
             </div>
           </div>

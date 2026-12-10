@@ -1,31 +1,44 @@
 "use client";
 
 import Link from "next/link";
+import {
+  SocialBrandIcon,
+  type SocialPlatformKind,
+} from "@/components/ui/SocialBrandIcons";
 import { SACRED_COPY } from "@/lib/i18n";
 import { useAppStore } from "./AppStoreProvider";
 
-const SOCIAL_LINKS = [
+const SOCIAL_LINKS: ReadonlyArray<{
+  platform: SocialPlatformKind;
+  name: string;
+  handle: string;
+  href: string;
+}> = [
   {
+    platform: "instagram",
     name: "Instagram",
     handle: "@pujya_shree_raghudada",
     href: "https://www.instagram.com/pujya_shree_raghudada/",
   },
   {
+    platform: "youtube",
     name: "YouTube",
     handle: "@raghudadaradheradhe",
     href: "https://www.youtube.com/@raghudadaradheradhe",
   },
   {
+    platform: "facebook",
     name: "Facebook",
     handle: "Pujya Shree Raghu Dada",
     href: "https://www.facebook.com/search/top?q=Pujya%20Shree%20Raghu%20Dada",
   },
   {
+    platform: "google",
     name: "Google Profile",
     handle: "Verified Google Listing",
     href: "https://www.google.com/search?q=Pujya+Shree+Raghu+Dada",
   },
-] as const;
+];
 
 export function Footer() {
   const { locale } = useAppStore();
@@ -37,7 +50,7 @@ export function Footer() {
     { href: "/services", label: copy.nav.services },
     // { href: "/katha", label: copy.nav.katha },
     { href: "/book", label: copy.nav.bookCta },
-    // { href: "/media", label: copy.nav.media },
+    { href: "/media", label: copy.nav.media },
     { href: "/faq", label: copy.nav.faqLink },
     { href: "/track", label: copy.nav.trackLink },
     { href: "/contact", label: copy.nav.contact },
@@ -133,9 +146,10 @@ export function Footer() {
                   href="https://wa.me/916355580770"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-medium text-ink underline decoration-marigold/70 underline-offset-4 transition-colors hover:text-kumkum"
+                  className="inline-flex items-center gap-2 font-medium text-ink underline decoration-marigold/70 underline-offset-4 transition-colors hover:text-kumkum"
                 >
-                  Message on WhatsApp (+91 63555 80770)
+                  <SocialBrandIcon platform="whatsapp" className="h-4 w-4 shrink-0" />
+                  <span>WhatsApp (+91 63555 80770)</span>
                 </a>
               </p>
             </div>
@@ -151,13 +165,19 @@ export function Footer() {
                       href={social.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group flex flex-col rounded-lg border border-border-subtle bg-ivory/65 px-3 py-2 transition-colors hover:border-marigold hover:bg-ivory"
+                      className="group flex items-center gap-2.5 rounded-lg border border-border-subtle bg-ivory/65 px-3 py-2 transition-colors hover:border-marigold hover:bg-ivory"
                     >
-                      <span className="text-xs font-semibold text-ink group-hover:text-kumkum">
-                        {social.name}
-                      </span>
-                      <span className="truncate text-[11px] text-umber">
-                        {social.handle}
+                      <SocialBrandIcon
+                        platform={social.platform}
+                        className="h-5 w-5 shrink-0"
+                      />
+                      <span className="min-w-0">
+                        <span className="block text-xs font-semibold text-ink group-hover:text-kumkum">
+                          {social.name}
+                        </span>
+                        <span className="block truncate text-[11px] text-umber">
+                          {social.handle}
+                        </span>
                       </span>
                     </a>
                   </li>

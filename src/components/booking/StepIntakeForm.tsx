@@ -44,6 +44,9 @@ export interface BookingIntakeFormState {
   vastuPropertyLocation: string;
   vastuFloorPlanNote: string;
   vastuQuestions: string;
+  palmHandDominance: "Right Hand" | "Left Hand" | "Both Hands";
+  palmPhotoNote: string;
+  palmQuestions: string;
 }
 
 export const INITIAL_BOOKING_INTAKE_STATE: BookingIntakeFormState = {
@@ -66,6 +69,9 @@ export const INITIAL_BOOKING_INTAKE_STATE: BookingIntakeFormState = {
   vastuPropertyLocation: "",
   vastuFloorPlanNote: "",
   vastuQuestions: "",
+  palmHandDominance: "Both Hands",
+  palmPhotoNote: "",
+  palmQuestions: "",
 };
 
 interface StepIntakeFormProps {
@@ -199,8 +205,14 @@ export function StepIntakeForm({
   };
 
   const isVastuService = service.category === "muhurat_vastu";
+  const isPalmistryService =
+    service.slug.includes("palmistry") ||
+    service.slug.includes("hastrekha") ||
+    service.title.toLowerCase().includes("palmistry") ||
+    service.title.toLowerCase().includes("hastrekha");
   const isKundliMilan =
     !isVastuService &&
+    !isPalmistryService &&
     (service.slug.includes("kundli-milan") ||
       service.title.toLowerCase().includes("milan") ||
       service.title.toLowerCase().includes("marriage"));
@@ -255,7 +267,7 @@ export function StepIntakeForm({
         nextErrors.vastuPropertyLocation =
           "Please enter the property city and country.";
       }
-    } else {
+    } else if (!isPalmistryService) {
       if (!intakeData.dateOfBirth.trim()) {
         nextErrors.dateOfBirth = "Please select your date of birth.";
       }
@@ -659,6 +671,113 @@ export function StepIntakeForm({
                 placeholder="E.g., Kitchen and mandir placement, main door alignment, or non-demolition remedies..."
                 value={intakeData.vastuQuestions}
                 onChange={(e) => updateField("vastuQuestions", e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-border-strong bg-ivory px-3.5 py-2.5 text-base text-ink placeholder:text-umber/60 focus:border-kumkum focus:outline-none"
+              />
+            </div>
+          </div>
+        </section>
+      ) : isPalmistryService ? (
+        <section
+          aria-labelledby="intake-palmistry-heading"
+          className="rounded-2xl border border-border-subtle bg-parchment/60 p-5 sm:p-6"
+        >
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-marigold">
+            Hastrekha Preparation
+          </p>
+          <h2
+            id="intake-palmistry-heading"
+            className="mt-1.5 font-display text-2xl font-semibold text-ink"
+          >
+            Palmistry (Hastrekha) &amp; Palm Photo Guidance
+          </h2>
+
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <p className="block text-sm font-semibold text-ink">
+                Which hand(s) would you like analyzed?
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {(["Both Hands", "Right Hand", "Left Hand"] as const).map(
+                  (hand) => {
+                    const active = intakeData.palmHandDominance === hand;
+                    return (
+                      <button
+                        key={hand}
+                        type="button"
+                        onClick={() => updateField("palmHandDominance", hand)}
+                        aria-pressed={active}
+                        className={`min-h-[44px] rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors ${
+                          active
+                            ? "border-kumkum bg-kumkum text-ivory"
+                            : "border-border-strong bg-ivory text-ink hover:border-marigold"
+                        }`}
+                      >
+                        {hand}
+                      </button>
+                    );
+                  }
+                )}
+              </div>
+            </div>
+
+            <div className="sm:col-span-2 rounded-xl border border-marigold/45 bg-ivory p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-kumkum">
+                Optional Palm Photo Guidance
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-umber sm:text-sm">
+                Take clear, unblurred photos of your left and right palms in
+                natural daylight. After booking, you can send them directly to
+                our official WhatsApp desk (<strong>+91 63555 80770</strong>)
+                with your Booking Reference, or note any details below.
+              </p>
+              <div className="mt-3">
+                <label
+                  htmlFor="intake-palmPhotoFile"
+                  className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-border-strong bg-parchment px-4 py-1.5 text-xs font-semibold text-ink hover:border-marigold"
+                >
+                  <span>Attach Palm Photo Reference (Optional)</span>
+                  <input
+                    id="intake-palmPhotoFile"
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="sr-only"
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files ?? []);
+                      if (files.length > 0) {
+                        const names = files.map((f) => f.name).join(", ");
+                        updateField(
+                          "palmPhotoNote",
+                          `Selected for WhatsApp sharing: ${names}`
+                        );
+                      }
+                    }}
+                  />
+                </label>
+              </div>
+              <input
+                id="intake-palmPhotoNote"
+                type="text"
+                placeholder="Optional note (e.g., Will share right & left palm photos on WhatsApp)"
+                value={intakeData.palmPhotoNote}
+                onChange={(e) => updateField("palmPhotoNote", e.target.value)}
+                className={`mt-3 ${inputBaseClass} border-border-strong`}
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="intake-palmQuestions"
+                className="block text-sm font-semibold text-ink"
+              >
+                Key Questions for Hastrekha Reading (Optional)
+              </label>
+              <textarea
+                id="intake-palmQuestions"
+                rows={3}
+                placeholder="E.g., Career line, marriage prospects, health, or foreign settlement signs..."
+                value={intakeData.palmQuestions}
+                onChange={(e) => updateField("palmQuestions", e.target.value)}
                 className="mt-1.5 w-full rounded-xl border border-border-strong bg-ivory px-3.5 py-2.5 text-base text-ink placeholder:text-umber/60 focus:border-kumkum focus:outline-none"
               />
             </div>
