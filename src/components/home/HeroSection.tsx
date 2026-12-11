@@ -118,10 +118,10 @@ export function HeroSection() {
             </div>
           </Reveal>
 
-          {/* Clean Editorial Trust Strip separated by vertical gold hairlines */}
-          <Reveal delay={0.36}>
-            <div className="mt-9 grid grid-cols-1 gap-4 border-t border-[#C59B27]/35 pt-6 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-[#C59B27]/40">
-              <div className="sm:pr-5">
+          {/* Clean Editorial Trust Strip (Desktop & Tablet only; hidden on mobile) */}
+          <Reveal delay={0.36} className="hidden md:block">
+            <div className="mt-9 grid grid-cols-3 divide-x divide-[#C59B27]/40 border-t border-[#C59B27]/35 pt-6">
+              <div className="pr-5">
                 <p className="font-display text-xl font-semibold text-[#1E1B18]">
                   Surat &amp; Worldwide
                 </p>
@@ -129,7 +129,7 @@ export function HeroSection() {
                   India • USA • UK • CA • AU • UAE
                 </p>
               </div>
-              <div className="sm:px-5">
+              <div className="px-5">
                 <p className="font-display text-xl font-semibold text-[#1E1B18]">
                   315+ Sacred Videos
                 </p>
@@ -137,7 +137,7 @@ export function HeroSection() {
                   Yuvakathakar • YouTube &amp; Reels
                 </p>
               </div>
-              <div className="sm:pl-5">
+              <div className="pl-5">
                 <p className="font-display text-xl font-semibold text-[#1E1B18]">
                   Complete Vedic Care
                 </p>

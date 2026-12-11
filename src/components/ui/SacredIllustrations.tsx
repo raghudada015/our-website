@@ -172,6 +172,51 @@ export function HastrekhaPalmArtwork({
   );
 }
 
+export function VedicHavanArtwork({
+  className = "h-24 w-24",
+}: {
+  className?: string;
+}) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 120 120" fill="none" className={className}>
+      <circle
+        cx="60"
+        cy="60"
+        r="50"
+        fill="#FAF6F0"
+        stroke="#E2D5C1"
+        strokeWidth="1.5"
+      />
+      {/* Sacred Havan Flame */}
+      <path
+        d="M60 22C52 34 46 44 46 53C46 61.5 52 67 60 67C68 67 74 61.5 74 53C74 44 68 34 60 22Z"
+        stroke="#9E3B24"
+        strokeWidth="2"
+        fill="#C59B27"
+        fillOpacity="0.18"
+      />
+      <path
+        d="M60 39C56.5 45.5 54.5 50 54.5 54C54.5 57.8 57 60.5 60 60.5C63 60.5 65.5 57.8 65.5 54C65.5 50 63.5 45.5 60 39Z"
+        fill="#C59B27"
+      />
+      {/* Stepped Vedic Havan Kund */}
+      <polygon
+        points="28,70 92,70 84,82 36,82"
+        stroke="#7A1C1C"
+        strokeWidth="1.8"
+        fill="#F3ECE1"
+      />
+      <polygon
+        points="38,82 82,82 76,92 44,92"
+        stroke="#C59B27"
+        strokeWidth="1.6"
+        fill="#FAF6F0"
+      />
+      <line x1="24" y1="96" x2="96" y2="96" stroke="#C59B27" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function BhagwatVyaspeethArtwork({
   className = "w-full h-full",
 }: {

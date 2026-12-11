@@ -254,42 +254,6 @@ export function SacredCeremoniesKathaSection() {
               </div>
             </SpotlightCard>
           </Reveal>
-
-          {/* Grounded Profile Authority Metrics Row (Surat Base, Languages, Format) */}
-          <Reveal delay={0.14}>
-            <div className="mt-6 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                {
-                  label: "Sacred Base",
-                  value: "Surat, Gujarat • Worldwide",
-                },
-                {
-                  label: "Consultation Languages",
-                  value: "English • ગુજરાતી • हिन्दी",
-                },
-                {
-                  label: "Katha Heritage",
-                  value: "Vrindavan • Haridwar • Gujarat",
-                },
-                {
-                  label: "Digital Satsang",
-                  value: "315+ Videos • Yuvakathakar",
-                },
-              ].map((stat) => (
-                <div
-                  key={stat.label}
-                  className="rounded-2xl border border-[#C59B27]/30 bg-[#FAF6F0]/80 px-4 py-3.5 backdrop-blur-sm"
-                >
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9E3B24]">
-                    {stat.label}
-                  </p>
-                  <p className="mt-1 font-display text-lg font-semibold text-[#1E1B18]">
-                    {stat.value}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </Reveal>
         </div>
       </EditorialBackground>
     </section>

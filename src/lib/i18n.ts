@@ -97,7 +97,7 @@ export const SACRED_COPY: Record<DevotionalLocale, SacredCopyBundle> = {
       about: "About",
       services: "Services",
       katha: "Bhagwat Katha",
-      media: "Media & Katha",
+      media: "Media",
       contact: "Contact",
       bookCta: "Book Consultation",
       trackLink: "Track Booking / Inquiry",

@@ -12,14 +12,14 @@ import { ACHARYA_PROFILE, MEDIA_ITEMS_SEED } from "@/lib/mockData";
 import type { MediaItem, MediaPlatform } from "@/lib/types";
 
 type HomeMediaTab =
-  | "featured"
+  | "all-videos"
   | "pooja-yagya"
   | "gau-seva"
   | "katha-bhajan"
   | "astrology-vastu";
 
 const HOME_MEDIA_TABS: ReadonlyArray<{ id: HomeMediaTab; label: string }> = [
-  { id: "featured", label: "Featured" },
+  { id: "all-videos", label: "All 8 Videos" },
   { id: "pooja-yagya", label: "Pooja & Yagya" },
   { id: "gau-seva", label: "Gau Seva (ગૌ સેવા)" },
   { id: "katha-bhajan", label: "Katha & Bhajan" },
@@ -71,24 +71,25 @@ const SOCIAL_FOLLOW_LINKS: ReadonlyArray<{
 ];
 
 function matchesHomeTab(item: MediaItem, tab: HomeMediaTab): boolean {
-  if (tab === "featured") {
-    return [
-      "med-yt-ambaji-maha-pooja",
-      "med-yt-gau-seva",
-      "med-yt-astrology-puja-yagya",
-      "med-yt-satyanarayan-katha",
-    ].includes(item.id);
+  if (tab === "all-videos") {
+    return Boolean(item.youtubeVideoId);
   }
   if (tab === "pooja-yagya") return item.category === "Pooja & Yagya";
   if (tab === "gau-seva") return item.category === "Gau Seva";
   if (tab === "katha-bhajan") {
-    return item.category === "Bhagwat Katha" || item.category === "Viral Reel";
+    return (
+      (item.category === "Bhagwat Katha" || item.category === "Viral Reel") &&
+      Boolean(item.youtubeVideoId)
+    );
   }
-  return item.category === "Astrology Insight";
+  return (
+    item.category === "Astrology Insight" ||
+    item.id === "med-yt-astrology-puja-yagya"
+  );
 }
 
 export function ViralMediaSection() {
-  const [activeTab, setActiveTab] = useState<HomeMediaTab>("featured");
+  const [activeTab, setActiveTab] = useState<HomeMediaTab>("all-videos");
   const [playingItem, setPlayingItem] = useState<MediaItem | null>(null);
 
   useEffect(() => {
@@ -101,7 +102,7 @@ export function ViralMediaSection() {
   }, [playingItem]);
 
   const displayedItems = useMemo(
-    () => MEDIA_ITEMS_SEED.filter((item) => matchesHomeTab(item, activeTab)).slice(0, 4),
+    () => MEDIA_ITEMS_SEED.filter((item) => matchesHomeTab(item, activeTab)).slice(0, 8),
     [activeTab]
   );
 

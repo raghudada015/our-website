@@ -293,7 +293,27 @@ export function MediaArchiveClient() {
                           className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/30 to-ink/35"
                         />
                       </>
-                    ) : null}
+                    ) : (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={
+                            item.category === "Pooja & Yagya"
+                              ? "/images/vedic-pooja.jpg"
+                              : item.category === "Astrology Insight"
+                                ? "/images/online-guidance.jpg"
+                                : "/images/katha-stage.jpg"
+                          }
+                          alt={item.title}
+                          loading="lazy"
+                          className="absolute inset-0 h-full w-full object-cover"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/30 to-ink/35"
+                        />
+                      </>
+                    )}
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-2 z-10 rounded-lg border border-marigold/20"
