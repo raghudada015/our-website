@@ -398,3 +398,66 @@ export function GsapParallaxFrame({
     </div>
   );
 }
+
+/**
+ * Z-Axis Scroll-Open Stage powered by GSAP ScrollTrigger.
+ * Gently opens each section forward along the Z-axis (scale + perspective tilt + rise)
+ * as the visitor scrolls down, locking crisp at 1.0 before center reading view.
+ * Renders plain semantic HTML on SSR so hydration never diverges.
+ */
+export function ScrollOpenStage({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  const triggerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const prefersReduced = useSafeReducedMotion();
+
+  useEffect(() => {
+    const trigger = triggerRef.current;
+    const stage = stageRef.current;
+    if (!trigger || !stage || prefersReduced) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        stage,
+        {
+          scale: 0.94,
+          y: 36,
+          rotateX: 4,
+          opacity: 0.72,
+          transformPerspective: 1200,
+          transformOrigin: "center top",
+        },
+        {
+          scale: 1,
+          y: 0,
+          rotateX: 0,
+          opacity: 1,
+          ease: "power2.out",
+          clearProps: "transform",
+          scrollTrigger: {
+            trigger,
+            start: "top 95%",
+            end: "top 58%",
+            scrub: 0.65,
+          },
+        }
+      );
+    }, triggerRef);
+
+    return () => ctx.revert();
+  }, [prefersReduced]);
+
+  return (
+    <div ref={triggerRef} className={`overflow-x-clip ${className}`}>
+      <div ref={stageRef} className="will-change-transform">
+        {children}
+      </div>
+    </div>
+  );
+}

@@ -14,7 +14,10 @@ import {
   EditorialPaperGrain,
   VedicLotusDivider,
 } from "@/components/ui/EditorialBackground";
-import { ScrollProgressAura } from "@/components/ui/MotionPrimitives";
+import {
+  ScrollOpenStage,
+  ScrollProgressAura,
+} from "@/components/ui/MotionPrimitives";
 
 export const metadata: Metadata = {
   title: {
@@ -27,22 +30,40 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   return (
-    <main className="relative flex flex-1 flex-col overflow-x-clip">
+    <main className="relative flex flex-1 flex-col overflow-x-clip bg-[#FAF6F0]">
       <EditorialPaperGrain />
       <ScrollProgressAura />
       <StructuredData />
       <HeroSection />
-      <ConsultationTracksSection />
-      <FourPillarsSection />
-      <SacredCeremoniesKathaSection />
-      <ViralMediaSection />
-      <LineageSnapshotSection />
-      <BookingProcessSection />
-      <DevoteeBlessingsSection />
+      <ScrollOpenStage>
+        <ConsultationTracksSection />
+      </ScrollOpenStage>
+      <ScrollOpenStage>
+        <FourPillarsSection />
+      </ScrollOpenStage>
+      <ScrollOpenStage>
+        <SacredCeremoniesKathaSection />
+      </ScrollOpenStage>
+      <ScrollOpenStage>
+        <ViralMediaSection />
+      </ScrollOpenStage>
+      <ScrollOpenStage>
+        <LineageSnapshotSection />
+      </ScrollOpenStage>
+      <ScrollOpenStage>
+        <BookingProcessSection />
+      </ScrollOpenStage>
+      <ScrollOpenStage>
+        <DevoteeBlessingsSection />
+      </ScrollOpenStage>
       <VedicLotusDivider surfaceClassName="bg-[#FDFBF7]" />
-      <FaqSection />
+      <ScrollOpenStage>
+        <FaqSection />
+      </ScrollOpenStage>
       <VedicLotusDivider surfaceClassName="bg-[#FAF6F0]" />
-      <FinalCtaSection />
+      <ScrollOpenStage>
+        <FinalCtaSection />
+      </ScrollOpenStage>
     </main>
   );
 }

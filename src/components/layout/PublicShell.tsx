@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Footer } from "./Footer";
 import { MobileQuickBar } from "./MobileQuickBar";
 import { Navbar } from "./Navbar";
@@ -10,6 +10,24 @@ import { TopDevotionalBar } from "./TopDevotionalBar";
 export function PublicShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isAdminRoute = pathname?.startsWith("/admin") ?? false;
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (
+      (window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1") &&
+      "serviceWorker" in navigator
+    ) {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((registrations) => {
+          registrations.forEach((reg) => {
+            void reg.unregister();
+          });
+        })
+        .catch(() => {});
+    }
+  }, []);
 
   const skipLink = (
     <a
