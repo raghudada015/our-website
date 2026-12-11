@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
+import { EditorialPhotoFrame } from "@/components/ui/EditorialPhotoFrame";
 import { isInquiryService } from "@/lib/currency";
 import { SACRED_COPY } from "@/lib/i18n";
+import { MEDIA_ASSETS } from "@/lib/mediaAssets";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
 import type { Service } from "@/lib/types";
 
@@ -62,22 +64,37 @@ export function PoojaCatalogSection() {
       className="scroll-mt-20 bg-ivory py-16 md:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div className="max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] leading-relaxed text-marigold">
-            {servicesCopy.track2Heading}
-          </p>
-          <h2
-            id="pooja-epooja-heading"
-            className="mt-2.5 font-display text-3xl font-semibold leading-snug tracking-tight text-ink md:text-4xl"
-          >
-            Vedic Poojas, Havan &amp; Live NRI E-Pooja
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-umber sm:text-base">
-            Whether performed in person in India or via Live Video Sankalp for
-            overseas families, every ritual is tailored to your family&apos;s
-            Muhurat and tradition, with Dakshina decided together on a call.
-          </p>
+        {/* Section Header + Real Pooja Altar Photography */}
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] leading-relaxed text-marigold">
+              {servicesCopy.track2Heading}
+            </p>
+            <h2
+              id="pooja-epooja-heading"
+              className="mt-2.5 font-display text-3xl font-semibold leading-snug tracking-tight text-ink md:text-4xl"
+            >
+              Vedic Poojas, Havan &amp; Live NRI E-Pooja
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-umber sm:text-base">
+              Whether performed in person in India or via Live Video Sankalp for
+              overseas families, every ritual is tailored to your family&apos;s
+              Muhurat and tradition, with Dakshina decided together on a call.
+            </p>
+          </div>
+
+          <div className="lg:col-span-5">
+            <EditorialPhotoFrame
+              src={MEDIA_ASSETS.galleryVedicPooja.src}
+              alt={MEDIA_ASSETS.galleryVedicPooja.alt}
+              aspect={MEDIA_ASSETS.galleryVedicPooja.aspect}
+              variant="framed"
+              eyebrow={MEDIA_ASSETS.galleryVedicPooja.eyebrow}
+              fallbackTitle={MEDIA_ASSETS.galleryVedicPooja.fallbackTitle}
+              fallbackSubtitle={MEDIA_ASSETS.galleryVedicPooja.fallbackSubtitle}
+              sizes="(max-width: 1024px) 100vw, 40vw"
+            />
+          </div>
         </div>
 
         {/* Pooja & Live E-Pooja Cards Grid */}

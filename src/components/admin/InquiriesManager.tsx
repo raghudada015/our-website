@@ -11,15 +11,11 @@ import type {
   ServiceInquiryStatus,
 } from "@/lib/types";
 import { InquiryDetailDrawer } from "./InquiryDetailDrawer";
-// import { KathaScheduleManager } from "./KathaScheduleManager";
-// import { MediaCuratorManager } from "./MediaCuratorManager";
 import { NewDeskInquiryDrawer } from "./NewDeskInquiryDrawer";
 
 interface InquiriesManagerProps {
   onJumpToCalendar?: () => void;
 }
-
-// type DeskSubTab = "inquiries" | "katha-events" | "media";
 
 type StatusFilter = "all" | ServiceInquiryStatus;
 type IntentFilter = "all" | ServiceInquiryIntent;
@@ -51,7 +47,6 @@ export function InquiriesManager({
 }: InquiriesManagerProps) {
   const { inquiries } = useAppStore();
 
-  // const [subTab, setSubTab] = useState<DeskSubTab>("inquiries");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [intentFilter, setIntentFilter] = useState<IntentFilter>("all");
@@ -135,47 +130,6 @@ export function InquiriesManager({
           </button>
         </div>
       </div>
-
-      {/* Sub-navigation Switcher (Public /katha Schedule & Sacred Media commented out)
-      <div
-        role="tablist"
-        aria-label="Pooja, Katha & Media views"
-        className="inline-flex w-full flex-wrap gap-1.5 rounded-xl border border-border-subtle bg-parchment p-1 sm:w-auto"
-      >
-        {(
-          [
-            { id: "inquiries" as const, label: "Sacred Inquiries (INQ)" },
-            { id: "katha-events" as const, label: "Public /katha Schedule" },
-            { id: "media" as const, label: "Sacred Media (/media)" },
-          ] as const
-        ).map((tab) => {
-          const active = subTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setSubTab(tab.id)}
-              className={
-                active
-                  ? "min-h-[44px] flex-1 rounded-lg bg-kumkum px-4 text-xs font-semibold text-[#FAF6F0] transition-colors sm:flex-none sm:text-sm"
-                  : "min-h-[44px] flex-1 rounded-lg px-4 text-xs font-medium text-umber transition-colors hover:text-ink sm:flex-none sm:text-sm"
-              }
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {subTab === "katha-events" ? (
-        <KathaScheduleManager />
-      ) : subTab === "media" ? (
-        <MediaCuratorManager />
-      ) : (
-        <>
-      */}
 
       {/* Filter Toolbar */}
       <div className="space-y-4 rounded-2xl border border-border-subtle bg-parchment/60 p-4 sm:p-5">

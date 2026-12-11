@@ -7,11 +7,8 @@ import {
   CountryFlag,
   type CountryFlagCode,
 } from "@/components/ui/CountryFlag";
-import {
-  Reveal,
-  SpotlightCard,
-  ZAxisScrollStage,
-} from "@/components/ui/MotionPrimitives";
+import { EditorialBackground } from "@/components/ui/EditorialBackground";
+import { Reveal, SpotlightCard } from "@/components/ui/MotionPrimitives";
 
 const NRI_COUNTRIES: ReadonlyArray<{ code: CountryFlagCode; name: string }> = [
   { code: "US", name: "USA" },
@@ -37,9 +34,14 @@ export function ConsultationTracksSection() {
     <section
       id="consultation-tracks"
       aria-labelledby="consultation-tracks-heading"
-      className="bg-sacred-lattice scroll-mt-16 border-b border-border-subtle bg-parchment/65 py-14 md:py-20"
+      className="scroll-mt-16"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <EditorialBackground
+        variant="sandstone-process"
+        showSwissGrid
+        className="border-y border-[#C59B27]/25 py-14 md:py-20"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal className="mx-auto max-w-2xl text-center">
           <p
             style={{ fontFamily: "var(--font-ceremonial)" }}
@@ -55,8 +57,7 @@ export function ConsultationTracksSection() {
           </h2>
         </Reveal>
 
-        <ZAxisScrollStage className="mt-9">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
+        <div className="mt-9 grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
           {/* TRACK 1: OVERSEAS / NRI */}
           <Reveal delay={0.06}>
             <SpotlightCard className="flex h-full flex-col justify-between rounded-3xl border border-marigold/65 bg-ivory p-6 shadow-[var(--shadow-card)] transition-colors hover:border-marigold sm:p-8">
@@ -341,9 +342,9 @@ export function ConsultationTracksSection() {
               </div>
             </SpotlightCard>
           </Reveal>
-          </div>
-        </ZAxisScrollStage>
-      </div>
+        </div>
+        </div>
+      </EditorialBackground>
     </section>
   );
 }

@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
-import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
+import {
+  EditorialBackground,
+  HeroSuryaMandalaLayer,
+} from "@/components/ui/EditorialBackground";
 import { EditorialPhotoFrame } from "@/components/ui/EditorialPhotoFrame";
 import {
-  ParallaxLayer,
+  MaskedLineReveal,
   Reveal,
   SacredMandalaBackdrop,
 } from "@/components/ui/MotionPrimitives";
@@ -15,120 +17,87 @@ import { MEDIA_ASSETS } from "@/lib/mediaAssets";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
 
 export function HeroSection() {
-  const heroRef = useRef<HTMLElement>(null);
-  const prefersReduced = useReducedMotion();
   const { locale } = useAppStore();
   const copy = SACRED_COPY[locale];
 
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"],
-  });
-
-  // Subtle Z-axis depth shift as user scrolls out of the Hero
-  const portraitScale = useTransform(scrollYProgress, [0, 1], [1, 0.94]);
-  const portraitY = useTransform(scrollYProgress, [0, 1], [0, 32]);
-  const copyY = useTransform(scrollYProgress, [0, 1], [0, 18]);
-
   return (
-    <section
-      ref={heroRef}
-      aria-labelledby="hero-heading"
-      className="relative overflow-hidden bg-ivory bg-celestial-aura py-10 sm:py-14 lg:py-20"
-    >
-      {/* Subtle Sacred Lattice Texture */}
-      <div
-        aria-hidden="true"
-        className="bg-sacred-lattice pointer-events-none absolute inset-0 opacity-65"
-      />
-
-      {/* Ambient radial light orbs */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-32 -top-32 h-[480px] w-[480px] rounded-full bg-gradient-to-br from-marigold/16 via-parchment/50 to-transparent blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-24 bottom-0 h-80 w-80 rounded-full bg-gradient-to-tr from-kumkum/10 via-parchment/40 to-transparent blur-3xl"
-      />
-
-      <div className="perspective-stage relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8">
-        {/* Left Column: Crisp Visual Identity & CTAs */}
-        <motion.div
-          style={prefersReduced ? undefined : { y: copyY }}
-          className="lg:col-span-7"
-        >
-          <Reveal delay={0.02}>
-            <div className="inline-flex items-center gap-2 rounded-full border border-marigold/60 bg-ivory/90 px-4 py-1.5 text-xs font-semibold tracking-wider text-kumkum shadow-[var(--shadow-subtle)] backdrop-blur-sm">
-              <span
+    <section aria-labelledby="hero-heading">
+      <EditorialBackground
+        variant="hero"
+        showSwissGrid
+        ticks={["0°", "30°", "60°", "90°"]}
+        backdropSlot={<HeroSuryaMandalaLayer />}
+        className="py-10 sm:py-14 lg:py-20"
+      >
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
+        {/* Left Column (55%): Editorial Typography & Authority */}
+        <div className="lg:col-span-7">
+          {/* Eyebrow with custom fine-line Surya / Sun SVG icon */}
+          <Reveal delay={0.02} y={10}>
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#C59B27]/45 bg-[#F1E8DC]/85 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-[#9E3B24]">
+              <svg
                 aria-hidden="true"
-                className="h-2 w-2 rounded-full bg-marigold animate-pulse"
-              />
-              <span className="font-serif text-[13px] leading-snug tracking-wide">
-                {copy.sacredGreeting}
-              </span>
+                viewBox="0 0 24 24"
+                fill="none"
+                className="h-4 w-4 shrink-0 text-[#C59B27]"
+              >
+                <circle cx="12" cy="12" r="4.2" stroke="currentColor" strokeWidth="1.6" />
+                <path
+                  d="M12 2.5V5M12 19V21.5M2.5 12H5M19 12H21.5M5.3 5.3L7.1 7.1M16.9 16.9L18.7 18.7M18.7 5.3L16.9 7.1M7.1 16.9L5.3 18.7"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span>Parampara Vedic Astrology &amp; Vastu Guidance</span>
             </div>
           </Reveal>
 
-          {/* Primary Positioning Title followed by Name */}
-          <Reveal delay={0.08}>
-            <h1
-              id="hero-heading"
-              className="mt-5 font-display tracking-tight text-ink"
-            >
+          {/* Masked Line-by-Line Editorial Serif Headline */}
+          <h1
+            id="hero-heading"
+            className="mt-5 font-display tracking-tight text-[#1E1B18]"
+          >
+            <MaskedLineReveal delay={0.08}>
               <span
                 style={{ fontFamily: "var(--font-ceremonial)" }}
-                className="inline-flex items-center gap-2 rounded-lg border border-marigold/45 bg-gradient-to-r from-kumkum/10 via-parchment to-marigold/10 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-kumkum shadow-[var(--shadow-subtle)] sm:text-sm"
+                className="inline-block border-b border-[#C59B27]/50 pb-1 text-xs font-bold uppercase tracking-[0.2em] text-[#9E3B24] sm:text-sm"
               >
                 {copy.hero.eyebrow}
               </span>
-              <span className="text-sacred-gradient mt-3 block text-4xl font-semibold leading-[1.05] sm:text-5xl lg:text-[3.9rem]">
+            </MaskedLineReveal>
+            <MaskedLineReveal delay={0.16}>
+              <span className="text-sacred-gradient mt-2.5 block text-4xl font-semibold leading-[1.06] sm:text-5xl lg:text-[3.85rem]">
                 {copy.hero.honorificName}
               </span>
-            </h1>
-          </Reveal>
+            </MaskedLineReveal>
+          </h1>
 
-          {/* Concise Lineage Line */}
-          <Reveal delay={0.14}>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-umber sm:text-lg">
-              <span className="font-semibold text-ink">
-                {copy.hero.lineageNote}
-              </span>{" "}
-              — Vedic Kundli, Vastu, Hastrekha, Pooja &amp; Shrimad Bhagwat
-              Katha worldwide.
+          {/* Crisp 2-Line Editorial Subtitle */}
+          <Reveal delay={0.24}>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-[#5C534A] sm:text-lg">
+              {copy.hero.lineageNote} in{" "}
+              <strong className="font-semibold text-[#1E1B18]">
+                Surat, Gujarat
+              </strong>
+              . Scripture-rooted Janma Kundli, Vastu, Hastrekha, Live E-Pooja
+              &amp; Shrimad Bhagwat Katha worldwide.
             </p>
           </Reveal>
 
-          {/* Visual Discipline Chips */}
-          <Reveal delay={0.18}>
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              {["Horoscope", "Marriage Milan", "Vastu", "Palmistry"].map(
-                (tag) => (
-                  <span
-                    key={tag}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-ivory/85 px-3 py-1 text-xs font-medium text-ink shadow-[var(--shadow-subtle)]"
-                  >
-                    <span className="h-1.5 w-1.5 rounded-full bg-marigold" />
-                    <span>{tag}</span>
-                  </span>
-                )
-              )}
-            </div>
-          </Reveal>
-
           {/* Primary & Secondary CTAs */}
-          <Reveal delay={0.22}>
+          <Reveal delay={0.3}>
             <div className="mt-7 flex flex-col gap-3.5 sm:flex-row sm:items-center">
               <Link
                 href="/book"
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-kumkum bg-gradient-to-r from-[#7A1C1C] to-[#912222] px-7 py-3.5 text-sm font-semibold leading-snug text-ivory shadow-[var(--shadow-elevated)] transition-all hover:-translate-y-0.5 hover:border-marigold"
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-[#9E3B24] bg-[#9E3B24] px-7 py-3.5 text-sm font-semibold leading-snug text-[#FAF6F0] shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-[#C59B27] hover:bg-[#822E1A]"
               >
-                <span>{copy.hero.primaryCta}</span>
+                <span>Schedule a Personal Reading</span>
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 20 20"
                   fill="none"
-                  className="h-4 w-4 text-marigold"
+                  className="h-4 w-4 text-[#C59B27]"
                 >
                   <path
                     d="M4.5 10H15.5M15.5 10L11 5.5M15.5 10L11 14.5"
@@ -141,36 +110,58 @@ export function HeroSection() {
               </Link>
 
               <Link
-                href="/contact?intent=pooja"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-border-strong bg-ivory/90 px-6 py-3.5 text-sm font-semibold leading-snug text-ink shadow-[var(--shadow-subtle)] transition-all hover:-translate-y-0.5 hover:border-marigold hover:bg-parchment"
+                href="/services"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-[#CEBFA8] bg-[#F1E8DC]/75 px-6 py-3.5 text-sm font-semibold leading-snug text-[#1E1B18] transition-all hover:-translate-y-0.5 hover:border-[#C59B27] hover:bg-[#F1E8DC]"
               >
-                {copy.hero.secondaryCta}
+                Explore Services
               </Link>
             </div>
           </Reveal>
-        </motion.div>
 
-        {/* Right Column: Layered Z-Axis Portrait Stage */}
+          {/* Clean Editorial Trust Strip separated by vertical gold hairlines */}
+          <Reveal delay={0.36}>
+            <div className="mt-9 grid grid-cols-1 gap-4 border-t border-[#C59B27]/35 pt-6 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-[#C59B27]/40">
+              <div className="sm:pr-5">
+                <p className="font-display text-xl font-semibold text-[#1E1B18]">
+                  Surat &amp; Worldwide
+                </p>
+                <p className="mt-0.5 text-xs text-[#5C534A]">
+                  India • USA • UK • CA • AU • UAE
+                </p>
+              </div>
+              <div className="sm:px-5">
+                <p className="font-display text-xl font-semibold text-[#1E1B18]">
+                  315+ Sacred Videos
+                </p>
+                <p className="mt-0.5 text-xs text-[#5C534A]">
+                  Yuvakathakar • YouTube &amp; Reels
+                </p>
+              </div>
+              <div className="sm:pl-5">
+                <p className="font-display text-xl font-semibold text-[#1E1B18]">
+                  Complete Vedic Care
+                </p>
+                <p className="mt-0.5 text-xs text-[#5C534A]">
+                  Horoscope • Milan • Vastu • Palm
+                </p>
+              </div>
+            </div>
+          </Reveal>
+        </div>
+
+        {/* Right Column (45%): Arch-Framed Portrait + Anime.js Rotating Mandala */}
         <div className="mx-auto w-full max-w-md lg:col-span-5 lg:max-w-none">
-          <div className="relative mx-auto max-w-[420px]">
-            {/* Z-Layer 0 (Deep Backdrop): Parallax Rotating Sacred Mandala */}
-            <ParallaxLayer
-              offset={-42}
-              className="pointer-events-none absolute -inset-10 flex items-center justify-center opacity-80 sm:-inset-14"
+          <Reveal delay={0.14} className="relative mx-auto max-w-[400px]">
+            {/* Anime.js slow-rotating fine-line SVG Vedic geometric mandala */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-10 flex items-center justify-center opacity-75 sm:-inset-12"
             >
               <SacredMandalaBackdrop className="h-full w-full" />
-            </ParallaxLayer>
+            </div>
 
-            {/* Z-Layer 1 (Midground): Scroll-reactive Portrait Card */}
-            <motion.div
-              style={
-                prefersReduced
-                  ? undefined
-                  : { scale: portraitScale, y: portraitY }
-              }
-              className="relative z-10 mx-auto max-w-[390px]"
-            >
-              <div className="rounded-t-[12.5rem] rounded-b-3xl shadow-[var(--shadow-elevated)]">
+            <div className="relative z-10 mx-auto max-w-[385px]">
+              <div className="rounded-t-full rounded-b-3xl shadow-[var(--shadow-elevated)]">
                 <EditorialPhotoFrame
                   src={MEDIA_ASSETS.heroPortrait.src}
                   alt={MEDIA_ASSETS.heroPortrait.alt}
@@ -184,36 +175,37 @@ export function HeroSection() {
                 />
               </div>
 
-              {/* Floating Devotional Plaque */}
-              <div className="relative z-20 mx-4 -mt-9 rounded-2xl border border-marigold/65 bg-ivory/95 px-5 py-4 text-center shadow-[var(--shadow-elevated)] backdrop-blur-md sm:mx-6">
+              {/* Floating Editorial Plaque */}
+              <div className="relative z-20 mx-4 -mt-9 rounded-2xl border border-[#C59B27]/60 bg-[#FAF6F0]/95 px-5 py-4 text-center shadow-[var(--shadow-elevated)] backdrop-blur-md sm:mx-6">
                 <p
                   style={{ fontFamily: "var(--font-ceremonial)" }}
-                  className="text-[10px] font-bold uppercase tracking-[0.18em] text-kumkum sm:text-[11px]"
+                  className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9E3B24] sm:text-[11px]"
                 >
                   {copy.hero.eyebrow}
                 </p>
-                <p className="mt-1 font-display text-xl font-semibold leading-snug tracking-tight text-ink sm:text-[23px]">
+                <p className="mt-1 font-display text-xl font-semibold leading-snug tracking-tight text-[#1E1B18] sm:text-[22px]">
                   {copy.hero.honorificName}
                 </p>
                 <div
                   aria-hidden="true"
                   className="mx-auto my-2 flex items-center justify-center gap-2"
                 >
-                  <span className="h-px w-10 bg-border-subtle" />
-                  <span className="h-1.5 w-1.5 rotate-45 bg-marigold" />
-                  <span className="h-px w-10 bg-border-subtle" />
+                  <span className="h-px w-10 bg-[#E2D6C5]" />
+                  <span className="h-1.5 w-1.5 rotate-45 bg-[#C59B27]" />
+                  <span className="h-px w-10 bg-[#E2D6C5]" />
                 </div>
                 <p
                   lang="sa"
-                  className="font-serif text-[13px] font-semibold tracking-wide text-kumkum sm:text-sm"
+                  className="font-serif text-[13px] font-semibold tracking-wide text-[#9E3B24] sm:text-sm"
                 >
                   {ACHARYA_PROFILE.mantra}
                 </p>
               </div>
-            </motion.div>
-          </div>
+            </div>
+          </Reveal>
         </div>
-      </div>
+        </div>
+      </EditorialBackground>
     </section>
   );
 }

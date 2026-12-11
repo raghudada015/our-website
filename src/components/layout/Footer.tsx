@@ -48,7 +48,6 @@ export function Footer() {
     { href: "/", label: copy.nav.home },
     { href: "/about", label: copy.nav.about },
     { href: "/services", label: copy.nav.services },
-    // { href: "/katha", label: copy.nav.katha },
     { href: "/book", label: copy.nav.bookCta },
     { href: "/media", label: copy.nav.media },
     { href: "/faq", label: copy.nav.faqLink },
@@ -59,36 +58,35 @@ export function Footer() {
   const sacredOfferings = [
     { href: "/book", label: copy.footer.astrologyTrackLabel },
     { href: "/services#pooja-epooja", label: copy.footer.poojaTrackLabel },
-    // { href: "/katha", label: copy.footer.kathaTrackLabel },
     { href: "/contact?intent=katha", label: copy.footer.kathaHostCtaLabel },
   ] as const;
 
   return (
-    <footer className="border-t border-border-subtle bg-parchment text-ink pb-24 md:pb-10">
+    <footer className="border-t border-[#C59B27]/35 bg-[#1E1B18] text-[#FAF6F0] pb-24 md:pb-10">
       <div className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           {/* Sacred Identity & Lineage */}
           <div className="md:col-span-4">
-            <p className="font-serif text-xs font-semibold uppercase tracking-[0.18em] leading-snug text-marigold">
+            <p className="font-serif text-xs font-semibold uppercase tracking-[0.18em] leading-snug text-[#E5C158]">
               {copy.sacredGreeting}
             </p>
-            <h2 className="mt-2 font-serif text-2xl font-semibold leading-snug text-ink">
+            <h2 className="mt-2 font-serif text-2xl font-semibold leading-snug text-[#FAF6F0]">
               {copy.hero.honorificName}
             </h2>
-            <p className="mt-1 text-sm font-medium leading-snug text-kumkum">
+            <p className="mt-1 text-sm font-medium leading-snug text-[#E8C973]">
               {copy.hero.lineageNote}
             </p>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-umber">
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-[#DDD0BE]">
               {copy.footer.motto}
             </p>
-            <p className="mt-3 text-xs leading-relaxed text-umber/90">
+            <p className="mt-3 text-xs leading-relaxed text-[#CFC1AF]">
               {copy.footer.deskHoursNote}
             </p>
           </div>
 
           {/* Quick Links */}
           <div className="md:col-span-2">
-            <h3 className="font-serif text-base font-semibold uppercase tracking-wider leading-snug text-ink">
+            <h3 className="font-serif text-base font-semibold uppercase tracking-wider leading-snug text-[#FAF6F0]">
               {copy.footer.quickLinksHeading}
             </h3>
             <ul className="mt-3 space-y-2 text-sm leading-snug">
@@ -96,7 +94,7 @@ export function Footer() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-umber transition-colors hover:text-kumkum"
+                    className="text-[#DDD0BE] transition-colors hover:text-[#E5C158]"
                   >
                     {link.label}
                   </Link>
@@ -107,7 +105,7 @@ export function Footer() {
 
           {/* Sacred Services */}
           <div className="md:col-span-3">
-            <h3 className="font-serif text-base font-semibold uppercase tracking-wider leading-snug text-ink">
+            <h3 className="font-serif text-base font-semibold uppercase tracking-wider leading-snug text-[#FAF6F0]">
               {copy.footer.sacredServicesHeading}
             </h3>
             <ul className="mt-3 space-y-2 text-sm leading-snug">
@@ -115,7 +113,7 @@ export function Footer() {
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="text-umber transition-colors hover:text-kumkum"
+                    className="text-[#DDD0BE] transition-colors hover:text-[#E5C158]"
                   >
                     {item.label}
                   </Link>
@@ -126,17 +124,17 @@ export function Footer() {
 
           {/* Katha Desk & Socials */}
           <div className="md:col-span-3">
-            <h3 className="font-serif text-base font-semibold uppercase tracking-wider leading-snug text-ink">
+            <h3 className="font-serif text-base font-semibold uppercase tracking-wider leading-snug text-[#FAF6F0]">
               Katha Contact &amp; Connect
             </h3>
-            <div className="mt-3 space-y-2 text-sm leading-relaxed text-umber">
+            <div className="mt-3 space-y-2 text-sm leading-relaxed text-[#DDD0BE]">
               <p>
-                <span className="font-medium text-ink">
+                <span className="font-medium text-[#FAF6F0]">
                   Katha &amp; Seva Desk:{" "}
                 </span>
                 <a
                   href="tel:+916355580770"
-                  className="font-semibold text-kumkum hover:underline"
+                  className="font-semibold text-[#E5C158] hover:underline"
                 >
                   +91 63555 80770
                 </a>
@@ -146,7 +144,7 @@ export function Footer() {
                   href="https://wa.me/916355580770"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 font-medium text-ink underline decoration-marigold/70 underline-offset-4 transition-colors hover:text-kumkum"
+                  className="inline-flex items-center gap-2 font-medium text-[#FAF6F0] underline decoration-[#C59B27]/70 underline-offset-4 transition-colors hover:text-[#E5C158]"
                 >
                   <SocialBrandIcon platform="whatsapp" className="h-4 w-4 shrink-0" />
                   <span>WhatsApp (+91 63555 80770)</span>
@@ -155,7 +153,7 @@ export function Footer() {
             </div>
 
             <div className="mt-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-umber">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#CFC1AF]">
                 Official Channels
               </p>
               <ul className="mt-2.5 grid grid-cols-1 gap-1.5 text-sm sm:grid-cols-2">
@@ -165,17 +163,17 @@ export function Footer() {
                       href={social.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group flex items-center gap-2.5 rounded-lg border border-border-subtle bg-ivory/65 px-3 py-2 transition-colors hover:border-marigold hover:bg-ivory"
+                      className="group flex items-center gap-2.5 rounded-lg border border-[#C59B27]/25 bg-[#2A2521] px-3 py-2 transition-colors hover:border-[#C59B27]/75 hover:bg-[#322C27]"
                     >
                       <SocialBrandIcon
                         platform={social.platform}
                         className="h-5 w-5 shrink-0"
                       />
                       <span className="min-w-0">
-                        <span className="block text-xs font-semibold text-ink group-hover:text-kumkum">
+                        <span className="block text-xs font-semibold text-[#FAF6F0] group-hover:text-[#E5C158]">
                           {social.name}
                         </span>
-                        <span className="block truncate text-[11px] text-umber">
+                        <span className="block truncate text-[11px] text-[#CFC1AF]">
                           {social.handle}
                         </span>
                       </span>
@@ -188,10 +186,10 @@ export function Footer() {
         </div>
 
         {/* Bottom Legal Row */}
-        <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-border-subtle pt-6 text-xs text-umber lg:flex-row lg:items-center">
+        <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-[#C59B27]/25 pt-6 text-xs text-[#CFC1AF] lg:flex-row lg:items-center">
           <div className="space-y-1">
             <p>© 2026 Pujya Shree Raghu Dada. All rights reserved.</p>
-            <p className="font-serif italic text-umber">
+            <p className="font-serif italic text-[#E5C158]/90">
               || कृष्ण प्रेममयी राधा राधा प्रेममयो हरीः ||
             </p>
           </div>
@@ -202,25 +200,25 @@ export function Footer() {
           >
             <Link
               href="/privacy"
-              className="inline-flex min-h-[44px] items-center text-umber/90 underline-offset-4 transition-colors hover:text-kumkum hover:underline"
+              className="inline-flex min-h-[44px] items-center text-[#CFC1AF] underline-offset-4 transition-colors hover:text-[#E5C158] hover:underline"
             >
               Privacy Policy
             </Link>
             <Link
               href="/terms"
-              className="inline-flex min-h-[44px] items-center text-umber/90 underline-offset-4 transition-colors hover:text-kumkum hover:underline"
+              className="inline-flex min-h-[44px] items-center text-[#CFC1AF] underline-offset-4 transition-colors hover:text-[#E5C158] hover:underline"
             >
               Terms of Service
             </Link>
             <Link
               href="/cancellation-policy"
-              className="inline-flex min-h-[44px] items-center text-umber/90 underline-offset-4 transition-colors hover:text-kumkum hover:underline"
+              className="inline-flex min-h-[44px] items-center text-[#CFC1AF] underline-offset-4 transition-colors hover:text-[#E5C158] hover:underline"
             >
               Cancellation &amp; Refunds
             </Link>
             <Link
               href="/admin"
-              className="inline-flex min-h-[44px] items-center text-umber/85 underline-offset-4 transition-colors hover:text-kumkum hover:underline"
+              className="inline-flex min-h-[44px] items-center text-[#CFC1AF] underline-offset-4 transition-colors hover:text-[#E5C158] hover:underline"
             >
               Admin Portal
             </Link>

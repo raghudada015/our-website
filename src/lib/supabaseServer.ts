@@ -875,9 +875,11 @@ function normalizeSacredMediaPlatform(raw: unknown): SacredMediaPlatform {
 function normalizeSacredMediaCategory(raw: unknown): SacredMediaCategory {
   if (
     raw === "Shrimad Bhagwat Katha" ||
+    raw === "Pooja & Yagya" ||
     raw === "Astrology & Kundli" ||
     raw === "Vastu Guidance" ||
-    raw === "Bhajan & Satsang"
+    raw === "Bhajan & Satsang" ||
+    raw === "Gau Seva"
   ) {
     return raw;
   }

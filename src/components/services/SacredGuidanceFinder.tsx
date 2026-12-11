@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
-import { ZAxisScrollStage } from "@/components/ui/MotionPrimitives";
+import { Reveal } from "@/components/ui/MotionPrimitives";
 import {
   formatServicePriceLabel,
   getConsultationSessionLabel,
@@ -288,7 +288,7 @@ export function SacredGuidanceFinder() {
     locale === "en" ? "leading-snug" : "leading-relaxed";
 
   return (
-    <ZAxisScrollStage>
+    <Reveal y={14}>
       <div
         className="rounded-3xl border border-marigold/45 bg-parchment/75 p-5 shadow-[var(--shadow-card)] sm:p-7 md:p-9"
         aria-labelledby="sacred-guidance-finder-heading"
@@ -511,7 +511,7 @@ export function SacredGuidanceFinder() {
                 <Link
                   href={
                     selectedNeed === "katha"
-                      ? "/services#bhagwat-katha" // Commented out /katha schedule route
+                      ? "/services#bhagwat-katha"
                       : "/services#pooja-epooja"
                   }
                   className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-border-subtle bg-parchment/70 px-5 py-2.5 text-center text-sm font-medium text-ink transition-colors hover:border-marigold hover:bg-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kumkum/40"
@@ -526,6 +526,6 @@ export function SacredGuidanceFinder() {
         )}
       </div>
       </div>
-    </ZAxisScrollStage>
+    </Reveal>
   );
 }

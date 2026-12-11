@@ -3,9 +3,9 @@ import { MEDIA_ASSETS } from "@/lib/mediaAssets";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
 
 const DEVOTIONAL_BADGES = [
-  "Radhe Radhe",
-  "Jay Dwarkadhish",
-  "English • Gujarati • Hindi",
+  "Surat, Gujarat Base",
+  "Radhe Radhe • Jay Dwarkadhish",
+  "English • ગુજરાતી • हिन्दी",
 ] as const;
 
 export function AboutHeroSection() {

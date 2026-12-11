@@ -1,19 +1,21 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { EditorialPhotoFrame } from "@/components/ui/EditorialPhotoFrame";
 import { MEDIA_ASSETS } from "@/lib/mediaAssets";
 import { ACHARYA_PROFILE, MEDIA_ITEMS_SEED } from "@/lib/mockData";
-import type { MediaCategory, MediaPlatform } from "@/lib/types";
+import type { MediaCategory, MediaItem, MediaPlatform } from "@/lib/types";
 
 type CategoryFilter = "all" | MediaCategory;
 type PlatformFilter = "all" | MediaPlatform;
 
 const CATEGORY_TABS: ReadonlyArray<{ id: CategoryFilter; label: string }> = [
   { id: "all", label: "All Media" },
-  { id: "Viral Reel", label: "Viral Reels" },
+  { id: "Pooja & Yagya", label: "Pooja & Yagya" },
+  { id: "Gau Seva", label: "Gau Seva (ગૌ સેવા)" },
   { id: "Bhagwat Katha", label: "Bhagwat Katha" },
   { id: "Astrology Insight", label: "Astrology Insights" },
+  { id: "Viral Reel", label: "Viral Reels" },
 ];
 
 const PLATFORM_PILLS: ReadonlyArray<{ id: PlatformFilter; label: string }> = [
@@ -32,10 +34,20 @@ const PLATFORM_NAMES: Record<MediaPlatform, string> = {
 export function MediaArchiveClient() {
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
   const [platformFilter, setPlatformFilter] = useState<PlatformFilter>("all");
+  const [playingItem, setPlayingItem] = useState<MediaItem | null>(null);
+
+  useEffect(() => {
+    if (!playingItem) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPlayingItem(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [playingItem]);
 
   const spotlightItem = useMemo(
     () =>
-      MEDIA_ITEMS_SEED.find((item) => item.id === "med-yt-bhagwat-saptah") ??
+      MEDIA_ITEMS_SEED.find((item) => item.id === "med-yt-ambaji-maha-pooja") ??
       MEDIA_ITEMS_SEED[0],
     []
   );
@@ -67,53 +79,60 @@ export function MediaArchiveClient() {
         {spotlightItem ? (
           <article className="overflow-hidden rounded-2xl border border-border-subtle bg-ivory">
             <div className="grid grid-cols-1 lg:grid-cols-12">
-              {/* Left 16:9 Preview Frame */}
+              {/* Left 16:9 Preview Frame (Click to Play Featured Video) */}
               <div className="p-4 sm:p-5 lg:col-span-6">
-                <EditorialPhotoFrame
-                  src={MEDIA_ASSETS.mediaSpotlight.src}
-                  alt={MEDIA_ASSETS.mediaSpotlight.alt}
-                  aspect={MEDIA_ASSETS.mediaSpotlight.aspect}
-                  variant="framed"
-                  eyebrow={MEDIA_ASSETS.mediaSpotlight.eyebrow}
-                  fallbackTitle={MEDIA_ASSETS.mediaSpotlight.fallbackTitle}
-                  fallbackSubtitle={MEDIA_ASSETS.mediaSpotlight.fallbackSubtitle}
-                  className="border-0 bg-transparent p-0 sm:p-0"
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  overlaySlot={
-                    <div className="flex h-full w-full flex-col justify-between bg-ink/80 p-5 text-ivory">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center rounded-full border border-marigold/50 bg-ink/85 px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-ivory">
-                          Featured YouTube Katha
-                        </span>
-                        <span className="text-[11px] font-medium text-marigold">
-                          16:9 Saptah Highlight
-                        </span>
-                      </div>
+                <button
+                  type="button"
+                  onClick={() => spotlightItem.youtubeVideoId && setPlayingItem(spotlightItem)}
+                  aria-label={`Play ${spotlightItem.title}`}
+                  className="group/play block w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9E3B24]"
+                >
+                  <EditorialPhotoFrame
+                    src={MEDIA_ASSETS.mediaSpotlight.src}
+                    alt={MEDIA_ASSETS.mediaSpotlight.alt}
+                    aspect={MEDIA_ASSETS.mediaSpotlight.aspect}
+                    variant="framed"
+                    eyebrow={MEDIA_ASSETS.mediaSpotlight.eyebrow}
+                    fallbackTitle={MEDIA_ASSETS.mediaSpotlight.fallbackTitle}
+                    fallbackSubtitle={MEDIA_ASSETS.mediaSpotlight.fallbackSubtitle}
+                    className="border-0 bg-transparent p-0 sm:p-0"
+                    sizes="(max-width: 1024px) 100vw, 50vw"
+                    overlaySlot={
+                      <div className="flex h-full w-full flex-col justify-between bg-gradient-to-t from-ink/85 via-ink/25 to-transparent p-5 text-ivory">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center rounded-full border border-marigold/50 bg-ink/85 px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-ivory">
+                            Featured Pooja &amp; Katha
+                          </span>
+                          <span className="rounded-full bg-ink/70 px-2.5 py-0.5 text-[11px] font-medium text-marigold">
+                            Official Highlight
+                          </span>
+                        </div>
 
-                      <div className="my-auto flex flex-col items-center justify-center text-center">
-                        <span
-                          aria-hidden="true"
-                          className="flex h-14 w-14 items-center justify-center rounded-full border border-marigold bg-ivory/10 text-ivory"
-                        >
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="currentColor"
-                            className="ml-0.5 h-6 w-6"
+                        <div className="my-auto flex flex-col items-center justify-center text-center">
+                          <span
+                            aria-hidden="true"
+                            className="flex h-14 w-14 items-center justify-center rounded-full border border-marigold bg-ink/60 text-ivory transition-transform group-hover/play:scale-110 group-hover/play:bg-kumkum"
                           >
-                            <path d="M8 6.5V17.5L17.5 12L8 6.5Z" />
-                          </svg>
-                        </span>
-                        <p className="mt-3 font-serif text-xs tracking-wide text-parchment/90 sm:text-sm">
-                          {spotlightItem.thumbnailHint}
-                        </p>
-                      </div>
+                            <svg
+                              viewBox="0 0 24 24"
+                              fill="currentColor"
+                              className="ml-0.5 h-6 w-6"
+                            >
+                              <path d="M8 6.5V17.5L17.5 12L8 6.5Z" />
+                            </svg>
+                          </span>
+                          <p className="mt-3 font-serif text-xs tracking-wide text-parchment/90 sm:text-sm">
+                            {spotlightItem.thumbnailHint}
+                          </p>
+                        </div>
 
-                      <div className="border-t border-parchment/15 pt-2.5 text-xs font-medium text-marigold">
-                        {spotlightItem.durationOrViews}
+                        <div className="border-t border-parchment/15 pt-2.5 text-xs font-medium text-marigold">
+                          {spotlightItem.durationOrViews}
+                        </div>
                       </div>
-                    </div>
-                  }
-                />
+                    }
+                  />
+                </button>
               </div>
 
               {/* Right Spotlight Narrative */}
@@ -139,12 +158,22 @@ export function MediaArchiveClient() {
                   </p>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-border-subtle">
+                <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-border-subtle pt-4">
+                  {spotlightItem.youtubeVideoId ? (
+                    <button
+                      type="button"
+                      onClick={() => setPlayingItem(spotlightItem)}
+                      className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-kumkum bg-kumkum px-6 py-2.5 text-sm font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover sm:w-auto"
+                    >
+                      <span>Play Featured Video</span>
+                      <span aria-hidden="true">▶</span>
+                    </button>
+                  ) : null}
                   <a
                     href={spotlightItem.externalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border border-kumkum bg-kumkum px-6 py-2.5 text-sm font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover sm:w-auto"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border border-border-strong bg-parchment/70 px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-marigold hover:text-kumkum sm:w-auto"
                   >
                     <span>Watch on YouTube</span>
                     <span aria-hidden="true">↗</span>
@@ -229,8 +258,8 @@ export function MediaArchiveClient() {
               No matching discourses found
             </p>
             <p className="mt-2 text-sm text-umber">
-              Try clearing the active category or platform filter to view all 9
-              archived discourses and reels.
+              Try clearing the active category or platform filter to view all{" "}
+              {MEDIA_ITEMS_SEED.length} archived discourses and reels.
             </p>
             <button
               type="button"
@@ -250,9 +279,24 @@ export function MediaArchiveClient() {
                 <div>
                   {/* Aspect-Aware Editorial Preview Frame */}
                   <div className="relative flex aspect-[16/10] flex-col justify-between overflow-hidden rounded-xl border border-marigold/35 bg-ink p-4 text-ivory">
+                    {item.youtubeVideoId ? (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={`https://i.ytimg.com/vi/${item.youtubeVideoId}/hqdefault.jpg`}
+                          alt={item.title}
+                          loading="lazy"
+                          className="absolute inset-0 h-full w-full object-cover"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/30 to-ink/35"
+                        />
+                      </>
+                    ) : null}
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-2 rounded-lg border border-marigold/20"
+                      className="pointer-events-none absolute inset-2 z-10 rounded-lg border border-marigold/20"
                     />
 
                     <div className="relative z-10 flex items-center justify-between gap-2">
@@ -302,14 +346,28 @@ export function MediaArchiveClient() {
                   </p>
                 </div>
 
-                <div className="mt-5 border-t border-border-subtle pt-4">
+                <div className="mt-5 flex items-center gap-2 border-t border-border-subtle pt-4">
+                  {item.youtubeVideoId ? (
+                    <button
+                      type="button"
+                      onClick={() => setPlayingItem(item)}
+                      className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-kumkum bg-kumkum px-4 py-2 text-xs font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover sm:text-sm"
+                    >
+                      <span>Play Video</span>
+                      <span aria-hidden="true">▶</span>
+                    </button>
+                  ) : null}
                   <a
                     href={item.externalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border border-border-strong bg-parchment/60 px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-marigold hover:bg-parchment hover:text-kumkum"
+                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full border border-border-strong bg-parchment/60 px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold hover:bg-parchment hover:text-kumkum sm:text-sm"
                   >
-                    <span>Watch on {PLATFORM_NAMES[item.platform]}</span>
+                    <span>
+                      {item.youtubeVideoId
+                        ? "YouTube"
+                        : `Watch on ${PLATFORM_NAMES[item.platform]}`}
+                    </span>
                     <span aria-hidden="true">↗</span>
                   </a>
                 </div>
@@ -318,6 +376,50 @@ export function MediaArchiveClient() {
           </div>
         )}
       </div>
+
+      {/* Inline YouTube Video Player Modal */}
+      {playingItem && playingItem.youtubeVideoId ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={playingItem.title}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 p-4 backdrop-blur-sm"
+          onClick={() => setPlayingItem(null)}
+        >
+          <div
+            className="relative w-full max-w-md overflow-hidden rounded-3xl border border-marigold/60 bg-ivory p-4 shadow-[var(--shadow-elevated)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-kumkum">
+                  {playingItem.category}
+                </p>
+                <h3 className="font-display text-xl font-semibold text-ink">
+                  {playingItem.title}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPlayingItem(null)}
+                aria-label="Close video player"
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-parchment text-lg font-semibold text-ink hover:border-kumkum hover:text-kumkum"
+              >
+                ×
+              </button>
+            </div>
+            <div className="aspect-[9/16] w-full overflow-hidden rounded-2xl bg-ink">
+              <iframe
+                src={`https://www.youtube.com/embed/${playingItem.youtubeVideoId}?autoplay=1`}
+                title={playingItem.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                className="h-full w-full border-0"
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

@@ -1,68 +1,101 @@
+
 "use client";
 
-import { useCallback, useRef, type MouseEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+import { animate, svg } from "animejs";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   motion,
-  useMotionValue,
-  useReducedMotion,
   useScroll,
   useSpring,
-  useTransform,
 } from "motion/react";
 
-const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const EASE_EDITORIAL: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeReducedMotion(callback: () => void): () => void {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => { };
+  }
+  const mql = window.matchMedia(REDUCED_MOTION_QUERY);
+  mql.addEventListener("change", callback);
+  return () => mql.removeEventListener("change", callback);
+}
+
+function getReducedMotionSnapshot(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return window.matchMedia(REDUCED_MOTION_QUERY).matches;
+}
 
 /**
- * Top hairline sacred scroll-progress indicator driven by window scroll.
+ * Hydration-safe reduced-motion hook: guarantees SSR & client hydration match
+ * (both receive false from getServerSnapshot) before syncing OS preference.
+ */
+export function useSafeReducedMotion(): boolean {
+  return useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    () => false
+  );
+}
+
+/**
+ * Top hairline Sindoor-to-Gold scroll indicator driven by Motion.
  */
 export function ScrollProgressAura() {
-  const prefersReduced = useReducedMotion();
+  const prefersReduced = useSafeReducedMotion();
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
-    stiffness: 240,
+    stiffness: 220,
     damping: 32,
     restDelta: 0.001,
   });
-
-  if (prefersReduced) return null;
 
   return (
     <motion.div
       aria-hidden="true"
       style={{ scaleX, transformOrigin: "0% 50%" }}
-      className="no-print pointer-events-none fixed inset-x-0 top-0 z-50 h-[2.5px] bg-gradient-to-r from-[#7A1C1C] via-[#C88A2B] to-[#7A1C1C]"
+      className={`no-print pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] bg-gradient-to-r from-[#9E3B24] via-[#C59B27] to-[#9E3B24] transition-opacity duration-200 ${prefersReduced ? "opacity-0" : "opacity-100"
+        }`}
     />
   );
 }
 
-interface RevealProps {
-  children: ReactNode;
-  className?: string;
-  delay?: number;
-  y?: number;
-}
-
 /**
- * Viewport-triggered subtle fade & Z-rise entrance,
- * keeping identical DOM structure across SSR and client hydration.
+ * Dignified Motion viewport fade-up (once: true), keeping identical SSR/client DOM.
  */
 export function Reveal({
   children,
   className = "",
   delay = 0,
-  y = 20,
-}: RevealProps) {
-  const prefersReduced = useReducedMotion();
+  y = 16,
+}: {
+  children: ReactNode;
+  className?: string;
+  delay?: number;
+  y?: number;
+}) {
+  const prefersReduced = useSafeReducedMotion();
 
   return (
     <motion.div
-      initial={prefersReduced ? false : { opacity: 0, y, scale: 0.98 }}
-      whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: true, amount: 0.14 }}
+      initial={prefersReduced ? false : { opacity: 0, y }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.15 }}
       transition={
         prefersReduced
           ? { duration: 0 }
-          : { duration: 0.6, delay, ease: EASE_OUT_EXPO }
+          : { duration: 0.65, delay, ease: EASE_EDITORIAL }
       }
       className={className}
     >
@@ -72,153 +105,74 @@ export function Reveal({
 }
 
 /**
- * Scroll-linked Z-Axis Stage: gently scales and pitches content forward along
- * the Z-axis as it scrolls toward the center of the viewport.
+ * React Bits style masked line-by-line editorial reveal for headings.
  */
-export function ZAxisScrollStage({
+export function MaskedLineReveal({
   children,
   className = "",
+  delay = 0,
 }: {
   children: ReactNode;
   className?: string;
+  delay?: number;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const prefersReduced = useReducedMotion();
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start 95%", "start 35%"],
-  });
-
-  const smooth = useSpring(scrollYProgress, {
-    stiffness: 140,
-    damping: 26,
-    mass: 0.6,
-  });
-
-  const scale = useTransform(smooth, [0, 1], [0.95, 1]);
-  const y = useTransform(smooth, [0, 1], [26, 0]);
-  const rotateX = useTransform(smooth, [0, 1], [4, 0]);
-  const opacity = useTransform(smooth, [0, 0.35, 1], [0.65, 0.92, 1]);
+  const prefersReduced = useSafeReducedMotion();
 
   return (
-    <div ref={ref} className={`perspective-stage ${className}`}>
-      <motion.div
-        style={
+    <span className={`block overflow-hidden ${className}`}>
+      <motion.span
+        className="block"
+        initial={prefersReduced ? false : { y: "105%", opacity: 0.2 }}
+        animate={{ y: "0%", opacity: 1 }}
+        transition={
           prefersReduced
-            ? undefined
-            : {
-                scale,
-                y,
-                rotateX,
-                opacity,
-                transformPerspective: 1200,
-              }
+            ? { duration: 0 }
+            : { duration: 0.72, delay, ease: EASE_EDITORIAL }
         }
       >
         {children}
-      </motion.div>
-    </div>
+      </motion.span>
+    </span>
   );
 }
 
 /**
- * Scroll-linked vertical parallax layer for Z-depth separation between
- * backdrop mandalas, floating badges, and foreground cards.
- */
-export function ParallaxLayer({
-  children,
-  className = "",
-  offset = 36,
-}: {
-  children: ReactNode;
-  className?: string;
-  offset?: number;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const prefersReduced = useReducedMotion();
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start end", "end start"],
-  });
-  const y = useTransform(scrollYProgress, [0, 1], [-offset, offset]);
-
-  return (
-    <div ref={ref} className={className}>
-      <motion.div style={prefersReduced ? undefined : { y }}>
-        {children}
-      </motion.div>
-    </div>
-  );
-}
-
-/**
- * React Bits inspired interactive SpotlightCard + subtle 3D Z-axis tilt.
+ * Editorial Bento / Card container with subtle Motion spring elevation
+ * and delicate warm-gold cursor sheen (zero gimmicky 3D tilt).
  */
 export function SpotlightCard({
   children,
   className = "",
-  spotlightColor = "rgba(200, 138, 43, 0.16)",
-  enableTilt = true,
+  spotlightColor = "rgba(197, 155, 39, 0.12)",
 }: {
   children: ReactNode;
   className?: string;
   spotlightColor?: string;
-  enableTilt?: boolean;
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
-  const prefersReduced = useReducedMotion();
+  const prefersReduced = useSafeReducedMotion();
 
-  const rawRotateX = useMotionValue(0);
-  const rawRotateY = useMotionValue(0);
-  const rotateX = useSpring(rawRotateX, { stiffness: 220, damping: 24 });
-  const rotateY = useSpring(rawRotateY, { stiffness: 220, damping: 24 });
-
-  const handleMouseMove = useCallback(
-    (event: MouseEvent<HTMLDivElement>) => {
-      const el = cardRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const x = event.clientX - rect.left;
-      const y = event.clientY - rect.top;
-      el.style.setProperty("--spot-x", `${x}px`);
-      el.style.setProperty("--spot-y", `${y}px`);
-
-      if (enableTilt && !prefersReduced) {
-        const px = x / rect.width - 0.5;
-        const py = y / rect.height - 0.5;
-        rawRotateY.set(px * 5);
-        rawRotateX.set(-py * 5);
-      }
-    },
-    [enableTilt, prefersReduced, rawRotateX, rawRotateY]
-  );
-
-  const handleMouseLeave = useCallback(() => {
-    rawRotateX.set(0);
-    rawRotateY.set(0);
-  }, [rawRotateX, rawRotateY]);
+  const handleMouseMove = useCallback((event: MouseEvent<HTMLDivElement>) => {
+    const el = cardRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty("--spot-x", `${event.clientX - rect.left}px`);
+    el.style.setProperty("--spot-y", `${event.clientY - rect.top}px`);
+  }, []);
 
   return (
     <motion.div
       ref={cardRef}
       onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      style={
-        enableTilt && !prefersReduced
-          ? {
-              rotateX,
-              rotateY,
-              transformPerspective: 1000,
-            }
-          : undefined
-      }
+      whileHover={prefersReduced ? undefined : { y: -3 }}
+      transition={{ type: "spring", stiffness: 260, damping: 24 }}
       className={`group/spot relative overflow-hidden ${className}`}
     >
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -inset-px opacity-0 transition-opacity duration-300 group-hover/spot:opacity-100"
         style={{
-          background: `radial-gradient(440px circle at var(--spot-x, 50%) var(--spot-y, 50%), ${spotlightColor}, transparent 65%)`,
+          background: `radial-gradient(420px circle at var(--spot-x, 50%) var(--spot-y, 50%), ${spotlightColor}, transparent 65%)`,
         }}
       />
       <div className="relative z-10 h-full">{children}</div>
@@ -227,45 +181,57 @@ export function SpotlightCard({
 }
 
 /**
- * Animated sacred Vedic geometry mandala backdrop (slow continuous rotation).
- * Uses exact integer SVG rotate transforms so SSR and client match byte-for-byte.
+ * Anime.js slow-rotating fine-line SVG Vedic geometric mandala watermark.
+ * Uses integer SVG rotate transforms so SSR and client match byte-for-byte.
  */
 export function SacredMandalaBackdrop({
   className = "",
 }: {
   className?: string;
 }) {
-  const prefersReduced = useReducedMotion();
+  const svgRef = useRef<SVGSVGElement>(null);
+  const prefersReduced = useSafeReducedMotion();
+
+  useEffect(() => {
+    const node = svgRef.current;
+    if (!node || prefersReduced) return;
+
+    const anim = animate(node, {
+      rotate: 360,
+      duration: 110000,
+      ease: "linear",
+      loop: true,
+    });
+
+    return () => {
+      anim.pause();
+    };
+  }, [prefersReduced]);
 
   return (
-    <motion.svg
+    <svg
+      ref={svgRef}
       aria-hidden="true"
       viewBox="0 0 400 400"
       fill="none"
-      animate={prefersReduced ? undefined : { rotate: 360 }}
-      transition={
-        prefersReduced
-          ? undefined
-          : { duration: 90, repeat: Infinity, ease: "linear" }
-      }
       className={className}
     >
       <circle
         cx="200"
         cy="200"
         r="190"
-        stroke="#C88A2B"
-        strokeWidth="1"
+        stroke="#C59B27"
+        strokeWidth="0.9"
         strokeDasharray="4 6"
-        opacity="0.48"
+        opacity="0.5"
       />
       <circle
         cx="200"
         cy="200"
         r="168"
-        stroke="#7A1C1C"
-        strokeWidth="0.9"
-        opacity="0.24"
+        stroke="#9E3B24"
+        strokeWidth="0.8"
+        opacity="0.22"
       />
       {Array.from({ length: 12 }).map((_, i) => (
         <line
@@ -275,8 +241,8 @@ export function SacredMandalaBackdrop({
           x2="200"
           y2="32"
           transform={`rotate(${i * 30} 200 200)`}
-          stroke="#C88A2B"
-          strokeWidth="1.2"
+          stroke="#C59B27"
+          strokeWidth="1"
           opacity="0.55"
         />
       ))}
@@ -285,8 +251,8 @@ export function SacredMandalaBackdrop({
         y="85"
         width="230"
         height="230"
-        stroke="#C88A2B"
-        strokeWidth="0.9"
+        stroke="#C59B27"
+        strokeWidth="0.8"
         opacity="0.32"
       />
       <rect
@@ -295,16 +261,16 @@ export function SacredMandalaBackdrop({
         width="230"
         height="230"
         transform="rotate(45 200 200)"
-        stroke="#7A1C1C"
-        strokeWidth="0.9"
-        opacity="0.26"
+        stroke="#9E3B24"
+        strokeWidth="0.8"
+        opacity="0.24"
       />
       <circle
         cx="200"
         cy="200"
         r="112"
-        stroke="#C88A2B"
-        strokeWidth="1"
+        stroke="#C59B27"
+        strokeWidth="0.9"
         opacity="0.38"
       />
       {Array.from({ length: 8 }).map((_, i) => (
@@ -312,12 +278,123 @@ export function SacredMandalaBackdrop({
           key={i}
           d="M200 92 C214 118 214 140 200 156 C186 140 186 118 200 92 Z"
           transform={`rotate(${i * 45} 200 200)`}
-          stroke="#C88A2B"
-          strokeWidth="0.9"
-          fill="#C88A2B"
-          fillOpacity="0.06"
+          stroke="#C59B27"
+          strokeWidth="0.8"
+          fill="#C59B27"
+          fillOpacity="0.04"
         />
       ))}
-    </motion.svg>
+    </svg>
+  );
+}
+
+/**
+ * Anime.js createDrawable SVG connector line that draws itself smoothly on scroll.
+ */
+export function DrawableConnectorSvg({
+  className = "",
+}: {
+  className?: string;
+}) {
+  const pathRef = useRef<SVGPathElement>(null);
+  const containerRef = useRef<SVGSVGElement>(null);
+  const prefersReduced = useSafeReducedMotion();
+
+  useEffect(() => {
+    const pathEl = pathRef.current;
+    const containerEl = containerRef.current;
+    if (!pathEl || !containerEl || prefersReduced) return;
+
+    let hasPlayed = false;
+    const drawables = svg.createDrawable(pathEl);
+    drawables.forEach((d) => {
+      d.setAttribute("stroke-dashoffset", "100%");
+    });
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (hasPlayed) return;
+        if (entries.some((entry) => entry.isIntersecting)) {
+          hasPlayed = true;
+          animate(drawables, {
+            draw: "0 1",
+            duration: 1400,
+            ease: "inOutQuad",
+          });
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 }
+    );
+
+    observer.observe(containerEl);
+    return () => observer.disconnect();
+  }, [prefersReduced]);
+
+  return (
+    <svg
+      ref={containerRef}
+      aria-hidden="true"
+      viewBox="0 0 900 32"
+      fill="none"
+      preserveAspectRatio="none"
+      className={className}
+    >
+      <path
+        ref={pathRef}
+        d="M 40 16 C 180 4, 290 28, 450 16 C 610 4, 720 28, 860 16"
+        stroke="#C59B27"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        opacity="0.75"
+      />
+    </svg>
+  );
+}
+
+/**
+ * GSAP ScrollTrigger gentle vertical parallax wrapper for staggered editorial photography.
+ */
+export function GsapParallaxFrame({
+  children,
+  className = "",
+  yOffset = 28,
+}: {
+  children: ReactNode;
+  className?: string;
+  yOffset?: number;
+}) {
+  const targetRef = useRef<HTMLDivElement>(null);
+  const prefersReduced = useSafeReducedMotion();
+
+  useEffect(() => {
+    const el = targetRef.current;
+    if (!el || prefersReduced) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        el,
+        { y: -yOffset },
+        {
+          y: yOffset,
+          ease: "none",
+          scrollTrigger: {
+            trigger: el,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: true,
+          },
+        }
+      );
+    }, targetRef);
+
+    return () => ctx.revert();
+  }, [prefersReduced, yOffset]);
+
+  return (
+    <div ref={targetRef} className={className}>
+      {children}
+    </div>
   );
 }

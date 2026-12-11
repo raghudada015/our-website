@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
-import { FourPillarsSection } from "@/components/home/FourPillarsSection";
+import { useEffect, useMemo, useState } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
 import {
@@ -49,6 +48,17 @@ function getDeliveryLabel(service: Service): string {
 }
 
 export function AstrologyVastuCatalog() {
+  const [playingYagya, setPlayingYagya] = useState(false);
+
+  useEffect(() => {
+    if (!playingYagya) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPlayingYagya(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [playingYagya]);
+
   const {
     services,
     preferredCurrency,
@@ -143,8 +153,6 @@ export function AstrologyVastuCatalog() {
       className="-mt-px scroll-mt-20 border-y border-border-subtle bg-parchment py-16 md:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <FourPillarsSection compact />
-
         {/* Section Header Row */}
         <div className="max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] leading-relaxed text-marigold">
@@ -286,7 +294,115 @@ export function AstrologyVastuCatalog() {
             );
           })}
         </div>
+
+        {/* Kundli Yagya & Aushadhi Yagya Video Strip (as requested by Pujya Shree Raghu Dada) */}
+        <div className="mt-10 rounded-2xl border border-[#C59B27]/40 bg-ivory p-5 shadow-[var(--shadow-subtle)] sm:p-6">
+          <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+            <button
+              type="button"
+              onClick={() => setPlayingYagya(true)}
+              aria-label="Play Vedic Astrology Puja and Aushadhi Yagya Vidhi video"
+              className="group relative aspect-[16/9] w-full cursor-pointer overflow-hidden rounded-xl border border-[#C59B27]/45 bg-ink lg:col-span-4"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="https://i.ytimg.com/vi/wVgN7TJ-tks/hqdefault.jpg"
+                alt="Vedic Astrology Puja and Aushadhi Yagya Vidhi by Pujya Shree Raghu Dada"
+                loading="lazy"
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-ink/75 via-ink/20 to-transparent"
+              />
+              <span
+                aria-hidden="true"
+                className="absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-marigold bg-ink/70 text-ivory transition-transform group-hover:scale-110 group-hover:bg-kumkum"
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" className="ml-0.5 h-5 w-5">
+                  <path d="M8 6.5V17.5L17.5 12L8 6.5Z" />
+                </svg>
+              </span>
+            </button>
+
+            <div className="lg:col-span-8">
+              <p
+                style={{ fontFamily: "var(--font-ceremonial)" }}
+                className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#9E3B24]"
+              >
+                Kundli Remedies &amp; Vedic Yagya
+              </p>
+              <h3 className="mt-1.5 font-display text-2xl font-semibold text-ink">
+                Vedic Astrology Puja &amp; Aushadhi Yagya Vidhi
+              </h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-umber">
+                Watch how scripture-guided planetary remedies and sacred Aushadhi
+                Yagya support Kundli consultations for lasting peace and clarity.
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setPlayingYagya(true)}
+                  className="inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-2 rounded-full border border-kumkum bg-kumkum px-5 py-2 text-xs font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover sm:text-sm"
+                >
+                  <span>Play Yagya Video</span>
+                  <span aria-hidden="true">▶</span>
+                </button>
+                <Link
+                  href="/media"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-border-strong bg-parchment/75 px-5 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold hover:text-kumkum sm:text-sm"
+                >
+                  <span>More Pooja &amp; Gau Seva Videos</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
+
+      {playingYagya ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Vedic Astrology Puja & Aushadhi Yagya Vidhi"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 p-4 backdrop-blur-sm"
+          onClick={() => setPlayingYagya(false)}
+        >
+          <div
+            className="relative w-full max-w-md overflow-hidden rounded-3xl border border-marigold/60 bg-ivory p-4 shadow-[var(--shadow-elevated)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-kumkum">
+                  Kundli &amp; Yagya Remedy
+                </p>
+                <h3 className="font-display text-xl font-semibold text-ink">
+                  Vedic Astrology Puja &amp; Aushadhi Yagya
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPlayingYagya(false)}
+                aria-label="Close video player"
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-parchment text-lg font-semibold text-ink hover:border-kumkum hover:text-kumkum"
+              >
+                ×
+              </button>
+            </div>
+            <div className="aspect-[9/16] w-full overflow-hidden rounded-2xl bg-ink">
+              <iframe
+                src="https://www.youtube.com/embed/wVgN7TJ-tks?autoplay=1"
+                title="Vedic Astrology Puja & Aushadhi Yagya Vidhi"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                className="h-full w-full border-0"
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

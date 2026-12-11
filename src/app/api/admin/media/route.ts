@@ -20,9 +20,11 @@ const ALLOWED_PLATFORMS = new Set<SacredMediaPlatform>([
 
 const ALLOWED_CATEGORIES = new Set<SacredMediaCategory>([
   "Shrimad Bhagwat Katha",
+  "Pooja & Yagya",
   "Astrology & Kundli",
   "Vastu Guidance",
   "Bhajan & Satsang",
+  "Gau Seva",
 ]);
 
 function normalizeSafeHttpsUrl(raw: string): string | null {
@@ -90,7 +92,7 @@ export async function POST(request: NextRequest) {
 
   if (!ALLOWED_CATEGORIES.has(category)) {
     return apiError(
-      "category must be Shrimad Bhagwat Katha, Astrology & Kundli, Vastu Guidance, or Bhajan & Satsang.",
+      "category must be Shrimad Bhagwat Katha, Pooja & Yagya, Astrology & Kundli, Vastu Guidance, Bhajan & Satsang, or Gau Seva.",
       400,
       "INVALID_CATEGORY"
     );

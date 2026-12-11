@@ -1055,25 +1055,6 @@ export function UnifiedDeskCalendar({
                     </div>
                   ))}
 
-                  {/* 3. Published Katha Announcements (commented out while Public /katha Schedule is paused)
-                  {selectedAgenda.dayPublicKathas.map((katha) => (
-                    <div
-                      key={katha.id}
-                      className="rounded-xl border border-marigold/55 bg-parchment/80 p-3"
-                    >
-                      <span className="inline-block rounded-full border border-marigold bg-ivory px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-marigold">
-                        Public /katha Event • {katha.dailyTimingIST}
-                      </span>
-                      <p className="mt-1 text-sm font-semibold text-ink">
-                        {katha.title}
-                      </p>
-                      <p className="text-xs text-umber">
-                        {katha.venueName} • {katha.city}
-                      </p>
-                    </div>
-                  ))}
-                  */}
-
                   {/* 4. Panditji Personal / Event Blocks */}
                   {selectedAgenda.personalBlocks.map((blk) => (
                     <div

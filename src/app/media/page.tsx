@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import { CuratedMediaArchive } from "@/components/media/CuratedMediaArchive";
 import { MediaArchiveClient } from "@/components/media/MediaArchiveClient";
 import { MediaClosingCta } from "@/components/media/MediaClosingCta";
 import { MediaHeroSection } from "@/components/media/MediaHeroSection";
-import { UpcomingKathaSection } from "@/components/media/UpcomingKathaSection";
 
 export const metadata: Metadata = {
   title: {
@@ -19,8 +17,6 @@ export default function MediaPage() {
     <main className="flex flex-1 flex-col">
       <MediaHeroSection />
       <MediaArchiveClient />
-      <CuratedMediaArchive />
-      <UpcomingKathaSection />
       <MediaClosingCta />
     </main>
   );

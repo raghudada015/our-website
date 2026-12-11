@@ -1,8 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Reveal, ZAxisScrollStage } from "@/components/ui/MotionPrimitives";
+import { AnimatePresence, motion } from "motion/react";
+import { EditorialBackground } from "@/components/ui/EditorialBackground";
+import {
+  Reveal,
+  useSafeReducedMotion,
+} from "@/components/ui/MotionPrimitives";
 import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
 
@@ -49,18 +53,21 @@ const FAQ_ITEMS = [
 
 export function FaqSection() {
   const [openId, setOpenId] = useState<string | null>(FAQ_ITEMS[0].id);
-  const prefersReduced = useReducedMotion();
+  const prefersReduced = useSafeReducedMotion();
 
   const toggleItem = (id: string) => {
     setOpenId((prev) => (prev === id ? null : id));
   };
 
   return (
-    <section
-      aria-labelledby="faq-heading"
-      className="bg-sacred-lattice border-y border-border-subtle bg-parchment py-14 md:py-20"
-    >
-      <ZAxisScrollStage className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section aria-labelledby="faq-heading">
+      <EditorialBackground
+        variant="editorial-ivory"
+        showSwissGrid
+        ticks={["FAQ", "01–06"]}
+        className="border-b border-[#C59B27]/20 py-14 md:py-20"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
           {/* Left Column */}
           <Reveal className="lg:col-span-4">
@@ -175,7 +182,8 @@ export function FaqSection() {
             </div>
           </div>
         </div>
-      </ZAxisScrollStage>
+        </div>
+      </EditorialBackground>
     </section>
   );
 }

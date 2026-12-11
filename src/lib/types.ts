@@ -486,7 +486,9 @@ export type MediaPlatform = "instagram" | "youtube" | "facebook";
 export type MediaCategory =
   | "Viral Reel"
   | "Bhagwat Katha"
-  | "Astrology Insight";
+  | "Astrology Insight"
+  | "Pooja & Yagya"
+  | "Gau Seva";
 
 export interface MediaItem {
   id: string;
@@ -496,6 +498,7 @@ export interface MediaItem {
   durationOrViews: string;
   excerpt: string;
   externalUrl: string;
+  youtubeVideoId?: string;
   aspect: "vertical" | "landscape";
   thumbnailHint: string;
 }
@@ -600,9 +603,11 @@ export type SacredMediaPlatform = "YouTube" | "Instagram";
 
 export type SacredMediaCategory =
   | "Shrimad Bhagwat Katha"
+  | "Pooja & Yagya"
   | "Astrology & Kundli"
   | "Vastu Guidance"
-  | "Bhajan & Satsang";
+  | "Bhajan & Satsang"
+  | "Gau Seva";
 
 export interface SacredMediaItem {
   id: string;

@@ -7,10 +7,10 @@ import {
   type CountryFlagCode,
 } from "@/components/ui/CountryFlag";
 import {
-  Reveal,
-  SpotlightCard,
-  ZAxisScrollStage,
-} from "@/components/ui/MotionPrimitives";
+  EditorialBackground,
+  EditorialQuotationWatermark,
+} from "@/components/ui/EditorialBackground";
+import { Reveal, SpotlightCard } from "@/components/ui/MotionPrimitives";
 import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
 import { ShareReflectionForm } from "./ShareReflectionForm";
@@ -71,11 +71,15 @@ export function DevoteeBlessingsSection() {
   }, [publishedReflections, activeFilter]);
 
   return (
-    <section
-      aria-labelledby="devotee-blessings-heading"
-      className="bg-sacred-lattice -mt-px border-t border-border-subtle bg-parchment py-14 md:py-20"
-    >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
+    <section aria-labelledby="devotee-blessings-heading">
+      <EditorialBackground
+        variant="testimonials-quote"
+        showSwissGrid
+        ticks={["IN", "US", "UK", "AE"]}
+        backdropSlot={<EditorialQuotationWatermark />}
+        className="border-b border-[#C59B27]/25 py-14 md:py-20"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Editorial Section Header + Google Verified Badge */}
         <Reveal>
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
@@ -98,26 +102,23 @@ export function DevoteeBlessingsSection() {
             </p>
           </div>
 
-          <div className="flex items-center justify-between gap-4 rounded-2xl border border-border-subtle bg-[#FAF6F0] px-4 py-3 lg:shrink-0">
+          <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#CEBFA8] bg-[#FAF6F0] px-4 py-3 lg:shrink-0">
             <div>
-              <div className="flex items-center gap-1.5 text-marigold">
-                <span aria-hidden="true" className="text-sm">
-                  ★★★★★
-                </span>
-                <span className="text-xs font-bold text-ink">5.0</span>
-              </div>
-              <p className="text-[11px] font-medium text-umber">
-                Verified on Google
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#9E3B24]">
+                Google Profile
+              </p>
+              <p className="text-xs font-medium text-[#5C534A]">
+                Verified Client Reviews
               </p>
             </div>
             <a
               href={ACHARYA_PROFILE.socials.googleProfile}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-border-strong bg-parchment px-3.5 py-1.5 text-xs font-semibold text-kumkum transition-colors hover:border-marigold"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#CEBFA8] bg-[#F1E8DC] px-3.5 py-1.5 text-xs font-semibold text-[#9E3B24] transition-colors hover:border-[#C59B27]"
             >
               <SocialBrandIcon platform="google" className="h-3.5 w-3.5 shrink-0" />
-              <span>Google Reviews</span>
+              <span>View Reviews</span>
               <span aria-hidden="true">↗</span>
             </a>
           </div>
@@ -151,51 +152,49 @@ export function DevoteeBlessingsSection() {
           })}
         </div>
 
-        {/* Editorial Reflection Plaques in Z-Axis Stage */}
+        {/* Editorial Client Story Plaques */}
         {filteredReflections.length > 0 ? (
-          <ZAxisScrollStage>
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {filteredReflections.map((item, idx) => (
-                <Reveal key={item.id} delay={(idx % 3) * 0.05}>
-                  <SpotlightCard className="h-full rounded-2xl border border-border-subtle bg-[#FAF6F0] p-6 shadow-[var(--shadow-subtle)] transition-all hover:border-marigold/80 hover:shadow-[var(--shadow-card)]">
-                    <article className="flex h-full flex-col justify-between gap-5">
-                      <div>
-                        <div className="flex items-start justify-between gap-3">
-                          <span
-                            aria-hidden="true"
-                            className="font-display text-4xl leading-none text-marigold select-none"
-                          >
-                            &ldquo;
-                          </span>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {filteredReflections.map((item, idx) => (
+              <Reveal key={item.id} delay={(idx % 3) * 0.05}>
+                <SpotlightCard className="h-full rounded-2xl border border-[#C59B27]/25 bg-[#FDFBF7]/88 p-6 shadow-[var(--shadow-subtle)] backdrop-blur-sm transition-colors hover:border-[#C59B27]/75 hover:bg-[#FDFBF7] hover:shadow-[var(--shadow-card)]">
+                  <article className="flex h-full flex-col justify-between gap-5">
+                    <div>
+                      <div className="flex items-start justify-between gap-3">
+                        <span
+                          aria-hidden="true"
+                          className="font-display text-4xl leading-none text-[#C59B27] select-none"
+                        >
+                          &ldquo;
+                        </span>
 
-                          <span className="inline-flex items-center rounded-full border border-border-subtle bg-[#F3ECE1] px-2.5 py-1 text-[11px] font-medium text-ink">
-                            {item.offeringCategory}
-                          </span>
-                        </div>
-
-                        <blockquote className="mt-3 text-[15px] leading-relaxed text-ink/90 sm:text-base">
-                          {item.quote}
-                        </blockquote>
+                        <span className="inline-flex items-center rounded-full border border-[#E2D6C5] bg-[#F1E8DC] px-2.5 py-1 text-[11px] font-medium text-[#1E1B18]">
+                          {item.offeringCategory}
+                        </span>
                       </div>
 
-                      <footer className="border-t border-border-subtle pt-4">
-                        <p className="font-medium text-ink">{item.devoteeName}</p>
-                        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-umber">
-                          <CountryFlag
-                            code={inferFlagFromCountry(item.country)}
-                            className="h-3 w-4.5 shrink-0 rounded-[2px] border border-black/10"
-                          />
-                          <span>
-                            {item.city}, {item.country}
-                          </span>
-                        </p>
-                      </footer>
-                    </article>
-                  </SpotlightCard>
-                </Reveal>
-              ))}
-            </div>
-          </ZAxisScrollStage>
+                      <blockquote className="mt-3 font-serif text-base leading-relaxed text-[#1E1B18]/90 sm:text-[17px]">
+                        {item.quote}
+                      </blockquote>
+                    </div>
+
+                    <footer className="border-t border-[#E2D6C5] pt-4">
+                      <p className="font-medium text-[#1E1B18]">{item.devoteeName}</p>
+                      <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#5C534A]">
+                        <CountryFlag
+                          code={inferFlagFromCountry(item.country)}
+                          className="h-3 w-4.5 shrink-0 rounded-[2px] border border-black/10"
+                        />
+                        <span>
+                          {item.city}, {item.country}
+                        </span>
+                      </p>
+                    </footer>
+                  </article>
+                </SpotlightCard>
+              </Reveal>
+            ))}
+          </div>
         ) : (
           <div className="border border-border-subtle bg-[#FAF6F0] p-6 text-sm text-umber">
             No published reflections match this filter yet. Select{" "}
@@ -229,7 +228,8 @@ export function DevoteeBlessingsSection() {
 
           {isShareOpen ? <ShareReflectionForm /> : null}
         </div>
-      </div>
+        </div>
+      </EditorialBackground>
     </section>
   );
 }

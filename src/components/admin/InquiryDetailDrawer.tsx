@@ -11,7 +11,6 @@ import {
   formatReadableDateInTimezone,
 } from "@/lib/timezone";
 import type {
-  // KathaLanguage,
   ServiceInquiry,
   ServiceInquiryIntent,
   ServiceInquiryStatus,
@@ -95,13 +94,6 @@ function InquiryDrawerBody({
   const [decisionTitle, setDecisionTitle] = useState(
     `${inquiry.serviceTitle || INTENT_LABELS[inquiry.intent]} — ${inquiry.fullName}`
   );
-  // Commented out Public /katha announcement option while /katha page is hidden
-  // const [publishPublicKatha, setPublishPublicKatha] = useState(false);
-  // const [decisionVenue, setDecisionVenue] = useState(
-  //   `${inquiry.city}, ${inquiry.country}`
-  // );
-  // const [decisionLanguage, setDecisionLanguage] =
-  //   useState<KathaLanguage>("Gujarati & Hindi");
   const [isSubmittingDecision, setIsSubmittingDecision] = useState(false);
   const [decisionFeedback, setDecisionFeedback] = useState<{
     type: "success" | "error";
@@ -576,45 +568,6 @@ function InquiryDrawerBody({
                 )}
               </div>
 
-              {/*
-              {inquiry.intent === "katha" ? (
-                <div className="space-y-2 border-t border-border-subtle pt-3">
-                  <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink">
-                    <input
-                      type="checkbox"
-                      checked={publishPublicKatha}
-                      onChange={(e) => setPublishPublicKatha(e.target.checked)}
-                      className="h-4 w-4 accent-[#7A1C1C]"
-                    />
-                    <span>Also publish announcement on Public /katha page</span>
-                  </label>
-
-                  {publishPublicKatha ? (
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      <input
-                        type="text"
-                        value={decisionVenue}
-                        onChange={(e) => setDecisionVenue(e.target.value)}
-                        placeholder="Venue / Mandal Name"
-                        className="min-h-[44px] w-full rounded-lg border border-border-strong bg-ivory px-3 py-2 text-base text-ink"
-                      />
-                      <select
-                        value={decisionLanguage}
-                        onChange={(e) =>
-                          setDecisionLanguage(e.target.value as KathaLanguage)
-                        }
-                        className="min-h-[44px] w-full rounded-lg border border-border-strong bg-ivory px-3 py-2 text-base text-ink"
-                      >
-                        <option value="Gujarati & Hindi">Gujarati &amp; Hindi</option>
-                        <option value="Gujarati">Gujarati</option>
-                        <option value="Hindi">Hindi</option>
-                      </select>
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-              */}
-
               {decisionFeedback ? (
                 <p
                   role={decisionFeedback.type === "error" ? "alert" : "status"}
@@ -654,7 +607,6 @@ function InquiryDrawerBody({
                       confirmedMuhuratLabel: muhuratDraft.trim() || undefined,
                       devoteeGuidanceNote: guidanceDraft.trim() || undefined,
                       adminNotes: notesDraft,
-                      // publishPublicKatha disabled while /katha is commented out
                     });
                     setIsSubmittingDecision(false);
                     if (!res.ok) {

@@ -16,9 +16,11 @@ const PLATFORM_OPTIONS: ReadonlyArray<SacredMediaPlatform> = [
 
 const CATEGORY_OPTIONS: ReadonlyArray<SacredMediaCategory> = [
   "Shrimad Bhagwat Katha",
+  "Pooja & Yagya",
   "Astrology & Kundli",
   "Vastu Guidance",
   "Bhajan & Satsang",
+  "Gau Seva",
 ];
 
 interface MediaFormState {

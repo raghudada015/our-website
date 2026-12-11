@@ -2,16 +2,16 @@ import { ACHARYA_PROFILE } from "@/lib/mockData";
 
 const PROOF_ITEMS = [
   {
-    label: "Parampara",
-    value: "Son of Pujya Shree Harshad Dada",
+    label: "Sacred Base & Yatra",
+    value: "Surat, Gujarat • Serving Global Devotees",
   },
   {
-    label: "Global Reach",
-    value: "India, USA, UK, Canada, UAE & Australia",
+    label: "Katha Heritage",
+    value: "Vrindavan • Haridwar • Gujarat & TV Broadcasts",
   },
   {
-    label: "Discourses",
-    value: "315+ YouTube Videos & Viral Daily Reels",
+    label: "Discourses & Seva",
+    value: "315+ Videos, Bhakt Charitra & Gau Seva",
   },
 ] as const;
 
@@ -62,32 +62,38 @@ export function LineageStorySection() {
                 Upbringing &amp; Lineage
               </h3>
               <p className="mt-2">
-                Raised within the sacred Vaishnav and Vedic traditions of his
+                Based in{" "}
+                <strong className="font-semibold text-ink">
+                  Surat, Gujarat
+                </strong>{" "}
+                and raised within the Vaishnav and Vedic Katha parampara of his
                 father, revered Bhagwatacharya{" "}
                 <strong className="font-semibold text-ink">
                   Pujya Shree Harshad Dada
-                </strong>
-                , Pujya Shree Raghu Dada was immersed from an early age in the
-                study of Shrimad Bhagwat Mahapuran, Sanskrit shlokas, Jyotish
-                Shastra, and traditional ritual vidhi. Learning directly inside a
-                living Katha parampara shaped both his scriptural discipline and
-                his deep reverence for authentic Sanatan Dharma.
+                </strong>{" "}
+                (whose Kathas have graced Vrindavan, Haridwar, and devotional
+                broadcasts on Valam TV and Shree Sanatan TV), Pujya Shree Raghu
+                Dada was immersed early in Shrimad Bhagwat Mahapuran, Sanskrit
+                shlokas, Jyotish Shastra, and traditional ritual vidhi.
               </p>
             </div>
 
             <div>
               <h3 className="font-display text-xl font-semibold text-ink sm:text-2xl">
-                A Youngster Bhagwatacharya for Modern Families
+                A Yuvakathakar Bridging Dharma &amp; Modern Youth
               </h3>
               <p className="mt-2">
-                Known warmly as a{" "}
+                Known lovingly among young devotees and elders alike as a{" "}
                 <span className="italic text-ink">
-                  Youngster Bhagwatacharya
+                  Youngster Bhagwatacharya (Yuvakathakar)
                 </span>
-                , his voice resonates naturally with elders and younger
-                generations alike. Whether speaking from the Vyaspeeth during a
-                seven-day Katha or sharing short daily reflections across
-                Instagram and YouTube (
+                , his discourses weave eternal{" "}
+                <strong className="font-semibold text-ink">
+                  Bhakt Charitra
+                </strong>{" "}
+                stories—including <em>Sakubai no Prasanga</em>,{" "}
+                <em>Govardhan Leela</em>, and <em>Satyanarayan Katha</em>—into
+                practical strength for modern careers and family harmony across{" "}
                 <a
                   href={ACHARYA_PROFILE.socials.youtube}
                   target="_blank"
@@ -95,23 +101,33 @@ export function LineageStorySection() {
                   className="font-medium text-kumkum underline decoration-marigold/60 underline-offset-4 hover:text-kumkum-hover"
                 >
                   {ACHARYA_PROFILE.socials.youtubeHandle}
+                </a>{" "}
+                and{" "}
+                <a
+                  href={ACHARYA_PROFILE.socials.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-kumkum underline decoration-marigold/60 underline-offset-4 hover:text-kumkum-hover"
+                >
+                  {ACHARYA_PROFILE.socials.instagramHandle}
                 </a>
-                ), he translates timeless spiritual truths into calm,
-                approachable clarity for everyday family life.
+                .
               </p>
             </div>
 
             <div>
               <h3 className="font-display text-xl font-semibold text-ink sm:text-2xl">
-                Serving India &amp; the Global Diaspora
+                Serving India, NRI Families &amp; Gau Seva
               </h3>
               <p className="mt-2">
                 Today, families across India as well as the USA, UK, Canada,
-                UAE, and Australia connect with Pujya Shree Raghu Dada through
-                two clear paths: fixed-slot online consultations for honest
-                Janma Kundli, Muhurat, and Vastu guidance, and direct personal
-                coordination with his desk for Live NRI E-Poojas, in-person
-                Vedic rituals, and Shrimad Bhagwat Kathas.
+                UAE, Australia, and New Zealand connect with his desk for
+                Janma Kundli, Vastu, and Hastrekha clarity, Live NRI E-Poojas
+                and Aushadhi Yagyas, and compassionate{" "}
+                <strong className="font-semibold text-ink">
+                  Gau Seva (ગૌ સેવા વોહી પ્રભુ સેવા)
+                </strong>
+                .
               </p>
             </div>
           </div>

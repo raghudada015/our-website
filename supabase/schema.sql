@@ -315,9 +315,11 @@ CREATE TABLE IF NOT EXISTS media_items (
   category TEXT NOT NULL CHECK (
     category IN (
       'Shrimad Bhagwat Katha',
+      'Pooja & Yagya',
       'Astrology & Kundli',
       'Vastu Guidance',
-      'Bhajan & Satsang'
+      'Bhajan & Satsang',
+      'Gau Seva'
     )
   ),
   external_url TEXT NOT NULL,

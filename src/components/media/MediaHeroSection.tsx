@@ -25,13 +25,13 @@ export function MediaHeroSection() {
           </p>
         </div>
 
-        {/* Official Verified Channels Strip */}
-        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {/* Official Verified Channels Strip (4 Separate Cards) */}
+        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <a
             href={ACHARYA_PROFILE.socials.instagram}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex min-h-[44px] flex-col justify-between rounded-2xl border border-border-subtle bg-parchment/80 p-4 transition-colors hover:border-marigold"
+            className="group flex min-h-[44px] flex-col justify-between rounded-2xl border border-[#C59B27]/30 bg-[#F1E8DC]/65 p-4 shadow-[var(--shadow-subtle)] transition-all hover:border-[#C59B27]/80 hover:bg-[#FAF6F0]"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-kumkum">
@@ -45,7 +45,7 @@ export function MediaHeroSection() {
                 ↗
               </span>
             </div>
-            <div className="mt-2">
+            <div className="mt-2.5">
               <p className="font-serif text-lg font-semibold text-ink group-hover:text-kumkum">
                 {ACHARYA_PROFILE.socials.instagramHandle}
               </p>
@@ -59,7 +59,7 @@ export function MediaHeroSection() {
             href={ACHARYA_PROFILE.socials.youtube}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex min-h-[44px] flex-col justify-between rounded-2xl border border-border-subtle bg-parchment/80 p-4 transition-colors hover:border-marigold"
+            className="group flex min-h-[44px] flex-col justify-between rounded-2xl border border-[#C59B27]/30 bg-[#F1E8DC]/65 p-4 shadow-[var(--shadow-subtle)] transition-all hover:border-[#C59B27]/80 hover:bg-[#FAF6F0]"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-kumkum">
@@ -73,7 +73,7 @@ export function MediaHeroSection() {
                 ↗
               </span>
             </div>
-            <div className="mt-2">
+            <div className="mt-2.5">
               <p className="font-serif text-lg font-semibold text-ink group-hover:text-kumkum">
                 {ACHARYA_PROFILE.socials.youtubeHandle}
               </p>
@@ -83,37 +83,61 @@ export function MediaHeroSection() {
             </div>
           </a>
 
-          <div className="flex flex-col justify-between rounded-2xl border border-border-subtle bg-parchment/80 p-4">
-            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-kumkum">
-              Facebook &amp; Google
-            </span>
-            <p className="mt-2 font-serif text-lg font-semibold text-ink">
-              Official Devotional Page &amp; Google Reviews
-            </p>
-            <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs font-semibold">
-              <a
-                href={ACHARYA_PROFILE.socials.facebook}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-1.5 text-kumkum underline decoration-marigold/60 underline-offset-4 hover:text-kumkum-hover"
-              >
+          <a
+            href={ACHARYA_PROFILE.socials.facebook}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group flex min-h-[44px] flex-col justify-between rounded-2xl border border-[#C59B27]/30 bg-[#F1E8DC]/65 p-4 shadow-[var(--shadow-subtle)] transition-all hover:border-[#C59B27]/80 hover:bg-[#FAF6F0]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-kumkum">
                 <SocialBrandIcon platform="facebook" className="h-4 w-4" />
-                <span>Facebook Page ↗</span>
-              </a>
-              <span aria-hidden="true" className="text-border-strong">
-                •
+                <span>Facebook</span>
               </span>
-              <a
-                href={ACHARYA_PROFILE.socials.googleProfile}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-1.5 text-kumkum underline decoration-marigold/60 underline-offset-4 hover:text-kumkum-hover"
+              <span
+                aria-hidden="true"
+                className="text-sm font-semibold text-marigold"
               >
-                <SocialBrandIcon platform="google" className="h-4 w-4" />
-                <span>Google Profile ↗</span>
-              </a>
+                ↗
+              </span>
             </div>
-          </div>
+            <div className="mt-2.5">
+              <p className="font-serif text-lg font-semibold text-ink group-hover:text-kumkum">
+                Official Devotional Page
+              </p>
+              <p className="mt-0.5 text-xs text-umber">
+                Satsang &amp; Katha Highlights
+              </p>
+            </div>
+          </a>
+
+          <a
+            href={ACHARYA_PROFILE.socials.googleProfile}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group flex min-h-[44px] flex-col justify-between rounded-2xl border border-[#C59B27]/30 bg-[#F1E8DC]/65 p-4 shadow-[var(--shadow-subtle)] transition-all hover:border-[#C59B27]/80 hover:bg-[#FAF6F0]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-kumkum">
+                <SocialBrandIcon platform="google" className="h-4 w-4" />
+                <span>Google Profile</span>
+              </span>
+              <span
+                aria-hidden="true"
+                className="text-sm font-semibold text-marigold"
+              >
+                ↗
+              </span>
+            </div>
+            <div className="mt-2.5">
+              <p className="font-serif text-lg font-semibold text-ink group-hover:text-kumkum">
+                Verified Google Reviews
+              </p>
+              <p className="mt-0.5 text-xs text-umber">
+                Official Listing &amp; Directions
+              </p>
+            </div>
+          </a>
         </div>
       </div>
     </section>
