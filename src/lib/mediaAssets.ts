@@ -67,10 +67,10 @@ export const MEDIA_ASSETS = {
   },
   galleryOnlineGuidance: {
     id: "galleryOnlineGuidance",
-    src: "/images/online-guidance.jpg",
+    src: "/images/global-guidance-session.jpg",
     aspect: "4/3",
     recommendedDimensions: "1200x900",
-    alt: "One-on-one Vedic Astrology and Vastu consultation with global devotees",
+    alt: "Sunlit Vedic Astrology and Vastu consultation desk with geometric Janam Kundli chart, brass diya, compass, antique globe, and laptop for 1-on-1 global sessions",
     eyebrow: "Jyotish & Vastu",
     fallbackTitle: "Global 1-on-1 Guidance",
     fallbackSubtitle: "Private Kundli & Vastu sessions across timezones",

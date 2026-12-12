@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { AstrologyVastuCatalog } from "@/components/services/AstrologyVastuCatalog";
 import { BhagwatKathaSection } from "@/components/services/BhagwatKathaSection";
 import { PoojaCatalogSection } from "@/components/services/PoojaCatalogSection";
-import { SacredTabPill } from "@/components/ui/MotionPrimitives";
+import {
+  SacredTabPill,
+  useSafeReducedMotion,
+} from "@/components/ui/MotionPrimitives";
 import {
   BhagwatVyaspeethArtwork,
   HastrekhaPalmArtwork,
@@ -91,6 +95,22 @@ function MenuTabIcon({ id }: { id: SacredMenuTab }) {
   }
 }
 
+function SparkleGuideIcon() {
+  return (
+    <svg
+      viewBox="0 0 18 18"
+      fill="none"
+      className="h-3.5 w-3.5 shrink-0 text-[#C59B27]"
+      aria-hidden="true"
+    >
+      <path
+        d="M9 1.8L10.7 7.3L16.2 9L10.7 10.7L9 16.2L7.3 10.7L1.8 9L7.3 7.3L9 1.8Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
 function ChooserArtwork({ id }: { id: ChooserNeedId }) {
   switch (id) {
     case "kundli":
@@ -110,9 +130,12 @@ function ChooserArtwork({ id }: { id: ChooserNeedId }) {
 
 export function ServicesCatalogExplorer() {
   const [activeTab, setActiveTab] = useState<SacredMenuTab>("consultations");
+  const [mobileDropdownOpen, setMobileDropdownOpen] = useState(false);
   const [chooserOpen, setChooserOpen] = useState(false);
   const [selectedNeed, setSelectedNeed] = useState<ChooserNeedId>("kundli");
   const catalogTopRef = useRef<HTMLDivElement>(null);
+  const mobileDropdownRef = useRef<HTMLDivElement>(null);
+  const prefersReduced = useSafeReducedMotion();
   const { preferredCurrency } = useAppStore();
 
   useEffect(() => {
@@ -134,6 +157,27 @@ export function ServicesCatalogExplorer() {
   }, []);
 
   useEffect(() => {
+    if (!mobileDropdownOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (
+        mobileDropdownRef.current &&
+        !mobileDropdownRef.current.contains(e.target as Node)
+      ) {
+        setMobileDropdownOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileDropdownOpen(false);
+    };
+    window.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileDropdownOpen]);
+
+  useEffect(() => {
     if (!chooserOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setChooserOpen(false);
@@ -149,9 +193,10 @@ export function ServicesCatalogExplorer() {
 
   const handleSelectTab = (nextTab: SacredMenuTab) => {
     setActiveTab(nextTab);
+    setMobileDropdownOpen(false);
     if (catalogTopRef.current) {
       const top =
-        catalogTopRef.current.getBoundingClientRect().top + window.scrollY - 125;
+        catalogTopRef.current.getBoundingClientRect().top + window.scrollY - 120;
       if (window.scrollY > top) {
         window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
       }
@@ -178,12 +223,35 @@ export function ServicesCatalogExplorer() {
         ? "£40"
         : "$51";
 
-  const MENU_TABS: ReadonlyArray<{ id: SacredMenuTab; label: string }> = [
-    { id: "consultations", label: consultationsTabLabel },
-    { id: "yagnas", label: "8 Sacred Yagnas" },
-    { id: "pujas", label: "9 Pujas & Paths" },
-    { id: "katha", label: "Bhagwat Katha" },
+  const MENU_TABS: ReadonlyArray<{
+    id: SacredMenuTab;
+    label: string;
+    subtitle: string;
+  }> = [
+    {
+      id: "consultations",
+      label: consultationsTabLabel,
+      subtitle: "Janma Kundli, Milan, Vastu & Palmistry",
+    },
+    {
+      id: "yagnas",
+      label: "8 Sacred Yagnas",
+      subtitle: "Grah Shanti, Vastu Shanti, Navchandi & Rudra",
+    },
+    {
+      id: "pujas",
+      label: "9 Pujas & Paths",
+      subtitle: "Home, Office, Videsh Visa Puja & Live E-Pooja",
+    },
+    {
+      id: "katha",
+      label: "Bhagwat Katha",
+      subtitle: "7-Day Saptah & Global Satsang Tours",
+    },
   ];
+
+  const activeMenuTab =
+    MENU_TABS.find((tab) => tab.id === activeTab) ?? MENU_TABS[0];
 
   const CHOOSER_OPTIONS: readonly ChooserRecommendation[] = [
     {
@@ -272,12 +340,139 @@ export function ServicesCatalogExplorer() {
         aria-label="Sacred menu categories"
         className="sticky top-[60px] z-30 border-b border-[#C59B27]/35 bg-[#FAF6F0]/95 backdrop-blur-xl md:top-[69px]"
       >
-        <div className="mx-auto max-w-7xl px-4 py-2.5 sm:px-6 sm:py-3 lg:px-8">
-          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mx-auto max-w-7xl px-3.5 py-2.5 sm:px-6 sm:py-3 lg:px-8">
+          {/* Mobile View (< md): Clean Custom Category Dropdown + Guide Button in 1 Row */}
+          <div className="flex items-center gap-2 md:hidden">
+            <div ref={mobileDropdownRef} className="relative min-w-0 flex-1">
+              <button
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded={mobileDropdownOpen}
+                aria-label={`Selected offering category: ${activeMenuTab.label}`}
+                onClick={() => setMobileDropdownOpen((prev) => !prev)}
+                className="flex min-h-[46px] w-full cursor-pointer items-center justify-between gap-2 rounded-2xl border border-[#C59B27]/55 bg-[#FAF6F0] px-3 py-2 text-left shadow-[var(--shadow-subtle)] transition-colors hover:border-[#9E3B24]"
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#9E3B24] text-[#FAF6F0]">
+                    <MenuTabIcon id={activeMenuTab.id} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-ceremonial-eyebrow text-[9px] font-bold tracking-[0.16em] text-[#9E3B24]">
+                      Browse Category
+                    </span>
+                    <span className="block truncate text-xs font-semibold text-[#1E1B18]">
+                      {activeMenuTab.label}
+                    </span>
+                  </span>
+                </span>
+
+                <svg
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  aria-hidden="true"
+                  className={`h-4 w-4 shrink-0 text-[#9E3B24] transition-transform duration-200 ${
+                    mobileDropdownOpen ? "rotate-180" : ""
+                  }`}
+                >
+                  <path
+                    d="M5.5 7.75L10 12.25L14.5 7.75"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+
+              <AnimatePresence>
+                {mobileDropdownOpen ? (
+                  <motion.div
+                    role="listbox"
+                    aria-label="Offering categories"
+                    initial={prefersReduced ? false : { opacity: 0, y: -6, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
+                    transition={{ duration: prefersReduced ? 0 : 0.16 }}
+                    className="gold-shimmer-border absolute inset-x-0 top-[calc(100%+0.45rem)] z-40 overflow-hidden rounded-2xl border border-[#C59B27]/65 bg-[#FAF6F0] p-1.5 shadow-[var(--shadow-elevated)]"
+                  >
+                    <div className="space-y-1">
+                      {MENU_TABS.map((tab) => {
+                        const isSelected = activeTab === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            onClick={() => handleSelectTab(tab.id)}
+                            className={`flex min-h-[52px] w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left transition-colors ${
+                              isSelected
+                                ? "bg-[#9E3B24] text-[#FAF6F0] shadow-[var(--shadow-subtle)]"
+                                : "text-[#1E1B18] hover:bg-[#F2E9DC]"
+                            }`}
+                          >
+                            <span className="flex min-w-0 items-center gap-2.5">
+                              <span
+                                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
+                                  isSelected
+                                    ? "border-[#E5C158]/55 bg-[#7A2715] text-[#F0D278]"
+                                    : "border-[#C59B27]/35 bg-[#F2E9DC] text-[#9E3B24]"
+                                }`}
+                              >
+                                <MenuTabIcon id={tab.id} />
+                              </span>
+                              <span className="min-w-0">
+                                <span className="block truncate text-xs font-semibold leading-tight">
+                                  {tab.label}
+                                </span>
+                                <span
+                                  className={`mt-0.5 block truncate text-[10.5px] ${
+                                    isSelected
+                                      ? "text-[#FAF6F0]/80"
+                                      : "text-[#5C534A]"
+                                  }`}
+                                >
+                                  {tab.subtitle}
+                                </span>
+                              </span>
+                            </span>
+
+                            {isSelected ? (
+                              <span
+                                aria-hidden="true"
+                                className="shrink-0 text-xs font-bold text-[#F0D278]"
+                              >
+                                ✓
+                              </span>
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMobileDropdownOpen(false);
+                setChooserOpen(true);
+              }}
+              className="inline-flex min-h-[46px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-[#C59B27]/60 bg-[#F2E9DC]/90 px-3 py-2 text-xs font-semibold text-[#9E3B24] shadow-[var(--shadow-subtle)] transition-colors hover:border-[#9E3B24]"
+            >
+              <SparkleGuideIcon />
+              <span>Guide</span>
+            </button>
+          </div>
+
+          {/* Desktop & Tablet View (md+): Horizontal Animated Pill Tabs + Guide CTA */}
+          <div className="hidden flex-col gap-2.5 md:flex lg:flex-row lg:items-center lg:justify-between">
             <div
               role="tablist"
               aria-label="Choose sacred offering category"
-              className="-mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pr-8 pb-0.5 no-scrollbar mobile-tab-fade sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pr-0"
+              className="flex flex-wrap items-center gap-2"
             >
               {MENU_TABS.map((tab) => {
                 const isSelected = activeTab === tab.id;
@@ -290,7 +485,7 @@ export function ServicesCatalogExplorer() {
                     activeBgClassName="border border-[#C59B27]/60 bg-[#9E3B24] shadow-[var(--shadow-subtle)]"
                     inactiveClassName="border border-[#CEBFA8] bg-[#FAF6F0] text-[#1E1B18] hover:border-[#C59B27]"
                     activeTextClassName="text-[#FAF6F0]"
-                    className="min-h-[42px] shrink-0 px-3.5 py-1.5 text-xs font-semibold sm:px-4 sm:text-sm"
+                    className="min-h-[42px] shrink-0 px-4 py-1.5 text-sm font-semibold"
                   >
                     <MenuTabIcon id={tab.id} />
                     <span>{tab.label}</span>
@@ -302,19 +497,9 @@ export function ServicesCatalogExplorer() {
             <button
               type="button"
               onClick={() => setChooserOpen(true)}
-              className="inline-flex min-h-[40px] w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#C59B27]/60 bg-[#FAF6F0] px-4 py-1.5 text-xs font-semibold text-[#9E3B24] shadow-[var(--shadow-subtle)] transition-colors hover:border-[#C59B27] hover:bg-[#F2E9DC] lg:w-auto"
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#C59B27]/60 bg-[#FAF6F0] px-4 py-1.5 text-xs font-semibold text-[#9E3B24] shadow-[var(--shadow-subtle)] transition-colors hover:border-[#C59B27] hover:bg-[#F2E9DC]"
             >
-              <svg
-                viewBox="0 0 18 18"
-                fill="none"
-                className="h-3.5 w-3.5 shrink-0 text-[#C59B27]"
-                aria-hidden="true"
-              >
-                <path
-                  d="M9 1.8L10.7 7.3L16.2 9L10.7 10.7L9 16.2L7.3 10.7L1.8 9L7.3 7.3L9 1.8Z"
-                  fill="currentColor"
-                />
-              </svg>
+              <SparkleGuideIcon />
               <span>Not sure? Help me choose</span>
             </button>
           </div>

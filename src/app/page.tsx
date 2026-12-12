@@ -65,13 +65,13 @@ export default function HomePage() {
         <DevoteeBlessingsSection />
       </ScrollOpenStage>
 
-      <VedicLotusDivider surfaceClassName="bg-[#FDFBF7]" />
+      <VedicLotusDivider surfaceClassName="bg-[#FAF6F0]" />
 
       {/* Chapter 7: Concise FAQ & Temple-Border Closing Invitation */}
       <ScrollOpenStage>
         <FaqSection />
       </ScrollOpenStage>
-      <VedicLotusDivider surfaceClassName="bg-[#FDFBF7]" />
+      <VedicLotusDivider surfaceClassName="bg-[#F2E9DC]/75" />
       <ScrollOpenStage>
         <FinalCtaSection />
       </ScrollOpenStage>

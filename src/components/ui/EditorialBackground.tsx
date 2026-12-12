@@ -112,13 +112,11 @@ export function GsapDepthWatermark({
 }
 
 /**
- * Layer 2 + Layer 3 Swiss-Vedic Editorial Backdrop Wrapper.
- * Combines sunlit tonal vignettes with optional degree-tick editorial framing lines.
+ * Layer 2 + Layer 3 Editorial Backdrop Wrapper.
+ * Combines sunlit tonal vignettes with optional architectural Vedic watermarks.
  */
 export function EditorialBackground({
   variant = "editorial-ivory",
-  showSwissGrid = false,
-  ticks = ["0°", "30°", "60°", "90°"],
   backdropSlot,
   children,
   className = "",
@@ -183,68 +181,7 @@ export function EditorialBackground({
         style={{ backgroundImage: vignetteStyle[variant] }}
       />
 
-      {/* Layer 3a: Architectural Framing Rails & Low-Opacity Panchang Degree Ticks */}
-      {showSwissGrid ? (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
-        >
-          <div
-            className="hidden h-full w-full border-x sm:block"
-            style={{
-              borderColor: isDark
-                ? "rgba(197, 155, 39, 0.22)"
-                : "rgba(197, 155, 39, 0.2)",
-            }}
-          />
-          <div className="absolute inset-y-12 left-1 hidden flex-col justify-between xl:flex">
-            {ticks.map((tick, dot) => (
-              <div key={`l-tick-${tick}-${dot}`} className="flex items-center gap-1.5">
-                <span
-                  className="h-px w-3"
-                  style={{
-                    backgroundColor: isDark
-                      ? "rgba(229, 193, 88, 0.35)"
-                      : "rgba(197, 155, 39, 0.38)",
-                  }}
-                />
-                <span
-                  style={{ fontFamily: "var(--font-ceremonial)" }}
-                  className={`text-[9px] font-semibold tracking-[0.14em] tabular-nums ${
-                    isDark ? "text-[#E5C158]/40" : "text-[#9E3B24]/35"
-                  }`}
-                >
-                  {tick}
-                </span>
-              </div>
-            ))}
-          </div>
-          <div className="absolute inset-y-12 right-1 hidden flex-col justify-between xl:flex">
-            {ticks.map((tick, dot) => (
-              <div key={`r-tick-${tick}-${dot}`} className="flex items-center gap-1.5">
-                <span
-                  style={{ fontFamily: "var(--font-ceremonial)" }}
-                  className={`text-[9px] font-semibold tracking-[0.14em] tabular-nums ${
-                    isDark ? "text-[#E5C158]/40" : "text-[#9E3B24]/35"
-                  }`}
-                >
-                  {tick}
-                </span>
-                <span
-                  className="h-px w-3"
-                  style={{
-                    backgroundColor: isDark
-                      ? "rgba(229, 193, 88, 0.35)"
-                      : "rgba(197, 155, 39, 0.38)",
-                  }}
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      {/* Layer 3b: Section-Specific Architectural Vedic Geometry Watermark */}
+      {/* Layer 3: Section-Specific Architectural Vedic Geometry Watermark */}
       {backdropSlot ? (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
           {backdropSlot}

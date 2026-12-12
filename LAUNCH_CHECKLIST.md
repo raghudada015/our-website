@@ -15,7 +15,7 @@ Place real photographs into `public/images/` using these exact filenames from [`
 | About Hero Portrait | `public/images/raghudada-about-portrait.jpg` | `1200x1500` | `4:5` | About (`/about`) |
 | Gallery — Katha Stage | `public/images/katha-stage.jpg` | `1200x900` | `4:3` | About (`/about`) |
 | Gallery — Vedic Pooja | `public/images/vedic-pooja.jpg` | `1200x900` | `4:3` | About (`/about`) |
-| Gallery — Online Guidance | `public/images/online-guidance.jpg` | `1200x900` | `4:3` | About (`/about`) |
+| Gallery — Online Guidance | `public/images/global-guidance-session.jpg` | `1200x900` | `4:3` | About (`/about`) |
 | Featured Katha Spotlight | `public/images/katha-spotlight.jpg` | `1600x900` | `16:9` | Media (`/media`) |
 
 ---
