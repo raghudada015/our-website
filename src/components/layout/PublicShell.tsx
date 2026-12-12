@@ -3,7 +3,6 @@
 import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { Footer } from "./Footer";
-import { MobileQuickBar } from "./MobileQuickBar";
 import { Navbar } from "./Navbar";
 import { TopDevotionalBar } from "./TopDevotionalBar";
 
@@ -47,8 +46,6 @@ export function PublicShell({ children }: { children: ReactNode }) {
     );
   }
 
-  const isBookingCheckout =
-    pathname === "/book" || (pathname?.startsWith("/book/") ?? false);
   const isServiceDetail =
     Boolean(pathname?.startsWith("/services/")) && pathname !== "/services";
 
@@ -62,16 +59,13 @@ export function PublicShell({ children }: { children: ReactNode }) {
       </div>
       <div
         className={
-          isBookingCheckout
-            ? "bg-[#1E1B18]"
-            : isServiceDetail
-              ? "bg-[#1E1B18] pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0"
-              : "bg-[#1E1B18] pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0"
+          isServiceDetail
+            ? "bg-[#1E1B18] pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0"
+            : "bg-[#1E1B18]"
         }
       >
         <Footer />
       </div>
-      <MobileQuickBar />
     </div>
   );
 }

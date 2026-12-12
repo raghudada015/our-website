@@ -12,11 +12,8 @@ import {
   NorthIndianKundliWatermark,
 } from "@/components/ui/EditorialBackground";
 import {
-  MobileCarouselDots,
   Reveal,
   SacredTabPill,
-  SpotlightCard,
-  useSnapCarousel,
 } from "@/components/ui/MotionPrimitives";
 import {
   HastrekhaPalmArtwork,
@@ -29,10 +26,36 @@ import { formatServicePriceLabel } from "@/lib/currency";
 const NRI_COUNTRIES: ReadonlyArray<{ code: CountryFlagCode; name: string }> = [
   { code: "US", name: "USA" },
   { code: "UK", name: "UK" },
-  { code: "CA", name: "Canada" },
-  { code: "AU", name: "Australia" },
+  { code: "CA", name: "CA" },
+  { code: "AU", name: "AU" },
   { code: "AE", name: "UAE" },
 ];
+
+function TinyCheckBadge({ dark = false }: { dark?: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      fill="none"
+      className={`h-3.5 w-3.5 shrink-0 ${dark ? "text-[#F0D278]" : "text-[#9E3B24]"}`}
+    >
+      <circle
+        cx="8"
+        cy="8"
+        r="6.5"
+        stroke={dark ? "#D9B343" : "#C59B27"}
+        strokeWidth="1.2"
+      />
+      <path
+        d="M5.2 8.2L7.1 10.1L10.8 6.2"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 export function FourPillarsSection({
   compact = false,
@@ -40,292 +63,363 @@ export function FourPillarsSection({
   compact?: boolean;
 }) {
   const { services, preferredCurrency, setPreferredCurrency } = useAppStore();
-  const { currency, setCurrency, timezoneShort } = usePreferences();
+  const { currency, setCurrency, setTimezone, timezoneShort } = usePreferences();
 
   const activeCurrency = preferredCurrency || currency;
-  const isOverseasMode = activeCurrency === "USD" || activeCurrency === "GBP";
+  const isOverseasMode = activeCurrency !== "INR";
 
-  const switchRegionMode = (next: "INR" | "USD" | "GBP") => {
-    setPreferredCurrency(next);
-    setCurrency(next);
+  const selectIndiaTrack = () => {
+    setPreferredCurrency("INR");
+    setCurrency("INR");
+    setTimezone("Asia/Kolkata");
   };
 
-  const priceFor = (slug: string, fallbackInr = "₹501") => {
+  const selectOverseasTrack = () => {
+    setPreferredCurrency("USD");
+    setCurrency("USD");
+  };
+
+  const priceFor = (slug: string, fallbackInr: string, fallbackUsd: string) => {
     const matched = services.find((s) => s.slug === slug);
     if (matched) {
       return formatServicePriceLabel(matched, activeCurrency);
     }
-    if (activeCurrency === "INR") return fallbackInr;
-    if (activeCurrency === "GBP") return "£20";
-    return "$25";
+    return isOverseasMode ? fallbackUsd : fallbackInr;
   };
 
-  const DISCIPLINES = [
+  const kundliPrice = priceFor(
+    "complete-janma-kundli-life-guidance",
+    "₹501",
+    "$25"
+  );
+  const vastuPrice = priceFor(
+    "home-commercial-vastu-shastra-consultation",
+    "₹2,100",
+    "$51"
+  );
+
+  const SECONDARY_CONSULTATIONS = [
     {
-      id: "horoscope",
-      badge: "હોરોસ્કોપ",
-      title: "Janma Kundli",
-      href: "/book?service=complete-janma-kundli-life-guidance",
-      priceLabel: priceFor("complete-janma-kundli-life-guidance"),
-      bullets: [
-        "Birth Chart & Dasha Study",
-        isOverseasMode ? "15-Min Focused Call" : "Zoom / WhatsApp Video",
-        "Sattvik Remedies",
-      ] as const,
-      artwork: (
-        <KundliChartArtwork className="h-14 w-14 shrink-0 sm:h-16 sm:w-16" />
-      ),
-    },
-    {
-      id: "marriage",
-      badge: "મેરેજ",
+      id: "milan",
       title: "Marriage / Kundli Milan",
+      subtitle: "મેરેજ • Ashtakoot & Muhurat",
       href: "/book?service=marriage-compatibility-kundli-milan-vivah-muhurat",
-      priceLabel: priceFor("marriage-compatibility-kundli-milan-vivah-muhurat"),
-      bullets: [
-        "Ashtakoot & Navamsha Check",
-        isOverseasMode ? "15-Min Focused Call" : "Vivah Muhurat Guidance",
-        "Zoom / Family Call",
-      ] as const,
-      artwork: (
-        <MarriageMilanArtwork className="h-14 w-14 shrink-0 sm:h-16 sm:w-16" />
+      price: priceFor(
+        "marriage-compatibility-kundli-milan-vivah-muhurat",
+        "₹501",
+        "$25"
       ),
-    },
-    {
-      id: "vastu",
-      badge: "વાસ્તુ",
-      title: "Vastu Shastra",
-      href: "/book?service=home-commercial-vastu-shastra-consultation",
-      priceLabel: priceFor("home-commercial-vastu-shastra-consultation", "₹2,100"),
-      bullets: [
-        "Home & Plot Floor Plan Audit",
-        "Zero-Demolition Alignment",
-        isOverseasMode ? "Live Review • Auto-Sync TZ" : "Residential & Commercial",
-      ] as const,
-      artwork: (
-        <VastuMandalaArtwork className="h-14 w-14 shrink-0 sm:h-16 sm:w-16" />
-      ),
+      artwork: <MarriageMilanArtwork className="h-11 w-11 shrink-0" />,
     },
     {
       id: "palmistry",
-      badge: "હસ્તરેખા",
       title: "Palmistry / Hastrekha",
+      subtitle: "હસ્તરેખા • Palm Lines Study",
       href: "/book?service=palmistry-hastrekha-consultation",
-      priceLabel: priceFor("palmistry-hastrekha-consultation"),
-      bullets: [
-        "No Birth Time Required",
-        isOverseasMode ? "15-Min Focused Call" : "Palm Lines & Mount Study",
-        "WhatsApp Palm Photo Review",
-      ] as const,
-      artwork: (
-        <HastrekhaPalmArtwork className="h-14 w-14 shrink-0 sm:h-16 sm:w-16" />
-      ),
+      price: priceFor("palmistry-hastrekha-consultation", "₹501", "$25"),
+      artwork: <HastrekhaPalmArtwork className="h-11 w-11 shrink-0" />,
+    },
+    {
+      id: "career",
+      title: "Career & Muhurat",
+      subtitle: "કારકિર્દી • Business & Roles",
+      href: "/book?service=career-business-financial-muhurat",
+      price: priceFor("career-business-financial-muhurat", "₹501", "$25"),
+      artwork: <KundliChartArtwork className="h-11 w-11 shrink-0" />,
     },
   ] as const;
 
-  const { trackRef, activeIndex, onScroll, scrollToIndex } = useSnapCarousel(
-    DISCIPLINES.length
-  );
-
   const content = (
     <div className={compact ? "" : "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"}>
-      {/* Header + Animated India / Overseas NRI Switcher */}
-      <Reveal className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-        <div className="max-w-2xl">
+      {/* Header & Interactive India / Overseas NRI Toggle */}
+      <Reveal className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
+        <div className="max-w-xl">
           <p className="font-ceremonial-eyebrow text-xs font-bold text-[#9E3B24]">
-            Transparent Pricing &amp; Timezone Matrix
+            Fixed-Slot Consultations • Transparent Dakshina
           </p>
           <h2
             id="four-pillars-heading"
             className="text-sacred-gradient mt-1.5 font-display text-3xl font-semibold tracking-tight sm:text-4xl"
           >
-            Four Core Sacred Consultations
+            Choose Your Sacred Consultation
           </h2>
         </div>
 
-        {/* Animated Region & Currency Pill Switcher */}
-        <div
-          role="group"
-          aria-label="Select India or Overseas NRI pricing track"
-          className="inline-flex w-full flex-wrap items-center gap-1 rounded-2xl border border-[#C59B27]/45 bg-[#FAF6F0] p-1 shadow-[var(--shadow-subtle)] sm:w-auto sm:rounded-full"
-        >
-          <SacredTabPill
-            layoutId="pillars-region-tab-pill"
-            role="button"
-            isActive={!isOverseasMode}
-            onClick={() => switchRegionMode("INR")}
-            activeBgClassName="bg-[#9E3B24] shadow-[var(--shadow-subtle)]"
-            inactiveClassName="text-[#5C534A] hover:text-[#1E1B18]"
-            className="min-h-[42px] flex-1 px-3.5 py-1.5 text-xs font-semibold tabular-nums sm:flex-initial"
+        <div className="flex w-full flex-col items-start gap-2 sm:w-auto sm:items-end">
+          {/* Crisp 2-Way Animated Pill Switcher */}
+          <div
+            role="group"
+            aria-label="Select India INR or Overseas NRI USD track"
+            className="inline-flex w-full items-center gap-1 rounded-2xl border border-[#C59B27]/50 bg-[#FAF6F0] p-1 shadow-[var(--shadow-subtle)] sm:w-auto sm:rounded-full"
           >
-            <CountryFlag code="IN" className="h-3 w-4 shrink-0 rounded-[2px]" />
-            <span>India • IST ₹ INR</span>
-          </SacredTabPill>
-
-          <SacredTabPill
-            layoutId="pillars-region-tab-pill"
-            role="button"
-            isActive={activeCurrency === "USD"}
-            onClick={() => switchRegionMode("USD")}
-            activeBgClassName="bg-[#9E3B24] shadow-[var(--shadow-subtle)]"
-            inactiveClassName="text-[#5C534A] hover:text-[#1E1B18]"
-            className="min-h-[42px] flex-1 px-3.5 py-1.5 text-xs font-semibold tabular-nums sm:flex-initial"
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 16 16"
-              fill="none"
-              className="h-3.5 w-3.5 shrink-0"
+            <SacredTabPill
+              layoutId="pillars-region-tab-pill"
+              role="button"
+              isActive={!isOverseasMode}
+              onClick={selectIndiaTrack}
+              activeBgClassName="bg-[#9E3B24] shadow-[var(--shadow-subtle)]"
+              inactiveClassName="text-[#5C534A] hover:text-[#1E1B18]"
+              className="min-h-[42px] flex-1 px-4 py-1.5 text-xs font-semibold tabular-nums sm:flex-initial"
             >
-              <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.2" />
-              <path
-                d="M8 2C9.6 3.8 10.4 5.8 10.4 8C10.4 10.2 9.6 12.2 8 14M8 2C6.4 3.8 5.6 5.8 5.6 8C5.6 10.2 6.4 12.2 8 14M2.4 8H13.6"
-                stroke="currentColor"
-                strokeWidth="1.1"
+              <CountryFlag
+                code="IN"
+                className="h-3 w-4 shrink-0 rounded-[2px]"
               />
-            </svg>
-            <span>Overseas NRI • $25 USD</span>
-          </SacredTabPill>
+              <span>India (IST • ₹ INR)</span>
+            </SacredTabPill>
 
-          <SacredTabPill
-            layoutId="pillars-region-tab-pill"
-            role="button"
-            isActive={activeCurrency === "GBP"}
-            onClick={() => switchRegionMode("GBP")}
-            activeBgClassName="bg-[#9E3B24] shadow-[var(--shadow-subtle)]"
-            inactiveClassName="text-[#5C534A] hover:text-[#1E1B18]"
-            className="min-h-[42px] flex-1 px-3.5 py-1.5 text-xs font-semibold tabular-nums sm:flex-initial"
-          >
-            <CountryFlag code="UK" className="h-3 w-4 shrink-0 rounded-[2px]" />
-            <span>UK • £20 GBP</span>
-          </SacredTabPill>
-        </div>
-      </Reveal>
-
-      {/* Instant 5-Second Track & Timezone Rule Banner */}
-      <Reveal delay={0.04}>
-        <div className="mt-5 flex flex-col justify-between gap-3 rounded-2xl border border-[#C59B27]/40 bg-[#F1E8DC]/80 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5">
-          {isOverseasMode ? (
-            <>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-[#9E3B24] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF6F0]">
-                  Overseas / NRI Track
-                </span>
-                <span className="text-xs font-semibold tabular-nums text-[#1E1B18] sm:text-sm">
-                  {activeCurrency === "GBP" ? "~£20 GBP" : "~$25 USD"} (₹2,100 Eq.) •{" "}
-                  15-Min Focused Call &amp; Kundli Analysis
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {NRI_COUNTRIES.map((country) => (
-                  <span
-                    key={country.code}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#E2D6C5] bg-[#FAF6F0] px-2 py-0.5 text-[10px] font-semibold text-[#1E1B18]"
-                  >
-                    <CountryFlag code={country.code} className="h-2.5 w-3.5 rounded-[1px]" />
-                    <span>{country.name}</span>
-                  </span>
-                ))}
-                <span className="text-[11px] font-semibold tabular-nums text-[#9E3B24]">
-                  • Auto-Converted ({timezoneShort} ↔ IST)
-                </span>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-[#9E3B24] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF6F0]">
-                  India Residents • IST
-                </span>
-                <span className="text-xs font-semibold tabular-nums text-[#1E1B18] sm:text-sm">
-                  ₹501 for Kundli, Milan &amp; Hastrekha • ₹2,100 Vastu Shastra
-                </span>
-              </div>
-              <Link
-                href="/services"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#9E3B24] underline decoration-[#C59B27]/70 underline-offset-4 hover:text-[#822E1A]"
-              >
-                <span>Explore Full Catalog</span>
-                <span aria-hidden="true">→</span>
-              </Link>
-            </>
-          )}
-        </div>
-      </Reveal>
-
-      {/* 50/50 Graphic-to-Text Bento Cards (Mobile Horizontal Snap + 4-Col Desktop Grid) */}
-      <div className="mt-7">
-        <div
-          ref={trackRef}
-          onScroll={onScroll}
-          className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 no-scrollbar md:mx-0 md:grid md:grid-cols-2 md:gap-5 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-4"
-        >
-          {DISCIPLINES.map((item, idx) => (
-            <Reveal
-              key={item.id}
-              delay={idx * 0.04}
-              className="h-full w-[82vw] max-w-[320px] shrink-0 snap-start md:w-auto md:max-w-none md:shrink"
+            <SacredTabPill
+              layoutId="pillars-region-tab-pill"
+              role="button"
+              isActive={isOverseasMode}
+              onClick={selectOverseasTrack}
+              activeBgClassName="bg-[#1A120E] shadow-[var(--shadow-subtle)]"
+              inactiveClassName="text-[#5C534A] hover:text-[#1E1B18]"
+              activeTextClassName="text-[#F0D278]"
+              className="min-h-[42px] flex-1 px-4 py-1.5 text-xs font-semibold tabular-nums sm:flex-initial"
             >
-              <SpotlightCard className="group flex h-full flex-col justify-between rounded-2xl border border-[#C59B27]/30 bg-[#FAF6F0]/90 p-5 shadow-[var(--shadow-subtle)] backdrop-blur-sm transition-colors hover:border-[#C59B27]/85 hover:bg-[#FFFFFF] hover:shadow-[var(--shadow-card)] sm:p-6">
-                <div className="flex h-full flex-col justify-between">
-                  {/* Top Row: Bespoke SVG Emblem + Guj/Sanskrit Badge + Fee Pill */}
-                  <div>
-                    <div className="flex items-start justify-between gap-3">
-                      {item.artwork}
-                      <div className="flex flex-col items-end gap-1.5">
-                        <span className="rounded-full border border-[#C59B27]/50 bg-[#F1E8DC] px-2.5 py-0.5 text-[10px] font-semibold text-[#9E3B24]">
-                          {item.badge}
-                        </span>
-                        <span className="rounded-full border border-[#9E3B24]/25 bg-[#9E3B24]/8 px-3 py-0.5 font-display text-lg font-bold tabular-nums text-[#9E3B24]">
-                          {item.priceLabel}
-                        </span>
-                      </div>
-                    </div>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 16 16"
+                fill="none"
+                className="h-3.5 w-3.5 shrink-0"
+              >
+                <circle
+                  cx="8"
+                  cy="8"
+                  r="6"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                />
+                <path
+                  d="M8 2C9.6 3.8 10.4 5.8 10.4 8C10.4 10.2 9.6 12.2 8 14M8 2C6.4 3.8 5.6 5.8 5.6 8C5.6 10.2 6.4 12.2 8 14M2.4 8H13.6"
+                  stroke="currentColor"
+                  strokeWidth="1.1"
+                />
+              </svg>
+              <span>Overseas / NRI ($ USD)</span>
+            </SacredTabPill>
+          </div>
 
-                    {/* Middle: Bold Title + 3 Concise Visual Bullet Tags */}
-                    <h3 className="mt-4 font-display text-2xl font-semibold leading-snug text-[#1E1B18]">
-                      {item.title}
-                    </h3>
+          {/* Single Crisp Auto-Timezone Conversion Badge */}
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium tabular-nums text-[#5C534A]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C59B27]/40 bg-[#F2E9DC]/90 px-3 py-1 text-[#1E1B18]">
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 rounded-full bg-[#C59B27]"
+              />
+              <span>
+                Slots auto-convert to your local time ({timezoneShort})
+              </span>
+            </span>
 
-                    <ul className="mt-3 space-y-2 border-t border-[#E2D6C5]/80 pt-3">
-                      {item.bullets.map((bullet) => (
-                        <li
-                          key={bullet}
-                          className="flex items-center gap-2 text-xs font-medium text-[#5C534A]"
-                        >
-                          <span
-                            aria-hidden="true"
-                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#C59B27]"
-                          />
-                          <span>{bullet}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+            {isOverseasMode ? (
+              <span className="hidden items-center gap-1 sm:inline-flex">
+                {NRI_COUNTRIES.map((c) => (
+                  <CountryFlag
+                    key={c.code}
+                    code={c.code}
+                    className="h-2.5 w-3.5 rounded-[1px]"
+                  />
+                ))}
+              </span>
+            ) : null}
+          </div>
+        </div>
+      </Reveal>
 
-                  {/* Bottom: Full-Width Book Instant Slot CTA */}
-                  <div className="mt-5 pt-2">
-                    <Link
-                      href={item.href}
-                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border border-[#9E3B24] bg-[#9E3B24] px-4 py-2 text-xs font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-colors hover:border-[#C59B27] hover:bg-[#822E1A]"
-                    >
-                      <span>Book Instant Slot</span>
-                      <span aria-hidden="true">→</span>
-                    </Link>
+      {/* Two Monumental Flagship Hero Cards */}
+      <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+        {/* Card 1 — Signature Dark-Gold Spotlight: Horoscope / Janma Kundli */}
+        <Reveal delay={0.05}>
+          <article className="temple-card-dark gold-shimmer-border group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl p-6 sm:p-8">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[#D9B343]/12 blur-2xl"
+            />
+
+            <div>
+              {/* Ribbon + Graphic + Giant Price Row */}
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#C59B27]/25 pb-5">
+                <div className="flex items-center gap-4">
+                  <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-[#C59B27]/50 bg-[#FAF6F0] p-1.5 shadow-[var(--shadow-gold-glow)] sm:h-24 sm:w-24">
+                    <KundliChartArtwork className="h-full w-full" />
+                  </span>
+                  <div className="space-y-2">
+                    <span className="inline-flex items-center rounded-full bg-gradient-to-r from-[#F0D278] to-[#D9B343] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#1A120E]">
+                      Most Requested
+                    </span>
+                    <p className="font-ceremonial-eyebrow text-[10px] text-[#D5C5B2]">
+                      હોરોસ્કોપ • Flagship Reading
+                    </p>
                   </div>
                 </div>
-              </SpotlightCard>
-            </Reveal>
-          ))}
-        </div>
 
-        <MobileCarouselDots
-          count={DISCIPLINES.length}
-          activeIndex={activeIndex}
-          onSelectIndex={scrollToIndex}
-          label="Core consultation cards carousel indicator"
-        />
+                <div className="text-right">
+                  <p className="gold-foil-text font-display text-4xl font-bold leading-none tabular-nums sm:text-5xl">
+                    {kundliPrice}
+                  </p>
+                  <p className="mt-1.5 text-[11px] font-medium text-[#D5C5B2]">
+                    {isOverseasMode
+                      ? "15-Min Call & Analysis"
+                      : "India Kundli Consultation"}
+                  </p>
+                </div>
+              </div>
+
+              {/* Title & 3 Scannable Icon Pills */}
+              <h3 className="mt-5 font-display text-3xl font-semibold leading-tight text-[#FAF6F0]">
+                Horoscope / Janma Kundli
+              </h3>
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                {[
+                  "Birth Chart & Dasha",
+                  "Zoom / Call / In-Person",
+                  "Sattvik Remedies",
+                ].map((pill) => (
+                  <span
+                    key={pill}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#C59B27]/35 bg-[#FAF6F0]/10 px-3 py-1.5 text-xs font-medium text-[#FAF6F0]"
+                  >
+                    <TinyCheckBadge dark />
+                    <span>{pill}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-7 pt-2">
+              <Link
+                href="/book?service=complete-janma-kundli-life-guidance"
+                className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full border border-[#D9B343] bg-gradient-to-r from-[#9E3B24] via-[#8E2F1B] to-[#742312] px-6 py-3 text-sm font-semibold text-[#FAF6F0] shadow-[var(--shadow-card)] transition-all hover:border-[#F0D278] hover:from-[#D9B343] hover:to-[#A8811B] hover:text-[#1A120E]"
+              >
+                <span>Book Kundli Slot</span>
+                <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </article>
+        </Reveal>
+
+        {/* Card 2 — Architectural Warm Parchment + Gold-Grid Card: Vastu Shastra */}
+        <Reveal delay={0.1}>
+          <article className="temple-card-ivory bg-sacred-lattice gold-shimmer-border group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl p-6 sm:p-8">
+            <div>
+              {/* Ribbon + Graphic + Giant Price Row */}
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#C59B27]/30 pb-5">
+                <div className="flex items-center gap-4">
+                  <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-[#C59B27]/50 bg-[#FAF6F0] p-1.5 shadow-[var(--shadow-subtle)] sm:h-24 sm:w-24">
+                    <VastuMandalaArtwork className="h-full w-full" />
+                  </span>
+                  <div className="space-y-2">
+                    <span className="inline-flex items-center rounded-full border border-[#9E3B24]/30 bg-[#9E3B24] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#FAF6F0]">
+                      Home &amp; Commercial
+                    </span>
+                    <p className="font-ceremonial-eyebrow text-[10px] text-[#5C534A]">
+                      વાસ્તુ શાસ્ત્ર • Spatial Alignment
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-right">
+                  <p className="font-display text-4xl font-bold leading-none tabular-nums text-[#9E3B24] sm:text-5xl">
+                    {vastuPrice}
+                  </p>
+                  <p className="mt-1.5 text-[11px] font-medium text-[#5C534A]">
+                    {isOverseasMode
+                      ? "30-Min Call & Vastu Review"
+                      : "India Vastu Consultation"}
+                  </p>
+                </div>
+              </div>
+
+              {/* Title & 3 Scannable Icon Pills */}
+              <h3 className="mt-5 font-display text-3xl font-semibold leading-tight text-[#1E1B18]">
+                Vastu Shastra Consultation
+              </h3>
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                {[
+                  "Zero Demolition",
+                  "Floor Plan / On-Site",
+                  "Home, Office & Factory",
+                ].map((pill) => (
+                  <span
+                    key={pill}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#C59B27]/40 bg-[#FAF6F0] px-3 py-1.5 text-xs font-medium text-[#1E1B18]"
+                  >
+                    <TinyCheckBadge />
+                    <span>{pill}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-7 pt-2">
+              <Link
+                href="/book?service=home-commercial-vastu-shastra-consultation"
+                className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full border border-[#1E1B18] bg-[#1A120E] px-6 py-3 text-sm font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-all hover:border-[#9E3B24] hover:bg-[#9E3B24]"
+              >
+                <span>Book Vastu Slot</span>
+                <span aria-hidden="true" className="text-[#F0D278]">
+                  →
+                </span>
+              </Link>
+            </div>
+          </article>
+        </Reveal>
       </div>
+
+      {/* Compact Secondary Consultations Strip */}
+      <Reveal delay={0.14}>
+        <div className="mt-7 rounded-2xl border border-[#C59B27]/35 bg-[#FAF6F0]/90 p-4 shadow-[var(--shadow-subtle)] sm:p-5">
+          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-display text-lg font-semibold text-[#1E1B18] sm:text-xl">
+              Also Available • All ₹501 / $25 Fixed-Slot Consultations
+            </h3>
+            <Link
+              href="/services"
+              className="text-xs font-semibold text-[#9E3B24] underline decoration-[#C59B27]/60 underline-offset-4 hover:text-[#822E1A]"
+            >
+              Compare Full Catalog →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {SECONDARY_CONSULTATIONS.map((item) => (
+              <Link
+                key={item.id}
+                href={item.href}
+                className="group flex min-h-[68px] items-center justify-between gap-3 rounded-xl border border-[#C59B27]/30 bg-[#F2E9DC]/65 px-3.5 py-2.5 transition-all hover:-translate-y-0.5 hover:border-[#9E3B24] hover:bg-[#FFFFFF] hover:shadow-[var(--shadow-subtle)]"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  {item.artwork}
+                  <div className="min-w-0">
+                    <p className="truncate font-display text-base font-semibold leading-tight text-[#1E1B18] group-hover:text-[#9E3B24]">
+                      {item.title}
+                    </p>
+                    <p className="mt-0.5 truncate text-[11px] font-medium text-[#5C534A]">
+                      {item.subtitle}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="rounded-full border border-[#9E3B24]/25 bg-[#FAF6F0] px-2.5 py-1 text-xs font-bold tabular-nums text-[#9E3B24]">
+                    {item.price}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="text-xs font-semibold text-[#9E3B24] transition-transform group-hover:translate-x-0.5"
+                  >
+                    →
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </Reveal>
     </div>
   );
 

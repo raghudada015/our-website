@@ -16,11 +16,13 @@ import {
   VastuMandalaArtwork,
   VedicHavanArtwork,
 } from "@/components/ui/SacredIllustrations";
+import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
 import {
   formatServicePriceLabel,
   getConsultationSessionLabel,
   isFixedSlotService,
 } from "@/lib/currency";
+import { ACHARYA_PROFILE } from "@/lib/mockData";
 import { getServiceEditorialDetails } from "@/lib/serviceEditorial";
 import { siteConfig } from "@/lib/siteConfig";
 import { generateSlotsForDate } from "@/lib/slotEngine";
@@ -33,55 +35,31 @@ import {
 import type { DeliveryMode, Service } from "@/lib/types";
 import { MobileServiceStickyBar } from "./MobileServiceStickyBar";
 
-function renderServiceArtwork(service: Service) {
+function renderServiceArtwork(service: Service, sizeClass = "h-24 w-24") {
   if (service.category === "bhagwat_katha" || service.slug.includes("katha")) {
-    return <BhagwatVyaspeethArtwork className="h-10 w-10" />;
+    return <BhagwatVyaspeethArtwork className={sizeClass} />;
   }
   if (service.kind === "pooja_vidhi" || service.slug.includes("pooja")) {
-    return <VedicHavanArtwork className="h-10 w-10" />;
+    return <VedicHavanArtwork className={sizeClass} />;
   }
   if (service.category === "muhurat_vastu" || service.slug.includes("vastu")) {
-    return <VastuMandalaArtwork className="h-10 w-10" />;
+    return <VastuMandalaArtwork className={sizeClass} />;
   }
   if (service.slug.includes("marriage") || service.slug.includes("milan")) {
-    return <MarriageMilanArtwork className="h-10 w-10" />;
+    return <MarriageMilanArtwork className={sizeClass} />;
   }
   if (service.slug.includes("palm") || service.slug.includes("hastrekha")) {
-    return <HastrekhaPalmArtwork className="h-10 w-10" />;
+    return <HastrekhaPalmArtwork className={sizeClass} />;
   }
-  return <KundliChartArtwork className="h-10 w-10" />;
-}
-
-function SacredCheckIcon() {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      className="mt-0.5 h-4 w-4 shrink-0 text-[#9E3B24]"
-      aria-hidden="true"
-    >
-      <circle cx="8" cy="8" r="6.75" stroke="#C59B27" strokeWidth="1.2" />
-      <path
-        d="M5.2 8.2L7.1 10.1L10.9 6.2"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-interface ServiceDetailClientProps {
-  initialService: Service;
+  return <KundliChartArtwork className={sizeClass} />;
 }
 
 const MODE_DISPLAY_LABELS: Record<DeliveryMode, string> = {
   online_video: "Online Video",
-  online_audio: "Online Audio",
-  in_person_temple: "In-Person",
-  in_person_residence: "In-Person / On-Site",
-  on_site_katha: "On-Site Katha",
+  online_audio: "Audio / Phone",
+  in_person_temple: "Temple Visit",
+  in_person_residence: "Residence / On-Site",
+  on_site_katha: "On-Site Vyaspeeth",
 };
 
 function formatShortClock(utcIso: string, tz: string): string {
@@ -118,9 +96,7 @@ function computeNextOpenSlot(params: {
     bookings,
   } = params;
 
-  if (!isFixedSlotService(liveService)) {
-    return null;
-  }
+  if (!isFixedSlotService(liveService)) return null;
 
   const nowDate = clientSessionTimestamp
     ? new Date(clientSessionTimestamp)
@@ -168,7 +144,9 @@ function computeNextOpenSlot(params: {
 
 export function ServiceDetailClient({
   initialService,
-}: ServiceDetailClientProps) {
+}: {
+  initialService: Service;
+}) {
   const {
     services,
     availabilityRules,
@@ -180,7 +158,7 @@ export function ServiceDetailClient({
   } = useAppStore();
   const { timeZone, clientSessionTimestamp, setCurrency } = usePreferences();
 
-  const handleCurrencyChange = (nextCurrency: "INR" | "USD" | "GBP") => {
+  const handleCurrencyChange = (nextCurrency: "INR" | "USD") => {
     setPreferredCurrency(nextCurrency);
     setCurrency(nextCurrency);
   };
@@ -213,8 +191,6 @@ export function ServiceDetailClient({
   );
 
   const isFixedSlot = isFixedSlotService(liveService);
-  const alternateCurrency = preferredCurrency === "INR" ? "USD" : "INR";
-
   const nextOpenSlot = useMemo(
     () =>
       computeNextOpenSlot({
@@ -237,13 +213,15 @@ export function ServiceDetailClient({
     ]
   );
 
-  const modeLabels = Array.from(
+  const modeSummary = Array.from(
     new Set(
       liveService.deliveryModes.map(
         (mode) => MODE_DISPLAY_LABELS[mode] ?? "Consultation"
       )
     )
-  );
+  )
+    .slice(0, 2)
+    .join(" / ");
 
   const inquiryIntent =
     liveService.category === "bhagwat_katha"
@@ -258,447 +236,521 @@ export function ServiceDetailClient({
   )}`;
 
   const primaryPrice = formatServicePriceLabel(liveService, preferredCurrency);
-  const alternatePrice = formatServicePriceLabel(
+  const inrOrUsdOther = formatServicePriceLabel(
     liveService,
-    alternateCurrency
+    preferredCurrency === "INR" ? "USD" : "INR"
   );
+
+  const whatYouReceiveItems = editorial.whatIsCovered.slice(0, 3);
+  const prepItems = (
+    liveService.preparationNotes && liveService.preparationNotes.length > 0
+      ? liveService.preparationNotes
+      : isFixedSlot
+        ? [
+            "Date, exact time & birthplace (or clear palm photos for Hastrekha)",
+            "2–3 focused questions you want clarity on",
+            "Quiet video space 5 minutes ahead of your slot",
+          ]
+        : [
+            "Family head & members' names with Gotra",
+            "Preferred Tithi or date window",
+            "Venue city or overseas video timezone",
+          ]
+  ).slice(0, 4);
 
   return (
     <>
-      <main className="flex-1 bg-ivory pt-8 pb-24 md:py-14">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
-        {/* Breadcrumb Bar */}
-        <nav
-          aria-label="Breadcrumb"
-          className="flex flex-wrap items-center gap-1.5 border-b border-border-subtle pb-3 text-xs font-medium text-umber sm:text-sm"
-        >
-          <Link
-            href="/"
-            className="inline-flex min-h-[44px] items-center px-1 text-umber transition-colors hover:text-kumkum"
+      <main className="flex-1 bg-[#FAF6F0] pt-5 pb-24 md:py-10">
+        <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
+          {/* Compact Breadcrumb */}
+          <nav
+            aria-label="Breadcrumb"
+            className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-[#5C534A] sm:text-sm"
           >
-            Home
-          </Link>
-          <span aria-hidden="true" className="text-border-strong">
-            /
-          </span>
-          <Link
-            href="/services"
-            className="inline-flex min-h-[44px] items-center px-1 text-umber transition-colors hover:text-kumkum"
-          >
-            Sacred Offerings
-          </Link>
-          <span aria-hidden="true" className="text-border-strong">
-            /
-          </span>
-          <span className="truncate font-semibold text-ink">
-            {liveService.title}
-          </span>
-        </nav>
+            <Link
+              href="/"
+              className="inline-flex min-h-[36px] items-center px-1 hover:text-[#9E3B24]"
+            >
+              Home
+            </Link>
+            <span aria-hidden="true">/</span>
+            <Link
+              href="/services"
+              className="inline-flex min-h-[36px] items-center px-1 hover:text-[#9E3B24]"
+            >
+              Sacred Offerings
+            </Link>
+            <span aria-hidden="true">/</span>
+            <span className="truncate font-semibold text-[#1E1B18]">
+              {liveService.title}
+            </span>
+          </nav>
 
-        {/* 2-Column Editorial Layout */}
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Left Main Column */}
-          <div className="lg:col-span-7 space-y-6">
-            <header className="space-y-4">
-              <div className="flex items-start gap-4">
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#C59B27]/50 bg-[#F1E8DC] shadow-xs">
-                  {renderServiceArtwork(liveService)}
-                </span>
-                <div>
-                  <p
-                    style={{ fontFamily: "var(--font-ceremonial)" }}
-                    className="text-xs font-bold uppercase tracking-[0.2em] text-marigold"
-                  >
-                    {editorial.sanskritEyebrow}
-                  </p>
-                  <h1 className="mt-1 font-display text-3xl font-semibold leading-tight tracking-tight text-ink md:text-4xl lg:text-5xl">
-                    {liveService.title}
-                  </h1>
+          {/* Top Split Visual Hero Header */}
+          <section
+            aria-labelledby="service-detail-heading"
+            className="temple-card-dark gold-shimmer-border overflow-hidden rounded-3xl p-5 sm:p-8 lg:p-10"
+          >
+            <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-10">
+              {/* Left Visual Artwork & Price Pillar */}
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-[#C59B27]/40 bg-[#120A07]/75 p-6 text-center lg:col-span-5">
+                <div className="flex h-28 w-28 items-center justify-center rounded-2xl border border-[#C59B27]/45 bg-[#1A120E] p-3 shadow-[var(--shadow-temple-dark)] sm:h-32 sm:w-32">
+                  {renderServiceArtwork(
+                    liveService,
+                    "h-full w-full"
+                  )}
                 </div>
-              </div>
-              {liveService.sanskritSubtitle ? (
-                <p lang="sa" className="font-serif text-base text-kumkum/90">
-                  {liveService.sanskritSubtitle}
-                </p>
-              ) : null}
-              <p className="text-base leading-relaxed text-umber sm:text-lg">
-                {liveService.fullDescription || liveService.shortDescription}
-              </p>
-            </header>
 
-            {/* What Is Covered Card */}
-            <section
-              aria-labelledby="what-is-covered-heading"
-              className="space-y-3 rounded-2xl border border-[#C59B27]/35 bg-[#FAF6F0] p-6"
-            >
-              <h2
-                id="what-is-covered-heading"
-                className="font-display text-2xl font-semibold text-ink"
-              >
-                What Is Covered in This Guidance
-              </h2>
-              <ul className="space-y-2.5 pt-1">
-                {editorial.whatIsCovered.map((point) => (
-                  <li
-                    key={point}
-                    className="flex items-start gap-2.5 text-sm leading-relaxed text-ink/90 sm:text-base"
-                  >
-                    <SacredCheckIcon />
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            {/* Visual 3-Step Strip: How Your Session Works */}
-            <section
-              aria-labelledby="how-it-unfolds-heading"
-              className="space-y-4 rounded-2xl border border-[#C59B27]/35 bg-[#F1E8DC]/75 p-6"
-            >
-              <h2
-                id="how-it-unfolds-heading"
-                className="font-display text-2xl font-semibold text-ink"
-              >
-                {isFixedSlot
-                  ? "How Your Session Works"
-                  : "How the Sacred Arrangement Works"}
-              </h2>
-              <ol className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-                {editorial.howItWorks.map((item) => (
-                  <li
-                    key={item.step}
-                    className="flex flex-col rounded-xl border border-border-subtle bg-ivory p-4"
-                  >
-                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#C59B27]/50 bg-[#F1E8DC] font-display text-xs font-semibold tabular-nums text-kumkum">
-                      {item.step}
-                    </span>
-                    <h3 className="mt-3 text-sm font-semibold leading-snug text-ink">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-umber">
-                      {item.detail}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            </section>
-
-            {/* Session Preparation Checklist Card */}
-            <section
-              aria-labelledby="session-prep-heading"
-              className="space-y-3 rounded-2xl border border-[#C59B27]/45 bg-[#FAF6F0] p-6"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2
-                  id="session-prep-heading"
-                  className="font-display text-2xl font-semibold text-ink"
-                >
-                  {isFixedSlot
-                    ? "Session Preparation Checklist"
-                    : "Ceremony Preparation Checklist"}
-                </h2>
-                <span className="rounded-full border border-[#C59B27]/40 bg-[#F1E8DC] px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-kumkum">
-                  Keep Ready
-                </span>
-              </div>
-              <ul className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
-                {(liveService.preparationNotes &&
-                liveService.preparationNotes.length > 0
-                  ? liveService.preparationNotes
-                  : isFixedSlot
-                    ? [
-                        "Share accurate birth details (or clear palm photos for Hastrekha)",
-                        "Keep 1–2 focused life or family questions ready",
-                        "Join from a quiet space 5 minutes ahead of your slot",
-                        "Preferred language: English, Gujarati, or Hindi",
-                      ]
-                    : [
-                        "Family head & members' names with Gotra",
-                        "Preferred Tithi, Nakshatra window, or upcoming celebration date",
-                        "City / venue address or overseas timezone for live video",
-                        "Any family Kuldevi / Ishta Devata traditions to honor",
-                      ]
-                ).map((prep) => (
-                  <li
-                    key={prep}
-                    className="flex items-start gap-2.5 rounded-xl border border-border-subtle bg-[#F1E8DC]/45 px-3.5 py-2.5 text-xs leading-relaxed text-ink/90 sm:text-sm"
-                  >
-                    <SacredCheckIcon />
-                    <span>{prep}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            {/* Quiet Devotional Assurance Note */}
-            <div className="rounded-r-xl border-l-2 border-marigold bg-parchment/50 px-5 py-4 text-sm leading-relaxed text-umber">
-              {editorial.devoteeNote}
-            </div>
-          </div>
-
-          {/* Right Sticky Action Plaque */}
-          <aside className="lg:col-span-5">
-            <div className="space-y-5 rounded-2xl border border-[#C59B27]/45 bg-[#F1E8DC]/85 p-6 shadow-[var(--shadow-card)] lg:sticky lg:top-24">
-              {isFixedSlot ? (
-                <>
-                  {/* Currency Switcher Pill */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-4">
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-marigold">
-                      Fixed-Slot Consultation
-                    </span>
-                    <div
-                      role="group"
-                      aria-label="Consultation fee currency"
-                      className="inline-flex rounded-full border border-[#C59B27]/45 bg-ivory p-0.5"
-                    >
+                {isFixedSlot ? (
+                  <div className="mt-5 flex flex-col items-center gap-2.5">
+                    <div className="inline-flex items-center gap-1 rounded-full border border-[#C59B27]/45 bg-[#1A120E] p-0.5 text-[11px] font-semibold">
                       <button
                         type="button"
                         onClick={() => handleCurrencyChange("INR")}
                         aria-pressed={preferredCurrency === "INR"}
-                        className={`min-h-[38px] cursor-pointer rounded-full px-3 text-xs font-semibold tabular-nums transition-colors ${
+                        className={`cursor-pointer rounded-full px-3 py-1 transition-colors ${
                           preferredCurrency === "INR"
-                            ? "bg-kumkum text-ivory"
-                            : "text-ink hover:text-kumkum"
+                            ? "bg-[#9E3B24] text-[#FAF6F0]"
+                            : "text-[#D8CBB8] hover:text-[#FAF6F0]"
                         }`}
                       >
-                        ₹ INR
+                        India ₹
                       </button>
                       <button
                         type="button"
                         onClick={() => handleCurrencyChange("USD")}
-                        aria-pressed={preferredCurrency === "USD"}
-                        className={`min-h-[38px] cursor-pointer rounded-full px-3 text-xs font-semibold tabular-nums transition-colors ${
-                          preferredCurrency === "USD"
-                            ? "bg-kumkum text-ivory"
-                            : "text-ink hover:text-kumkum"
+                        aria-pressed={preferredCurrency !== "INR"}
+                        className={`cursor-pointer rounded-full px-3 py-1 transition-colors ${
+                          preferredCurrency !== "INR"
+                            ? "bg-[#9E3B24] text-[#FAF6F0]"
+                            : "text-[#D8CBB8] hover:text-[#FAF6F0]"
                         }`}
                       >
-                        $ USD
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleCurrencyChange("GBP")}
-                        aria-pressed={preferredCurrency === "GBP"}
-                        className={`min-h-[38px] cursor-pointer rounded-full px-3 text-xs font-semibold tabular-nums transition-colors ${
-                          preferredCurrency === "GBP"
-                            ? "bg-kumkum text-ivory"
-                            : "text-ink hover:text-kumkum"
-                        }`}
-                      >
-                        £ GBP
+                        NRI $
                       </button>
                     </div>
-                  </div>
 
-                  {/* Fee & Track Label */}
-                  <div className="space-y-2">
-                    <p className="font-display text-3xl font-semibold tabular-nums text-kumkum sm:text-4xl">
+                    <p className="gold-foil-text font-display text-4xl font-bold leading-none tabular-sacred sm:text-5xl">
                       {primaryPrice}
                     </p>
-                    <p className="text-xs font-medium tabular-nums text-umber sm:text-sm">
-                      or {alternatePrice} •{" "}
-                      {getConsultationSessionLabel(
-                        liveService,
-                        preferredCurrency
-                      )}
+                    <p className="text-xs font-medium tabular-sacred text-[#E8C973]">
+                      {preferredCurrency === "INR"
+                        ? `Overseas NRI: ${inrOrUsdOther}`
+                        : `India Fee: ${inrOrUsdOther}`}
                     </p>
+                  </div>
+                ) : (
+                  <div className="mt-5">
+                    <span className="inline-flex rounded-full border border-[#F0D278]/65 bg-[#9E3B24] px-4 py-1.5 font-ceremonial-eyebrow text-[11px] font-bold text-[#FAF6F0]">
+                      Muhurat &amp; Dakshina on Call
+                    </span>
+                  </div>
+                )}
+              </div>
 
-                    <div className="flex flex-wrap gap-2 pt-2">
-                      {modeLabels.map((label) => (
-                        <span
-                          key={label}
-                          className="rounded-full border border-border-subtle bg-ivory px-3 py-1 text-xs font-medium text-ink"
-                        >
-                          {label}
-                        </span>
-                      ))}
+              {/* Right Scannable Authority + 3 Icon Badges + Immediate CTA */}
+              <div className="lg:col-span-7">
+                <p className="font-ceremonial-eyebrow text-xs font-bold text-[#F0D278]">
+                  {editorial.sanskritEyebrow}
+                </p>
+                <h1
+                  id="service-detail-heading"
+                  className="mt-2 font-display text-3xl font-semibold leading-tight text-[#FAF6F0] sm:text-4xl lg:text-5xl"
+                >
+                  {liveService.title}
+                </h1>
+                <p className="mt-2.5 line-clamp-2 text-sm leading-relaxed text-[#D8CBB8] sm:text-base">
+                  {liveService.shortDescription}
+                </p>
+
+                {/* 3 Icon Badges: Duration, Mode, Languages */}
+                <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  <div className="flex items-center gap-2.5 rounded-xl border border-[#C59B27]/35 bg-[#120A07]/70 px-3.5 py-2.5">
+                    <svg
+                      viewBox="0 0 18 18"
+                      fill="none"
+                      className="h-4 w-4 shrink-0 text-[#F0D278]"
+                      aria-hidden="true"
+                    >
+                      <circle
+                        cx="9"
+                        cy="9"
+                        r="6.75"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                      />
+                      <path
+                        d="M9 5.5V9L11.5 10.5"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <div className="min-w-0">
+                      <p className="text-[9px] font-bold uppercase tracking-wider text-[#E8C973]">
+                        Duration
+                      </p>
+                      <p className="truncate text-xs font-semibold text-[#FAF6F0]">
+                        {isFixedSlot
+                          ? getConsultationSessionLabel(
+                              liveService,
+                              preferredCurrency
+                            )
+                          : `${liveService.durationMinutes}+ Mins Vidhi`}
+                      </p>
                     </div>
                   </div>
 
-                  {/* Live Next Open Consultation Slot */}
-                  <div className="space-y-1 rounded-xl border border-[#C59B27]/35 bg-ivory p-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-marigold">
-                      Next Open Consultation Slot
+                  <div className="flex items-center gap-2.5 rounded-xl border border-[#C59B27]/35 bg-[#120A07]/70 px-3.5 py-2.5">
+                    <svg
+                      viewBox="0 0 18 18"
+                      fill="none"
+                      className="h-4 w-4 shrink-0 text-[#F0D278]"
+                      aria-hidden="true"
+                    >
+                      <rect
+                        x="2.25"
+                        y="4"
+                        width="9.5"
+                        height="10"
+                        rx="1.8"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                      />
+                      <path
+                        d="M11.75 7.5L15.75 5.5V12.5L11.75 10.5"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <div className="min-w-0">
+                      <p className="text-[9px] font-bold uppercase tracking-wider text-[#E8C973]">
+                        Mode
+                      </p>
+                      <p className="truncate text-xs font-semibold text-[#FAF6F0]">
+                        {modeSummary}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2.5 rounded-xl border border-[#C59B27]/35 bg-[#120A07]/70 px-3.5 py-2.5">
+                    <svg
+                      viewBox="0 0 18 18"
+                      fill="none"
+                      className="h-4 w-4 shrink-0 text-[#F0D278]"
+                      aria-hidden="true"
+                    >
+                      <circle
+                        cx="9"
+                        cy="9"
+                        r="6.75"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                      />
+                      <path
+                        d="M9 2.25C10.8 4.2 11.7 6.45 11.7 9C11.7 11.55 10.8 13.8 9 15.75M2.5 9H15.5"
+                        stroke="currentColor"
+                        strokeWidth="1.15"
+                      />
+                    </svg>
+                    <div className="min-w-0">
+                      <p className="text-[9px] font-bold uppercase tracking-wider text-[#E8C973]">
+                        Languages
+                      </p>
+                      <p className="truncate text-xs font-semibold text-[#FAF6F0]">
+                        Gujarati • Hindi • EN
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Immediate Hero CTA Strip */}
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+                  {isFixedSlot ? (
+                    <Link
+                      href={`/book?service=${liveService.slug}`}
+                      className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-[#F0D278]/75 bg-[#9E3B24] px-7 py-3 text-sm font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-colors hover:bg-[#822E1A]"
+                    >
+                      <span>Book Slot Now</span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  ) : (
+                    <Link
+                      href={`/contact?intent=${inquiryIntent}&service=${encodeURIComponent(
+                        liveService.slug
+                      )}`}
+                      className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-[#F0D278]/75 bg-[#9E3B24] px-7 py-3 text-sm font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-colors hover:bg-[#822E1A]"
+                    >
+                      <span>Connect to Set Muhurat</span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  )}
+
+                  <a
+                    href={ACHARYA_PROFILE.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-[#C59B27]/55 bg-[#120A07]/80 px-6 py-3 text-sm font-semibold tabular-sacred text-[#FAF6F0] transition-colors hover:border-[#F0D278]"
+                  >
+                    <SocialBrandIcon
+                      platform="whatsapp"
+                      className="h-4 w-4 shrink-0"
+                    />
+                    <span>Desk ({ACHARYA_PROFILE.kathaContactDisplay})</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 3 Compact Visual Modules */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            {/* Module 1: What You Receive (3 Visual Check-Tiles) */}
+            <section
+              aria-labelledby="what-you-receive-heading"
+              className="temple-card-ivory gold-shimmer-border flex flex-col justify-between rounded-2xl p-6"
+            >
+              <div>
+                <p className="font-ceremonial-eyebrow text-[10px] font-bold text-[#9E3B24]">
+                  01 • Guidance Scope
+                </p>
+                <h2
+                  id="what-you-receive-heading"
+                  className="mt-1 font-display text-2xl font-semibold text-[#1E1B18]"
+                >
+                  What You Receive
+                </h2>
+
+                <div className="mt-4 space-y-2.5">
+                  {whatYouReceiveItems.map((point, idx) => (
+                    <div
+                      key={point}
+                      className="flex items-start gap-3 rounded-xl border border-[#C59B27]/35 bg-[#FAF6F0] p-3"
+                    >
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#C59B27]/50 bg-[#F2E9DC] font-ceremonial-eyebrow text-[10px] font-bold text-[#9E3B24]">
+                        {idx + 1}
+                      </span>
+                      <p className="text-xs font-medium leading-snug text-[#1E1B18] sm:text-sm">
+                        {point}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* Module 2: What to Keep Ready (Icon Checklist) */}
+            <section
+              aria-labelledby="keep-ready-heading"
+              className="temple-card-ivory gold-shimmer-border flex flex-col justify-between rounded-2xl p-6"
+            >
+              <div>
+                <p className="font-ceremonial-eyebrow text-[10px] font-bold text-[#9E3B24]">
+                  02 • Before Session
+                </p>
+                <h2
+                  id="keep-ready-heading"
+                  className="mt-1 font-display text-2xl font-semibold text-[#1E1B18]"
+                >
+                  What to Keep Ready
+                </h2>
+
+                <ul className="mt-4 space-y-2.5">
+                  {prepItems.map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-start gap-2.5 rounded-xl border border-[#C59B27]/35 bg-[#FAF6F0] p-3 text-xs font-medium leading-snug text-[#1E1B18] sm:text-sm"
+                    >
+                      <svg
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        className="mt-0.5 h-4 w-4 shrink-0 text-[#9E3B24]"
+                        aria-hidden="true"
+                      >
+                        <circle
+                          cx="8"
+                          cy="8"
+                          r="6.75"
+                          stroke="#C59B27"
+                          strokeWidth="1.2"
+                        />
+                        <path
+                          d="M5.2 8.2L7.1 10.1L10.9 6.2"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+
+            {/* Module 3: Instant Booking CTA */}
+            <section
+              aria-labelledby="instant-booking-heading"
+              className="temple-card-ivory gold-shimmer-border flex flex-col justify-between rounded-2xl p-6"
+            >
+              <div>
+                <p className="font-ceremonial-eyebrow text-[10px] font-bold text-[#9E3B24]">
+                  03 • Reserve &amp; Confirm
+                </p>
+                <h2
+                  id="instant-booking-heading"
+                  className="mt-1 font-display text-2xl font-semibold text-[#1E1B18]"
+                >
+                  {isFixedSlot ? "Instant Slot Booking" : "Desk Coordination"}
+                </h2>
+
+                {isFixedSlot ? (
+                  <div className="mt-4 rounded-xl border border-[#C59B27]/45 bg-[#FAF6F0] p-4">
+                    <p className="font-ceremonial-eyebrow text-[10px] font-bold text-[#9E3B24]">
+                      Earliest Open Slot
                     </p>
                     {nextOpenSlot ? (
-                      <>
+                      <div className="mt-1.5 space-y-0.5 tabular-sacred">
                         {nextOpenSlot.localLabel ? (
-                          <p className="text-sm font-semibold tabular-nums text-ink">
+                          <p className="text-sm font-semibold text-[#1E1B18]">
                             {nextOpenSlot.localLabel}
                           </p>
                         ) : null}
-                        <p
-                          className={
-                            nextOpenSlot.localLabel
-                              ? "text-xs tabular-nums text-umber"
-                              : "text-sm font-semibold tabular-nums text-ink"
-                          }
-                        >
+                        <p className="text-xs font-medium text-[#5C534A]">
                           {nextOpenSlot.istLabel}
                         </p>
-                      </>
+                      </div>
                     ) : (
-                      <p className="text-sm text-umber">
-                        Select a date on the live calendar to view upcoming IST
-                        &amp; local slots.
+                      <p className="mt-1.5 text-xs font-medium text-[#5C534A]">
+                        Open calendar dates available online.
                       </p>
                     )}
                   </div>
-
-                  {!liveService.isActive ? (
-                    <p className="rounded-xl border border-kumkum/35 bg-ivory px-3.5 py-2.5 text-xs font-medium text-kumkum">
-                      This offering is currently paused by the desk. Contact us
-                      on WhatsApp for assistance.
+                ) : (
+                  <div className="mt-4 rounded-xl border border-[#C59B27]/45 bg-[#FAF6F0] p-4">
+                    <p className="font-ceremonial-eyebrow text-[10px] font-bold text-[#9E3B24]">
+                      Personal Muhurat
                     </p>
-                  ) : null}
+                    <p className="mt-1.5 text-xs font-medium leading-relaxed text-[#5C534A]">
+                      Auspicious Panchang Tithi, Samagri &amp; Dakshina finalized
+                      directly on a brief desk call.
+                    </p>
+                  </div>
+                )}
+              </div>
 
+              <div className="mt-5 space-y-2.5">
+                {isFixedSlot ? (
                   <Link
                     href={`/book?service=${liveService.slug}`}
-                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-kumkum bg-kumkum px-6 py-3 text-sm font-semibold text-ivory transition-colors hover:bg-kumkum-hover"
+                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#9E3B24] px-5 py-2.5 text-sm font-semibold text-[#FAF6F0] transition-colors hover:bg-[#822E1A]"
                   >
-                    <span>Proceed to Slot Booking</span>
+                    <span>Proceed to Book ({primaryPrice})</span>
                     <span aria-hidden="true">→</span>
                   </Link>
-                </>
-              ) : (
-                <>
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-4">
-                    <span className="rounded-full border border-marigold/60 bg-ivory px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-kumkum">
-                      Personalized Muhurat &amp; Samagri
-                    </span>
-                  </div>
-
-                  <div className="space-y-2.5">
-                    <h2 className="font-display text-2xl font-semibold text-ink">
-                      Muhurat, Samagri &amp; Dakshina Finalized Personally
-                    </h2>
-                    <p className="text-sm leading-relaxed text-umber">
-                      Pujya Shree Raghu Dada&apos;s desk connects personally
-                      with your family to review auspicious Panchang Tithi,
-                      venue or Live E-Pooja video setup, Samagri checklist, and
-                      mutually agreed Dakshina.
-                    </p>
-
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {modeLabels.map((label) => (
-                        <span
-                          key={label}
-                          className="rounded-full border border-border-subtle bg-ivory px-3 py-1 text-xs font-medium text-ink"
-                        >
-                          {label}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
+                ) : (
                   <Link
                     href={`/contact?intent=${inquiryIntent}&service=${encodeURIComponent(
                       liveService.slug
                     )}`}
-                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-kumkum bg-kumkum px-6 py-3 text-sm font-semibold text-ivory transition-colors hover:bg-kumkum-hover"
+                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#9E3B24] px-5 py-2.5 text-sm font-semibold text-[#FAF6F0] transition-colors hover:bg-[#822E1A]"
                   >
-                    <span>Connect to Inquire</span>
+                    <span>Connect with Desk</span>
                     <span aria-hidden="true">→</span>
                   </Link>
-                </>
-              )}
+                )}
 
-              <a
-                href={shareWhatsAppUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border border-border-strong bg-ivory px-4 py-2.5 text-xs font-semibold text-ink transition-colors hover:border-marigold sm:text-sm"
-              >
-                <span>Share Offering on WhatsApp</span>
-                <span aria-hidden="true">↗</span>
-              </a>
-            </div>
-          </aside>
+                <a
+                  href={shareWhatsAppUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full border border-[#CEBFA8] bg-[#FAF6F0] px-4 py-2 text-xs font-semibold text-[#1E1B18] transition-colors hover:border-[#C59B27]"
+                >
+                  <span>Share via WhatsApp ↗</span>
+                </a>
+              </div>
+            </section>
+          </div>
+
+          {/* Related Offerings Horizontal Strip */}
+          {relatedServices.length > 0 ? (
+            <section
+              aria-labelledby="related-services-heading"
+              className="border-t border-[#E2D6C5] pt-8"
+            >
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="font-ceremonial-eyebrow text-[11px] font-bold text-[#9E3B24]">
+                    Continue Exploring
+                  </p>
+                  <h2
+                    id="related-services-heading"
+                    className="mt-1 font-display text-2xl font-semibold text-[#1E1B18] sm:text-3xl"
+                  >
+                    Related Sacred Offerings
+                  </h2>
+                </div>
+                <Link
+                  href="/services"
+                  className="text-xs font-semibold text-[#9E3B24] underline decoration-[#C59B27]/60 underline-offset-4 hover:text-[#1E1B18] sm:text-sm"
+                >
+                  View Full Menu →
+                </Link>
+              </div>
+
+              <div className="mt-5">
+                <div
+                  ref={trackRef}
+                  onScroll={onScroll}
+                  className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 no-scrollbar md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-4"
+                >
+                  {relatedServices.map((item) => {
+                    const itemIsFixed = isFixedSlotService(item);
+                    const itemFee = itemIsFixed
+                      ? formatServicePriceLabel(item, preferredCurrency)
+                      : "Desk Inquiry";
+                    return (
+                      <Link
+                        key={item.id}
+                        href={`/services/${item.slug}`}
+                        className="temple-card-ivory gold-shimmer-border group flex w-[80vw] max-w-[300px] shrink-0 snap-start flex-col justify-between rounded-2xl p-5 transition-all hover:-translate-y-0.5 md:w-auto md:max-w-none md:shrink"
+                      >
+                        <div>
+                          <span className="inline-block rounded-full border border-[#C59B27]/45 bg-[#FAF6F0] px-2.5 py-0.5 font-ceremonial-eyebrow text-[9px] font-bold text-[#9E3B24]">
+                            {itemIsFixed ? "Fixed Slot" : "Custom Muhurat"}
+                          </span>
+                          <h3 className="mt-3 font-display text-xl font-semibold leading-snug text-[#1E1B18] group-hover:text-[#9E3B24]">
+                            {item.title}
+                          </h3>
+                        </div>
+                        <div className="mt-4 flex items-center justify-between border-t border-[#E2D6C5] pt-3">
+                          <span className="font-display text-base font-bold tabular-sacred text-[#9E3B24]">
+                            {itemFee}
+                          </span>
+                          <span className="text-xs font-semibold text-[#1E1B18]">
+                            Explore →
+                          </span>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+
+                <MobileCarouselDots
+                  count={relatedServices.length}
+                  activeIndex={activeIndex}
+                  onSelectIndex={scrollToIndex}
+                  label="Related sacred offerings carousel indicator"
+                />
+              </div>
+            </section>
+          ) : null}
         </div>
+      </main>
 
-        {/* Related Sacred Offerings (Swipe Carousel on Mobile) */}
-        {relatedServices.length > 0 ? (
-          <section
-            aria-labelledby="related-services-heading"
-            className="border-t border-border-subtle pt-10"
-          >
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p
-                  style={{ fontFamily: "var(--font-ceremonial)" }}
-                  className="text-[11px] font-bold uppercase tracking-[0.2em] text-marigold"
-                >
-                  Continue Exploring
-                </p>
-                <h2
-                  id="related-services-heading"
-                  className="mt-1 font-display text-2xl font-semibold text-ink sm:text-3xl"
-                >
-                  Related Sacred Offerings
-                </h2>
-              </div>
-              <Link
-                href="/services"
-                className="text-xs font-semibold text-kumkum underline decoration-marigold/60 underline-offset-4 hover:text-kumkum-hover sm:text-sm"
-              >
-                View Full Catalog →
-              </Link>
-            </div>
-
-            <div className="mt-6">
-              <div
-                ref={trackRef}
-                onScroll={onScroll}
-                className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 no-scrollbar md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-4"
-              >
-                {relatedServices.map((item) => {
-                  const itemIsFixed = isFixedSlotService(item);
-                  const itemFee = itemIsFixed
-                    ? formatServicePriceLabel(item, preferredCurrency)
-                    : "Desk Inquiry";
-                  return (
-                    <Link
-                      key={item.id}
-                      href={`/services/${item.slug}`}
-                      className="group flex w-[82vw] max-w-[320px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-border-subtle bg-[#FAF6F0] p-5 transition-colors hover:border-marigold md:w-auto md:max-w-none md:shrink"
-                    >
-                      <div>
-                        <span className="inline-block rounded-full border border-[#C59B27]/40 bg-parchment px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-kumkum">
-                          {itemIsFixed ? "Fixed Slot" : "Personalized Vidhi"}
-                        </span>
-                        <h3 className="mt-3 font-display text-xl font-semibold leading-snug text-ink group-hover:text-kumkum">
-                          {item.title}
-                        </h3>
-                        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-umber">
-                          {item.shortDescription}
-                        </p>
-                      </div>
-                      <div className="mt-4 flex items-center justify-between border-t border-border-subtle pt-3">
-                        <span className="font-display text-base font-semibold tabular-nums text-kumkum">
-                          {itemFee}
-                        </span>
-                        <span className="text-xs font-semibold text-ink group-hover:text-kumkum">
-                          Explore →
-                        </span>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-
-              <MobileCarouselDots
-                count={relatedServices.length}
-                activeIndex={activeIndex}
-                onSelectIndex={scrollToIndex}
-                label="Related sacred offerings carousel indicator"
-              />
-            </div>
-          </section>
-        ) : null}
-      </div>
-    </main>
-
-    <MobileServiceStickyBar service={liveService} />
+      <MobileServiceStickyBar service={liveService} />
     </>
   );
 }

@@ -1,12 +1,12 @@
 -- ============================================================================
 -- Pujya Shree Raghu Dada — Idempotent Supabase Seed Data
--- Run after `supabase/schema.sql` to populate the initial 8-service catalog,
+-- Run after `supabase/schema.sql` to populate the initial 9-service catalog,
 -- IST availability schedule, sample Katha blocks, clients, bookings,
 -- consultation payments, and Pooja/Katha inquiries.
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
--- 1. Services Catalog (4 Fixed-Slot + 4 Connect-to-Finalize)
+-- 1. Services Catalog (5 Fixed-Slot + 4 Connect-to-Finalize)
 -- ----------------------------------------------------------------------------
 INSERT INTO services (
   id, slug, title, category, booking_mode, short_description,
@@ -17,10 +17,10 @@ VALUES
   (
     'srv-kundli-life',
     'complete-janma-kundli-life-guidance',
-    'Complete Janma Kundli & Life Guidance',
+    'Complete Janma Kundli / Horoscope',
     'vedic_astrology',
     'fixed-slot',
-    'In-depth Vedic birth-chart analysis covering planetary Dashas, life purpose, family harmony, and balanced Sattvik remedies.',
+    'Flagship 1-on-1 birth-chart analysis covering planetary Dashas, life purpose, family harmony, and balanced Sattvik remedies.',
     501,
     25,
     NULL,
@@ -31,25 +31,25 @@ VALUES
     1
   ),
   (
-    'srv-career-muhurat',
-    'career-business-financial-muhurat',
-    'Career, Business & Financial Muhurat Consultation',
-    'vedic_astrology',
+    'srv-vastu-consultation',
+    'home-commercial-vastu-shastra-consultation',
+    'Vastu Shastra Consultation',
+    'muhurat_vastu',
     'fixed-slot',
-    'Focused Jyotish session for career transitions, new ventures, partnership alignment, and auspicious launch Muhurats.',
-    501,
-    25,
+    'Flagship floor-plan review or on-site Vastu evaluation offering zero-demolition remedies for peace and prosperity.',
+    2100,
+    51,
     NULL,
-    15,
-    '["online_video", "in_person_temple"]'::jsonb,
-    '["Dashamsha (D-10) career & wealth house evaluation", "Auspicious Muhurat dates tailored to your timezone", "Clarity on business partnerships & timing"]'::jsonb,
+    30,
+    '["online_video", "in_person_residence"]'::jsonb,
+    '["Compass-oriented floor plan & directional review", "Zero-demolition practical Vastu adjustments", "Ideal for new home buyers & NRI property owners"]'::jsonb,
     TRUE,
     2
   ),
   (
     'srv-kundli-milan',
     'marriage-compatibility-kundli-milan-vivah-muhurat',
-    'Marriage Compatibility (Kundli Milan) & Vivah Muhurat',
+    'Marriage Compatibility / Kundli Milan',
     'vedic_astrology',
     'fixed-slot',
     'Detailed Ashtakoot Guna Milan, Nadi & Mangal Dosha review, and auspicious wedding dates for families in India and abroad.',
@@ -63,25 +63,9 @@ VALUES
     3
   ),
   (
-    'srv-vastu-consultation',
-    'home-commercial-vastu-shastra-consultation',
-    'Home & Commercial Vastu Shastra Consultation',
-    'muhurat_vastu',
-    'fixed-slot',
-    'Floor-plan review or on-site Vastu assessment offering non-demolition remedies for peace, health, and prosperity.',
-    2100,
-    25,
-    NULL,
-    30,
-    '["online_video", "in_person_residence"]'::jsonb,
-    '["Compass-oriented floor plan & directional review", "Zero-demolition practical Vastu adjustments", "Ideal for new home buyers & NRI property owners"]'::jsonb,
-    TRUE,
-    4
-  ),
-  (
     'srv-palmistry-hastrekha',
     'palmistry-hastrekha-consultation',
-    'Palmistry (Hastrekha) Consultation',
+    'Palmistry / Hastrekha',
     'vedic_astrology',
     'fixed-slot',
     'Traditional Hastrekha & Samudrika Shastra palm reading covering life lines, career mounts, marriage signs, and Sattvik guidance.',
@@ -91,6 +75,22 @@ VALUES
     15,
     '["online_video", "in_person_temple"]'::jsonb,
     '["Life, Heart, Head & Fate line analysis (Hastrekha)", "Planetary mount & Samudrika Shastra sign reading", "Works seamlessly even without exact birth time"]'::jsonb,
+    TRUE,
+    4
+  ),
+  (
+    'srv-career-muhurat',
+    'career-business-financial-muhurat',
+    'Career, Business & Muhurat',
+    'vedic_astrology',
+    'fixed-slot',
+    'Focused Jyotish session for career transitions, new ventures, partnership alignment, and auspicious launch Muhurats.',
+    501,
+    25,
+    NULL,
+    15,
+    '["online_video", "in_person_temple"]'::jsonb,
+    '["Dashamsha (D-10) career & wealth house evaluation", "Auspicious Muhurat dates tailored to your timezone", "Clarity on business partnerships & timing"]'::jsonb,
     TRUE,
     5
   ),
@@ -108,7 +108,7 @@ VALUES
     '["online_video"]'::jsonb,
     '["Personalized Gotra, Nakshatra & family Sankalpam", "All Pooja Samagri arranged in India by the Seva Desk", "Live HD video participation & Aarti with family"]'::jsonb,
     TRUE,
-    5
+    6
   ),
   (
     'srv-griha-pravesh',
@@ -124,7 +124,7 @@ VALUES
     '["in_person_residence", "online_video"]'::jsonb,
     '["Personalized Shubh Muhurat & full Samagri checklist provided", "Available on-site in India or guided live Sankalp for NRI homes", "Muhurat, Samagri & Dakshina finalized directly on call"]'::jsonb,
     TRUE,
-    6
+    7
   ),
   (
     'srv-satyanarayan-katha',
@@ -140,7 +140,7 @@ VALUES
     '["in_person_residence", "online_video"]'::jsonb,
     '["Clear storytelling so younger generations connect with the Katha", "Includes Sankalpam, Panchamrit Abhishek & Havan", "Available on-site or via guided online video participation"]'::jsonb,
     TRUE,
-    7
+    8
   ),
   (
     'srv-bhagwat-katha',
@@ -156,22 +156,22 @@ VALUES
     '["on_site_katha"]'::jsonb,
     '["7-day Shrimad Bhagwat Saptah, Shiv Mahapuran, or Devotional Pravachan", "Guidance on Pothi Yatra, Vyaspeeth, Sangeet & Mandap planning", "Direct coordination via Seva Desk (+91 63555 80770)"]'::jsonb,
     TRUE,
-    8
+    9
   )
 ON CONFLICT (id) DO UPDATE SET
-  slug = EXCLUDED.slug,
+  price_inr = EXCLUDED.price_inr,
+  price_usd = EXCLUDED.price_usd,
   title = EXCLUDED.title,
+  sort_order = EXCLUDED.sort_order,
+  slug = EXCLUDED.slug,
   category = EXCLUDED.category,
   booking_mode = EXCLUDED.booking_mode,
   short_description = EXCLUDED.short_description,
-  price_inr = EXCLUDED.price_inr,
-  price_usd = EXCLUDED.price_usd,
   pricing_label = EXCLUDED.pricing_label,
   duration_minutes = EXCLUDED.duration_minutes,
   supported_modes = EXCLUDED.supported_modes,
   highlights = EXCLUDED.highlights,
   is_active = EXCLUDED.is_active,
-  sort_order = EXCLUDED.sort_order,
   updated_at = NOW();
 
 -- ----------------------------------------------------------------------------

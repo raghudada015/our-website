@@ -3,8 +3,10 @@ import { isAdminAuthenticated } from "@/lib/adminAuth";
 import { apiError, apiOk } from "@/lib/apiResponse";
 import {
   getSupabaseAdminClient,
+  isMissingRatingColumnError,
   isSupabaseConfigured,
   mapDevoteeReflectionRow,
+  parseReflectionRating,
 } from "@/lib/supabaseServer";
 import type {
   DevoteeReflection,
@@ -75,6 +77,15 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const rating = parseReflectionRating(body.rating);
+  if (rating === null) {
+    return apiError(
+      "rating must be an integer between 1 and 5.",
+      400,
+      "INVALID_RATING"
+    );
+  }
+
   const rawId = sanitizeText(body.id, 80);
   const id = rawId || generateOpaqueId("ref");
 
@@ -85,6 +96,7 @@ export async function POST(request: NextRequest) {
     country,
     region: rawRegion,
     offeringCategory: rawOffering,
+    rating,
     quote,
     isFeatured: body.isFeatured === true,
     isPublished: body.isPublished !== false,
@@ -101,25 +113,34 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const { data, error } = await supabase
+      const basePayload = {
+        id: reflection.id,
+        devotee_name: reflection.devoteeName,
+        city: reflection.city,
+        country: reflection.country,
+        region: reflection.region,
+        offering_category: reflection.offeringCategory,
+        quote: reflection.quote,
+        is_featured: reflection.isFeatured,
+        is_published: reflection.isPublished,
+        updated_at: new Date().toISOString(),
+      };
+
+      let { data, error } = await supabase
         .from("devotee_reflections")
-        .upsert(
-          {
-            id: reflection.id,
-            devotee_name: reflection.devoteeName,
-            city: reflection.city,
-            country: reflection.country,
-            region: reflection.region,
-            offering_category: reflection.offeringCategory,
-            quote: reflection.quote,
-            is_featured: reflection.isFeatured,
-            is_published: reflection.isPublished,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "id" }
-        )
+        .upsert({ ...basePayload, rating }, { onConflict: "id" })
         .select("*")
         .single();
+
+      if (isMissingRatingColumnError(error)) {
+        const retry = await supabase
+          .from("devotee_reflections")
+          .upsert(basePayload, { onConflict: "id" })
+          .select("*")
+          .single();
+        data = retry.data;
+        error = retry.error;
+      }
 
       if (error || !data) {
         console.error("POST /api/admin/reflections Supabase error:", error);
@@ -130,9 +151,13 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      const mapped = mapDevoteeReflectionRow(data as Record<string, unknown>);
       return apiOk({
         source: "supabase" as const,
-        reflection: mapDevoteeReflectionRow(data as Record<string, unknown>),
+        reflection: {
+          ...mapped,
+          rating,
+        },
       });
     }
 

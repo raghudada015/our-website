@@ -95,9 +95,9 @@ export type DeliveryMode =
 export type PricingModel = "fixed" | "starting_from" | "custom_dakshina";
 
 export interface ServicePricing {
-  /** Domestic Indian fee/dakshina in paise (e.g. 110000 = INR 1,100). */
+  /** Domestic Indian fee/dakshina in paise (e.g. 50100 = INR 501, 210000 = INR 2,100). */
   inrMinor: number;
-  /** International/NRI baseline fee/dakshina in cents (e.g. 3100 = USD 31). */
+  /** International/NRI baseline fee/dakshina in cents (e.g. 2500 = USD 25, 5100 = USD 51). */
   usdMinor: number;
   pricingModel: PricingModel;
   /** Whether NRI users can preview converted estimates in GBP/CAD/AUD/EUR/AED. */
@@ -590,6 +590,7 @@ export interface DevoteeReflection {
   country: string;
   region: ReflectionRegion;
   offeringCategory: ReflectionOfferingCategory;
+  rating?: number;
   quote: string;
   isFeatured: boolean;
   isPublished: boolean;
@@ -660,4 +661,62 @@ export interface GoogleCalendarEventItem {
   isAllDay: boolean;
   htmlLink?: string;
   hangoutLink?: string;
+}
+
+// ---------------------------------------------------------------------------
+// 13. Official Inquiry-Only Sacred Yagna, Puja & Katha Catalog Types
+// ---------------------------------------------------------------------------
+
+export type SacredRitualIconKey =
+  | "flame"
+  | "vastu"
+  | "devi"
+  | "ganesha"
+  | "vishnu"
+  | "rudra"
+  | "home"
+  | "office"
+  | "showroom"
+  | "factory"
+  | "festival"
+  | "scripture"
+  | "marriage"
+  | "global"
+  | "vyaspeeth";
+
+export type SacredRitualGroup = "yagna" | "puja_path" | "bhagwat_katha";
+
+export interface SacredRitualCatalogItem {
+  id: string;
+  slug: string;
+  title: string;
+  /** Short 6–8 word visual subtitle (never includes numeric prices). */
+  subtitle: string;
+  /** Sanskrit / Gujarati micro-tag shown on cards and tabs. */
+  microTag: string;
+  iconKey: SacredRitualIconKey;
+  group: SacredRitualGroup;
+  intent: Extract<ServiceInquiryIntent, "pooja" | "e-pooja" | "katha">;
+  bookingMode: "connect-inquiry";
+}
+
+export interface ShreemadBhagwatKathaSpec {
+  id: string;
+  slug: string;
+  title: string;
+  /** Short 6–8 word visual subtitle (never includes numeric prices). */
+  subtitle: string;
+  microTag: string;
+  iconKey: "vyaspeeth";
+  intent: "katha";
+  bookingMode: "connect-inquiry";
+  formats: ReadonlyArray<{
+    id: string;
+    title: string;
+    badge: string;
+    subtitle: string;
+  }>;
+  languages: readonly string[];
+  deskPhoneDisplay: string;
+  deskNote: string;
 }

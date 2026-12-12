@@ -91,35 +91,13 @@ export function Footer() {
         <div className="grid grid-cols-2 gap-x-5 gap-y-8 lg:grid-cols-12 lg:gap-8">
           {/* Column 1: Brand Crest, Greeting, Base & Verified Social Pills */}
           <div className="col-span-2 lg:col-span-5">
-            <div className="flex items-center gap-3">
-              <span
-                aria-hidden="true"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#C59B27]/60 bg-[#2B1913] text-[#E5C158] shadow-[var(--shadow-subtle)]"
-              >
-                <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
-                  <path
-                    d="M12 3.5C10.2 6.4 9.5 9.1 9.5 11.4C9.5 13.7 10.6 15.5 12 16.5C13.4 15.5 14.5 13.7 14.5 11.4C14.5 9.1 13.8 6.4 12 3.5Z"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M6.2 14.2C7.4 11.9 9.1 11 10.6 11.4M17.8 14.2C16.6 11.9 14.9 11 13.4 11.4M7.5 18.2C9.1 17.5 10.6 17.1 12 17.1C13.4 17.1 14.9 17.5 16.5 18.2"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                  />
-                  <circle cx="12" cy="19.8" r="1.1" fill="#C59B27" />
-                </svg>
-              </span>
-              <div className="min-w-0">
-                <p className="font-ceremonial-eyebrow text-[10px] font-bold text-[#E5C158] sm:text-[11px]">
-                  {ACHARYA_PROFILE.salutation}
-                </p>
-                <h2 className="mt-0.5 font-display text-2xl font-semibold leading-tight text-[#FAF6F0]">
-                  {ACHARYA_PROFILE.name}
-                </h2>
-              </div>
+            <div className="min-w-0">
+              <p className="font-ceremonial-eyebrow text-[10px] font-bold text-[#E5C158] sm:text-[11px]">
+                {ACHARYA_PROFILE.salutation}
+              </p>
+              <h2 className="mt-0.5 font-display text-2xl font-semibold leading-tight text-[#FAF6F0]">
+                {ACHARYA_PROFILE.name}
+              </h2>
             </div>
 
             <p className="mt-3 text-xs font-medium text-[#E8C973] sm:text-sm">

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
+import { CountryFlag } from "@/components/ui/CountryFlag";
+import { SacredTabPill } from "@/components/ui/MotionPrimitives";
 import {
   formatServicePriceLabel,
   getConsultationSessionLabel,
@@ -94,7 +96,7 @@ export function StepReviewPay({
   } = useAppStore();
   const { timeZone, setCurrency: setPrefCurrency } = usePreferences();
 
-  const handleCurrencyChange = (nextCurrency: "INR" | "USD" | "GBP") => {
+  const handleRegionCurrencyChange = (nextCurrency: "INR" | "USD") => {
     setCurrency(nextCurrency);
     setPrefCurrency(nextCurrency);
   };
@@ -106,14 +108,16 @@ export function StepReviewPay({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [conflictError, setConflictError] = useState<string | null>(null);
 
+  const isIndiaRegion = currency === "INR";
+  const checkoutCurrency: "INR" | "USD" = isIndiaRegion ? "INR" : "USD";
   const isVastuService = service.category === "muhurat_vastu";
   const isPalmistryService =
     service.slug.includes("palmistry") ||
     service.slug.includes("hastrekha") ||
     service.title.toLowerCase().includes("palmistry") ||
     service.title.toLowerCase().includes("hastrekha");
-  const formattedFee = formatServicePriceLabel(service, currency);
-  const activePaymentMethod = currency === "INR" ? inrMethod : usdMethod;
+  const formattedFee = formatServicePriceLabel(service, checkoutCurrency);
+  const activePaymentMethod = isIndiaRegion ? inrMethod : usdMethod;
 
   const handleConfirmAndPay = async () => {
     setConflictError(null);
@@ -139,7 +143,6 @@ export function StepReviewPay({
         : intakeData.countryCity.trim();
 
     const startTimeIST = slot.startTimeIST ?? "09:00";
-    const checkoutCurrency: "INR" | "USD" = currency === "INR" ? "INR" : "USD";
 
     const payloadIntakeData = isVastuService
       ? {
@@ -333,9 +336,9 @@ export function StepReviewPay({
       {/* Review Card */}
       <section
         aria-labelledby="review-details-heading"
-        className="rounded-2xl border border-border-subtle bg-ivory p-6"
+        className="temple-card-ivory gold-shimmer-border rounded-2xl p-6"
       >
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-marigold">
+        <p className="font-ceremonial-eyebrow text-[10px] font-bold text-[#9E3B24]">
           Step 04 • Review &amp; Checkout
         </p>
         <h2
@@ -357,7 +360,7 @@ export function StepReviewPay({
               </p>
               <p className="mt-0.5 text-sm text-umber">
                 {MODE_LABELS[deliveryMode]} •{" "}
-                {getConsultationSessionLabel(service, currency)}
+                {getConsultationSessionLabel(service, checkoutCurrency)}
               </p>
             </div>
             <button
@@ -418,6 +421,16 @@ export function StepReviewPay({
                   {intakeData.vastuPropertyType} ({intakeData.vastuFacingDirection}
                   ) — {intakeData.vastuPropertyLocation}
                 </p>
+              ) : isPalmistryService ? (
+                <p className="pt-1 text-xs leading-relaxed text-umber">
+                  <strong className="font-semibold text-ink">
+                    Palm Reading:
+                  </strong>{" "}
+                  {intakeData.palmHandDominance}
+                  {intakeData.palmPhotoNote
+                    ? ` • ${intakeData.palmPhotoNote}`
+                    : ""}
+                </p>
               ) : (
                 <p className="pt-1 text-xs leading-relaxed text-umber">
                   <strong className="font-semibold text-ink">
@@ -445,7 +458,7 @@ export function StepReviewPay({
       {/* Payment Method Selector */}
       <section
         aria-labelledby="payment-method-heading"
-        className="rounded-2xl border border-border-subtle bg-parchment/60 p-6"
+        className="temple-card-ivory gold-shimmer-border rounded-2xl p-6"
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -456,47 +469,48 @@ export function StepReviewPay({
               Select Payment Method
             </h2>
             <p className="mt-0.5 text-xs text-umber sm:text-sm">
-              Active currency:{" "}
+              Track:{" "}
               <strong className="font-semibold text-ink">
-                {currency === "INR"
-                  ? "INR (₹)"
-                  : currency === "GBP"
-                    ? "GBP (£)"
-                    : "USD ($)"}
+                {isIndiaRegion ? "India (₹ INR)" : "Overseas NRI ($ USD)"}
               </strong>{" "}
-              • Fee:{" "}
-              <strong className="font-semibold tabular-nums text-kumkum">
+              • Total:{" "}
+              <strong className="font-display text-lg font-bold tabular-sacred text-[#9E3B24]">
                 {formattedFee}
               </strong>
             </p>
           </div>
 
           <div
-            role="group"
-            aria-label="Checkout currency"
-            className="inline-flex self-start rounded-full border border-[#C59B27]/45 bg-ivory p-0.5 sm:self-auto"
+            role="tablist"
+            aria-label="Checkout region currency"
+            className="inline-flex self-start rounded-full border border-[#C59B27]/50 bg-[#1A120E] p-1 sm:self-auto"
           >
-            {(
-              [
-                { code: "INR", label: "₹ INR" },
-                { code: "USD", label: "$ USD" },
-                { code: "GBP", label: "£ GBP" },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.code}
-                type="button"
-                onClick={() => handleCurrencyChange(opt.code)}
-                aria-pressed={currency === opt.code}
-                className={`min-h-[38px] cursor-pointer rounded-full px-3 text-xs font-semibold tabular-nums transition-colors ${
-                  currency === opt.code
-                    ? "bg-kumkum text-ivory"
-                    : "text-ink hover:text-kumkum"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
+            <SacredTabPill
+              layoutId="booking-step4-currency-pill"
+              isActive={isIndiaRegion}
+              onClick={() => handleRegionCurrencyChange("INR")}
+              activeBgClassName="border border-[#F0D278]/70 bg-[#9E3B24] shadow-sm"
+              inactiveClassName="border border-transparent bg-transparent text-[#D8CBB8] hover:text-[#FAF6F0]"
+              activeTextClassName="text-[#FAF6F0]"
+              className="min-h-[36px] px-3 py-1 text-xs font-semibold"
+            >
+              <CountryFlag
+                code="IN"
+                className="h-3 w-4 shrink-0 rounded-[2px]"
+              />
+              <span>India (₹)</span>
+            </SacredTabPill>
+            <SacredTabPill
+              layoutId="booking-step4-currency-pill"
+              isActive={!isIndiaRegion}
+              onClick={() => handleRegionCurrencyChange("USD")}
+              activeBgClassName="border border-[#F0D278]/70 bg-[#9E3B24] shadow-sm"
+              inactiveClassName="border border-transparent bg-transparent text-[#D8CBB8] hover:text-[#FAF6F0]"
+              activeTextClassName="text-[#FAF6F0]"
+              className="min-h-[36px] px-3 py-1 text-xs font-semibold"
+            >
+              <span>NRI ($)</span>
+            </SacredTabPill>
           </div>
         </div>
 

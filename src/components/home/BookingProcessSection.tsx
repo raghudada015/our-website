@@ -11,62 +11,126 @@ import {
   SpotlightCard,
 } from "@/components/ui/MotionPrimitives";
 
-const SUPPORTED_COUNTRY_CODES: ReadonlyArray<{
+const SUPPORTED_COUNTRIES: ReadonlyArray<{
   code: CountryFlagCode;
-  label: string;
+  name: string;
 }> = [
-  { code: "IN", label: "India" },
-  { code: "US", label: "USA" },
-  { code: "UK", label: "UK" },
-  { code: "CA", label: "Canada" },
-  { code: "AU", label: "Australia" },
-  { code: "AE", label: "UAE" },
+  { code: "IN", name: "India" },
+  { code: "US", name: "United States" },
+  { code: "UK", name: "United Kingdom" },
+  { code: "CA", name: "Canada" },
+  { code: "AU", name: "Australia" },
+  { code: "AE", name: "United Arab Emirates" },
 ];
 
 const BOOKING_STEPS = [
   {
     number: "01",
     title: "Pick Service & Local Time",
-    caption: "Choose your offering and reserve an IST-synced slot.",
+    caption: "Reserve an IST-synced slot in seconds.",
     icon: (
-      <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" aria-hidden="true">
-        <rect x="3.5" y="4.5" width="13.5" height="14" rx="2.5" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M7 2.5V5.5M13.5 2.5V5.5M3.5 9H17" stroke="#C59B27" strokeWidth="1.4" strokeLinecap="round" />
-        <circle cx="17.5" cy="17.5" r="4" fill="#FAF6F0" stroke="currentColor" strokeWidth="1.4" />
-        <path d="M17.5 15.6V17.5L18.8 18.4" stroke="#C59B27" strokeWidth="1.3" strokeLinecap="round" />
+      <svg
+        viewBox="0 0 28 28"
+        fill="none"
+        className="h-7 w-7"
+        aria-hidden="true"
+      >
+        <rect
+          x="4"
+          y="5.5"
+          width="15"
+          height="15"
+          rx="3"
+          stroke="#9E3B24"
+          strokeWidth="1.6"
+        />
+        <path
+          d="M8.5 3.5V7M14.5 3.5V7M4 10.5H19"
+          stroke="#C59B27"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <circle
+          cx="19.5"
+          cy="19.5"
+          r="5"
+          fill="#FAF6F0"
+          stroke="#9E3B24"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M19.5 17.2V19.5L21 20.6"
+          stroke="#C59B27"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+        />
       </svg>
     ),
   },
   {
     number: "02",
-    title: "Personal Kundli & Dasha Study",
-    caption: "Dada studies your North Indian chart, Navamsha, and transits.",
+    title: "Personal Chart & Shastra Study",
+    caption: "Dada studies your Lagna chart and Dashas.",
     icon: (
-      <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" aria-hidden="true">
-        <rect x="3.5" y="3.5" width="17" height="17" rx="2" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M3.5 3.5L20.5 20.5M20.5 3.5L3.5 20.5" stroke="#C59B27" strokeWidth="1.15" />
-        <polygon points="12,3.5 20.5,12 12,20.5 3.5,12" stroke="currentColor" strokeWidth="1.35" />
-        <circle cx="12" cy="12" r="1.5" fill="#C59B27" />
+      <svg
+        viewBox="0 0 28 28"
+        fill="none"
+        className="h-7 w-7"
+        aria-hidden="true"
+      >
+        <rect
+          x="4.5"
+          y="4.5"
+          width="19"
+          height="19"
+          rx="2.5"
+          stroke="#9E3B24"
+          strokeWidth="1.6"
+        />
+        <path
+          d="M4.5 4.5L23.5 23.5M23.5 4.5L4.5 23.5"
+          stroke="#C59B27"
+          strokeWidth="1.2"
+        />
+        <polygon
+          points="14,4.5 23.5,14 14,23.5 4.5,14"
+          stroke="#9E3B24"
+          strokeWidth="1.45"
+        />
+        <circle cx="14" cy="14" r="2" fill="#C59B27" />
       </svg>
     ),
   },
   {
     number: "03",
-    title: "1-on-1 Call & Sattvik Remedies",
-    caption: "Calm, fear-free clarity via Zoom, WhatsApp, or in person.",
+    title: "1-on-1 Video Call & Sattvik Guidance",
+    caption: "Calm clarity via Zoom, call, or temple.",
     icon: (
-      <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" aria-hidden="true">
+      <svg
+        viewBox="0 0 28 28"
+        fill="none"
+        className="h-7 w-7"
+        aria-hidden="true"
+      >
         <path
-          d="M12 4.5C10 7.5 9.2 9.5 12 12C14.8 9.5 14 7.5 12 4.5Z"
+          d="M14 5C11.6 8.6 10.6 11 14 14C17.4 11 16.4 8.6 14 5Z"
+          fill="#C59B27"
+          fillOpacity="0.22"
           stroke="#C59B27"
-          strokeWidth="1.5"
+          strokeWidth="1.6"
           strokeLinejoin="round"
         />
         <path
-          d="M5.5 14.5H18.5C17.8 17.6 15.2 19.2 12 19.2C8.8 19.2 6.2 17.6 5.5 14.5Z"
-          stroke="currentColor"
-          strokeWidth="1.5"
+          d="M6.5 16.5H21.5C20.7 20.2 17.6 22 14 22C10.4 22 7.3 20.2 6.5 16.5Z"
+          stroke="#9E3B24"
+          strokeWidth="1.6"
           strokeLinejoin="round"
+        />
+        <path
+          d="M10.5 24H17.5"
+          stroke="#C59B27"
+          strokeWidth="1.4"
+          strokeLinecap="round"
         />
       </svg>
     ),
@@ -79,7 +143,7 @@ export function BookingProcessSection() {
       <EditorialBackground
         variant="sandstone-process"
         showSwissGrid
-        className="border-y border-[#C59B27]/25 py-14 md:py-20"
+        className="border-y border-[#C59B27]/30 py-14 md:py-20"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal className="mx-auto max-w-2xl text-center">
@@ -93,28 +157,29 @@ export function BookingProcessSection() {
               Three Calm Steps to Sacred Clarity
             </h2>
 
-            {/* Supported Country Flags Strip */}
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
-              {SUPPORTED_COUNTRY_CODES.map((country) => (
+            {/* Crisp Global Flag Row (IN, US, UK, CA, AU, AE) */}
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+              {SUPPORTED_COUNTRIES.map((country) => (
                 <span
                   key={country.code}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#C59B27]/35 bg-[#FAF6F0]/90 px-2.5 py-1 text-[11px] font-semibold text-[#1E1B18]"
+                  title={country.name}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#C59B27]/40 bg-[#FAF6F0]/95 px-2.5 py-1 text-[11px] font-bold tracking-wider text-[#1E1B18] shadow-[var(--shadow-subtle)]"
                 >
                   <CountryFlag
                     code={country.code}
-                    className="h-2.5 w-3.5 shrink-0 rounded-[1px]"
+                    className="h-3 w-4 shrink-0 rounded-[2px] border border-black/10"
                   />
-                  <span>{country.label}</span>
+                  <span>{country.code}</span>
                 </span>
               ))}
             </div>
           </Reveal>
 
-          {/* Horizontal 3-Step Layout with Anime.js Drawable SVG Connector */}
+          {/* 3 Sculptural Graphic Cards Linked by Animated Gold SVG Connector */}
           <div className="relative mt-10">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-12 top-11 hidden md:block"
+              className="pointer-events-none absolute inset-x-14 top-12 hidden md:block"
             >
               <DrawableConnectorSvg className="h-8 w-full" />
             </div>
@@ -122,24 +187,27 @@ export function BookingProcessSection() {
             <div className="relative z-10 grid grid-cols-1 gap-5 md:grid-cols-3">
               {BOOKING_STEPS.map((step, index) => (
                 <Reveal key={step.number} delay={index * 0.08}>
-                  <SpotlightCard className="h-full rounded-2xl border border-[#C59B27]/30 bg-[#FAF6F0]/90 p-6 shadow-[var(--shadow-subtle)] backdrop-blur-sm transition-colors hover:border-[#C59B27] sm:p-7">
-                    <div className="flex items-center justify-between">
-                      <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#C59B27]/50 bg-[#F1E8DC] text-[#9E3B24]">
+                  <SpotlightCard className="temple-card-ivory gold-shimmer-border group flex h-full flex-col justify-between rounded-2xl p-6 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-elevated)] sm:p-7">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#C59B27]/55 bg-gradient-to-br from-[#FAF6F0] to-[#F2E9DC] shadow-[var(--shadow-subtle)] transition-transform duration-300 group-hover:scale-105">
                         {step.icon}
                       </span>
                       <span
                         style={{ fontFamily: "var(--font-ceremonial)" }}
-                        className="text-3xl font-bold leading-none tabular-nums text-[#C59B27]"
+                        className="gold-foil-text text-3xl font-bold leading-none tabular-sacred sm:text-4xl"
                       >
                         {step.number}
                       </span>
                     </div>
-                    <h3 className="mt-5 font-display text-2xl font-semibold leading-snug text-[#1E1B18]">
-                      {step.title}
-                    </h3>
-                    <p className="mt-1.5 truncate text-sm text-[#5C534A] sm:whitespace-normal sm:line-clamp-2">
-                      {step.caption}
-                    </p>
+
+                    <div className="mt-6">
+                      <h3 className="font-display text-2xl font-semibold leading-snug text-[#1E1B18]">
+                        {step.title}
+                      </h3>
+                      <p className="mt-2 text-sm font-medium text-[#5C534A]">
+                        {step.caption}
+                      </p>
+                    </div>
                   </SpotlightCard>
                 </Reveal>
               ))}

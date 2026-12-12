@@ -852,6 +852,31 @@ function normalizeReflectionOfferingCategory(
   return "Astrology & Kundli";
 }
 
+export function parseReflectionRating(raw: unknown): number | null {
+  if (raw === undefined || raw === null || raw === "") return 5;
+  const parsed = typeof raw === "number" ? raw : Number(raw);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 5) {
+    return null;
+  }
+  return parsed;
+}
+
+export function normalizeReflectionRating(raw: unknown): number {
+  return parseReflectionRating(raw) ?? 5;
+}
+
+export function isMissingRatingColumnError(
+  error: { message?: string | null; code?: string | null } | null | undefined
+): boolean {
+  if (!error) return false;
+  const msg = String(error.message ?? "");
+  const code = String(error.code ?? "");
+  return (
+    /rating/i.test(msg) &&
+    (code === "42703" || code === "PGRST204" || /column|schema cache/i.test(msg))
+  );
+}
+
 export function mapDevoteeReflectionRow(
   row: Record<string, unknown>
 ): DevoteeReflection {
@@ -862,6 +887,7 @@ export function mapDevoteeReflectionRow(
     country: String(row.country ?? ""),
     region: normalizeReflectionRegion(row.region),
     offeringCategory: normalizeReflectionOfferingCategory(row.offering_category),
+    rating: normalizeReflectionRating(row.rating),
     quote: String(row.quote ?? ""),
     isFeatured: row.is_featured === true,
     isPublished: row.is_published !== false,

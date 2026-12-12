@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
+import { CountryFlag } from "@/components/ui/CountryFlag";
+import { SacredTabPill } from "@/components/ui/MotionPrimitives";
 import {
+  BusinessShubhLabhArtwork,
   HastrekhaPalmArtwork,
   KundliChartArtwork,
   MarriageMilanArtwork,
@@ -17,17 +20,43 @@ import {
 } from "@/lib/currency";
 import type { DeliveryMode, Service } from "@/lib/types";
 
-function renderBookingArtwork(service: Service) {
+function renderBookingArtwork(service: Service, sizeClass = "h-10 w-10") {
   if (service.category === "muhurat_vastu" || service.slug.includes("vastu")) {
-    return <VastuMandalaArtwork className="h-8 w-8" />;
+    return <VastuMandalaArtwork className={sizeClass} />;
   }
   if (service.slug.includes("marriage") || service.slug.includes("milan")) {
-    return <MarriageMilanArtwork className="h-8 w-8" />;
+    return <MarriageMilanArtwork className={sizeClass} />;
   }
   if (service.slug.includes("palm") || service.slug.includes("hastrekha")) {
-    return <HastrekhaPalmArtwork className="h-8 w-8" />;
+    return <HastrekhaPalmArtwork className={sizeClass} />;
   }
-  return <KundliChartArtwork className="h-8 w-8" />;
+  if (
+    service.slug.includes("career") ||
+    service.slug.includes("business") ||
+    service.id === "srv-career-muhurat"
+  ) {
+    return <BusinessShubhLabhArtwork className={sizeClass} />;
+  }
+  return <KundliChartArtwork className={sizeClass} />;
+}
+
+function getShortBookingLine(service: Service): string {
+  if (service.id === "srv-kundli-life") {
+    return "Complete birth chart, Mahadasha timing & Sattvik remedies.";
+  }
+  if (service.id === "srv-vastu-consultation") {
+    return "Zero-demolition Vastu balance for homes, offices & factories.";
+  }
+  if (service.id === "srv-kundli-milan") {
+    return "Ashtakoot Guna Milan, Navamsha & Vivah Muhurat.";
+  }
+  if (service.id === "srv-palmistry-hastrekha") {
+    return "Palm lines & mounts—works without exact birth time.";
+  }
+  if (service.id === "srv-career-muhurat") {
+    return "Dashamsha work clarity & venture launch Muhurat.";
+  }
+  return service.shortDescription;
 }
 
 interface StepServiceSelectProps {
@@ -44,7 +73,7 @@ const DELIVERY_MODE_META: Record<
 > = {
   online_video: {
     title: "Online Video (Zoom / WhatsApp Video)",
-    guidance: "Recommended for India & Worldwide • Private 1-on-1 call",
+    guidance: "Recommended worldwide • Private 1-on-1 call",
   },
   online_audio: {
     title: "Online Audio Consultation",
@@ -52,7 +81,7 @@ const DELIVERY_MODE_META: Record<
   },
   in_person_temple: {
     title: "In-Person Consultation",
-    guidance: "Scheduled personal visit at Pujya Shree Raghu Dada's desk",
+    guidance: "Personal visit at Pujya Shree Raghu Dada's Surat desk",
   },
   in_person_residence: {
     title: "In-Person Residence / Site Visit",
@@ -78,7 +107,10 @@ export function StepServiceSelect({
   } = useAppStore();
   const { timezoneShort, setCurrency: setPrefCurrency } = usePreferences();
 
-  const handleCurrencyPick = (nextCurrency: "INR" | "USD" | "GBP") => {
+  const isIndiaRegion = currency === "INR";
+  const displayCurrency: "INR" | "USD" = isIndiaRegion ? "INR" : "USD";
+
+  const handleRegionCurrencyPick = (nextCurrency: "INR" | "USD") => {
     setCurrency(nextCurrency);
     setPrefCurrency(nextCurrency);
   };
@@ -89,6 +121,24 @@ export function StepServiceSelect({
         .filter((service) => service.isActive && isFixedSlotService(service))
         .sort((a, b) => a.sortOrder - b.sortOrder),
     [services]
+  );
+
+  const flagshipServices = useMemo(
+    () =>
+      fixedSlotServices.filter(
+        (s) =>
+          s.id === "srv-kundli-life" || s.id === "srv-vastu-consultation"
+      ),
+    [fixedSlotServices]
+  );
+
+  const secondaryServices = useMemo(
+    () =>
+      fixedSlotServices.filter(
+        (s) =>
+          s.id !== "srv-kundli-life" && s.id !== "srv-vastu-consultation"
+      ),
+    [fixedSlotServices]
   );
 
   const selectedService = useMemo(
@@ -102,19 +152,17 @@ export function StepServiceSelect({
     <div className="space-y-6">
       {/* Inquiry-Only Redirect Banner if user landed from a Pooja/Katha URL */}
       {nonFixedNoticeServiceTitle ? (
-        <div className="rounded-2xl border border-marigold/60 bg-parchment p-4 text-sm text-ink">
-          <p className="font-semibold text-kumkum">
-            {nonFixedNoticeServiceTitle} is coordinated directly with our Seva
-            Desk
+        <div className="temple-card-ivory gold-shimmer-border rounded-2xl p-4 text-sm text-[#1E1B18]">
+          <p className="font-semibold text-[#9E3B24]">
+            {nonFixedNoticeServiceTitle} is coordinated directly with our Desk
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-umber sm:text-sm">
-            Fixed-slot checkout below is exclusively for Astrology &amp; Vastu
-            consultations. To finalize Muhurat, Samagri, and Dakshina for{" "}
-            {nonFixedNoticeServiceTitle}, please use our inquiry desk.
+          <p className="mt-1 text-xs text-[#5C534A] sm:text-sm">
+            Fixed-slot checkout is for Astrology &amp; Vastu consultations. Plan
+            Muhurat, Samagri &amp; Dakshina directly via our inquiry form.
           </p>
           <Link
             href="/contact?intent=pooja"
-            className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-kumkum underline decoration-marigold/70 underline-offset-4 sm:text-sm"
+            className="mt-2 inline-flex min-h-[42px] items-center gap-1.5 text-xs font-semibold text-[#9E3B24] underline decoration-[#C59B27]/70 underline-offset-4 sm:text-sm"
           >
             <span>Go to Pooja &amp; Katha Inquiry Form</span>
             <span aria-hidden="true">→</span>
@@ -122,85 +170,93 @@ export function StepServiceSelect({
         </div>
       ) : null}
 
-      {/* Top Utility Bar: Active Currency & Timezone + 1-Tap Switcher */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-parchment/75 p-4 sm:flex-row sm:items-center sm:justify-between">
+      {/* Synchronized India (₹) vs Overseas NRI ($) Region Switcher */}
+      <div className="temple-card-dark gold-shimmer-border flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-marigold">
-            Step 01 • Select Consultation
+          <p className="font-ceremonial-eyebrow text-[10px] font-bold text-[#F0D278]">
+            Step 01 • Region &amp; Consultation
           </p>
-          <p className="mt-1 text-xs text-umber sm:text-sm">
-            Showing fees in{" "}
-            <strong className="font-semibold text-ink">
-              {currency === "INR"
-                ? "INR (₹)"
-                : currency === "GBP"
-                  ? "GBP (£)"
-                  : "USD ($)"}
-            </strong>{" "}
-            • Slots adapt to{" "}
-            <strong className="font-semibold text-ink">{timezoneShort}</strong>
+          <p className="mt-1 text-xs text-[#D8CBB8] sm:text-sm">
+            {isIndiaRegion
+              ? `India Residents • INR ₹501 / ₹2,100 • Timezone: ${timezoneShort}`
+              : `Overseas NRI • USD $25 / $51 • Auto-syncs to ${timezoneShort}`}
           </p>
         </div>
 
         <div
-          role="group"
-          aria-label="Consultation display currency"
-          className="inline-flex self-start rounded-full border border-border-subtle bg-ivory p-1 sm:self-auto"
+          role="tablist"
+          aria-label="Consultation region currency"
+          className="inline-flex self-start rounded-full border border-[#C59B27]/55 bg-[#120A07]/85 p-1 sm:self-auto"
         >
-          <button
-            type="button"
-            onClick={() => handleCurrencyPick("INR")}
-            aria-pressed={currency === "INR"}
-            className={`min-h-[42px] cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
-              currency === "INR"
-                ? "bg-kumkum text-ivory"
-                : "text-umber hover:text-ink"
-            }`}
+          <SacredTabPill
+            layoutId="booking-step1-currency-pill"
+            isActive={isIndiaRegion}
+            onClick={() => handleRegionCurrencyPick("INR")}
+            activeBgClassName="border border-[#F0D278]/70 bg-[#9E3B24] shadow-sm"
+            inactiveClassName="border border-transparent bg-transparent text-[#D8CBB8] hover:text-[#FAF6F0]"
+            activeTextClassName="text-[#FAF6F0]"
+            className="min-h-[38px] px-3.5 py-1 text-xs font-semibold"
           >
-            INR ₹
-          </button>
-          <button
-            type="button"
-            onClick={() => handleCurrencyPick("USD")}
-            aria-pressed={currency === "USD"}
-            className={`min-h-[42px] cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
-              currency === "USD"
-                ? "bg-kumkum text-ivory"
-                : "text-umber hover:text-ink"
-            }`}
+            <CountryFlag
+              code="IN"
+              className="h-3 w-4 shrink-0 rounded-[2px] border border-white/15"
+            />
+            <span>India (₹)</span>
+          </SacredTabPill>
+
+          <SacredTabPill
+            layoutId="booking-step1-currency-pill"
+            isActive={!isIndiaRegion}
+            onClick={() => handleRegionCurrencyPick("USD")}
+            activeBgClassName="border border-[#F0D278]/70 bg-[#9E3B24] shadow-sm"
+            inactiveClassName="border border-transparent bg-transparent text-[#D8CBB8] hover:text-[#FAF6F0]"
+            activeTextClassName="text-[#FAF6F0]"
+            className="min-h-[38px] px-3.5 py-1 text-xs font-semibold"
           >
-            USD $
-          </button>
-          <button
-            type="button"
-            onClick={() => handleCurrencyPick("GBP")}
-            aria-pressed={currency === "GBP"}
-            className={`min-h-[42px] cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
-              currency === "GBP"
-                ? "bg-kumkum text-ivory"
-                : "text-umber hover:text-ink"
-            }`}
-          >
-            GBP £
-          </button>
+            <svg
+              viewBox="0 0 18 18"
+              fill="none"
+              className="h-3.5 w-3.5 shrink-0 text-[#F0D278]"
+              aria-hidden="true"
+            >
+              <circle
+                cx="9"
+                cy="9"
+                r="6.75"
+                stroke="currentColor"
+                strokeWidth="1.4"
+              />
+              <path
+                d="M9 2.25C10.9 4.2 11.8 6.45 11.8 9C11.8 11.55 10.9 13.8 9 15.75M2.5 9H15.5"
+                stroke="currentColor"
+                strokeWidth="1.15"
+              />
+            </svg>
+            <span>Overseas NRI ($)</span>
+          </SacredTabPill>
         </div>
       </div>
 
-      {/* Service Selection Radio Cards */}
-      <div>
-        <h2 className="font-display text-2xl font-semibold text-ink">
-          Choose Astrology or Vastu Consultation
-        </h2>
-        <div
-          role="radiogroup"
-          aria-label="Available fixed-slot consultations"
-          className="mt-4 grid grid-cols-1 gap-4"
-        >
-          {fixedSlotServices.map((service) => {
+      {/* Clear Flagship vs Secondary Consultation Hierarchy */}
+      <div role="radiogroup" aria-label="Available fixed-slot consultations">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="font-display text-2xl font-semibold text-[#1E1B18]">
+            Flagship Consultations
+          </h2>
+          <span className="font-ceremonial-eyebrow text-[10px] font-bold text-[#9E3B24]">
+            Most Popular
+          </span>
+        </div>
+
+        {/* Row 1: 2 Flagship Consultations */}
+        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {flagshipServices.map((service) => {
             const isSelected = service.id === selectedServiceId;
-            const categoryLabel =
-              service.category === "muhurat_vastu" ? "Vastu" : "Astrology";
-            const priceFormatted = formatServicePriceLabel(service, currency);
+            const priceFormatted = formatServicePriceLabel(
+              service,
+              displayCurrency
+            );
+            const isKundli = service.id === "srv-kundli-life";
 
             return (
               <button
@@ -209,84 +265,161 @@ export function StepServiceSelect({
                 role="radio"
                 aria-checked={isSelected}
                 onClick={() => onSelectService(service)}
-                className={`flex min-h-[88px] w-full cursor-pointer flex-col justify-between gap-3 rounded-2xl border p-4 text-left transition-all sm:flex-row sm:items-center sm:gap-5 sm:p-5 ${
+                className={`gold-shimmer-border flex flex-col justify-between rounded-2xl border p-5 text-left transition-all cursor-pointer ${
                   isSelected
-                    ? "border-kumkum bg-ivory shadow-[var(--shadow-subtle)] ring-1 ring-[#C59B27]/50"
-                    : "border-[#C59B27]/30 bg-parchment/45 hover:border-marigold/80 hover:bg-ivory/80"
+                    ? "border-[#9E3B24] bg-[#1A120E] text-[#FAF6F0] shadow-[var(--shadow-temple-dark)] ring-2 ring-[#F0D278]/70"
+                    : "border-[#C59B27]/45 bg-[#FAF6F0] text-[#1E1B18] hover:border-[#C59B27] hover:shadow-[var(--shadow-card)]"
                 }`}
               >
-                <div className="flex min-w-0 flex-1 items-start gap-3.5">
-                  <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/45 bg-[#F1E8DC]">
-                    {renderBookingArtwork(service)}
+                <div className="flex items-start justify-between gap-3">
+                  <span
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border p-1.5 ${
+                      isSelected
+                        ? "border-[#F0D278]/60 bg-[#281712]"
+                        : "border-[#C59B27]/50 bg-[#F2E9DC]"
+                    }`}
+                  >
+                    {renderBookingArtwork(service, "h-full w-full")}
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center rounded-full border border-border-subtle bg-parchment px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-kumkum">
-                        {categoryLabel}
-                      </span>
-                      <span className="text-xs font-medium text-umber">
-                        {getConsultationSessionLabel(service, currency)}
-                      </span>
-                    </div>
 
-                    <h3 className="mt-1.5 font-display text-lg font-semibold leading-snug text-ink sm:text-xl">
-                      {service.title}
-                    </h3>
-                    <p className="mt-1 line-clamp-1 text-xs text-umber sm:text-sm">
-                      {service.shortDescription}
+                  <div className="text-right">
+                    <span
+                      className={`inline-block rounded-full px-2.5 py-0.5 font-ceremonial-eyebrow text-[9px] font-bold ${
+                        isSelected
+                          ? "bg-[#9E3B24] text-[#FAF6F0]"
+                          : "border border-[#C59B27]/45 bg-[#F2E9DC] text-[#9E3B24]"
+                      }`}
+                    >
+                      {isKundli ? "Most Requested" : "Home & Commercial"}
+                    </span>
+                    <p
+                      className={`mt-1.5 font-display text-3xl font-bold leading-none tabular-sacred ${
+                        isSelected ? "text-[#F0D278]" : "text-[#9E3B24]"
+                      }`}
+                    >
+                      {priceFormatted}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex shrink-0 items-center justify-between gap-4 border-t border-border-subtle pt-3 sm:justify-end sm:border-t-0 sm:pt-0">
-                  <div className="sm:text-right">
-                    <p className="text-[10px] font-medium uppercase tracking-wider text-umber">
-                      Fee
-                    </p>
-                    <p className="font-display text-2xl font-semibold leading-none tabular-nums text-kumkum">
-                      {priceFormatted}
-                    </p>
-                  </div>
-
-                  <span
-                    aria-hidden="true"
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                      isSelected
-                        ? "border-marigold bg-marigold text-ivory"
-                        : "border-border-strong bg-ivory text-transparent"
+                <div className="mt-4">
+                  <h3
+                    className={`font-display text-2xl font-semibold leading-snug ${
+                      isSelected ? "text-[#FAF6F0]" : "text-[#1E1B18]"
                     }`}
                   >
-                    <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5">
-                      <path
-                        d="M3.5 8.5L6.5 11.5L12.5 5"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
+                    {isKundli ? "Janma Kundli / Horoscope" : "Vastu Shastra"}
+                  </h3>
+                  <p
+                    className={`mt-1 text-xs leading-snug ${
+                      isSelected ? "text-[#D8CBB8]" : "text-[#5C534A]"
+                    }`}
+                  >
+                    {getShortBookingLine(service)}
+                  </p>
+                </div>
+
+                <div
+                  className={`mt-4 flex items-center justify-between border-t pt-3 text-xs font-semibold ${
+                    isSelected
+                      ? "border-[#C59B27]/25 text-[#E8C973]"
+                      : "border-[#E2D6C5] text-[#5C534A]"
+                  }`}
+                >
+                  <span>{getConsultationSessionLabel(service, displayCurrency)}</span>
+                  <span
+                    className={
+                      isSelected ? "text-[#FAF6F0]" : "text-[#9E3B24]"
+                    }
+                  >
+                    {isSelected ? "Selected ✓" : "Select →"}
                   </span>
                 </div>
               </button>
             );
           })}
         </div>
+
+        {/* Row 2: 3 Secondary ₹501 / $25 Consultations */}
+        {secondaryServices.length > 0 ? (
+          <div className="mt-6">
+            <p className="font-ceremonial-eyebrow text-[11px] font-bold text-[#9E3B24]">
+              Additional Sacred Consultations ({isIndiaRegion ? "₹501" : "$25"})
+            </p>
+            <div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {secondaryServices.map((service) => {
+                const isSelected = service.id === selectedServiceId;
+                const priceFormatted = formatServicePriceLabel(
+                  service,
+                  displayCurrency
+                );
+
+                return (
+                  <button
+                    key={service.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    onClick={() => onSelectService(service)}
+                    className={`flex cursor-pointer flex-col justify-between rounded-2xl border p-4 text-left transition-all ${
+                      isSelected
+                        ? "border-[#9E3B24] bg-[#1A120E] text-[#FAF6F0] shadow-[var(--shadow-subtle)] ring-2 ring-[#F0D278]/70"
+                        : "border-[#C59B27]/35 bg-[#FAF6F0] text-[#1E1B18] hover:border-[#C59B27]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border p-1 ${
+                          isSelected
+                            ? "border-[#F0D278]/60 bg-[#281712]"
+                            : "border-[#C59B27]/45 bg-[#F2E9DC]"
+                        }`}
+                      >
+                        {renderBookingArtwork(service, "h-full w-full")}
+                      </span>
+                      <span
+                        className={`font-display text-xl font-bold tabular-sacred ${
+                          isSelected ? "text-[#F0D278]" : "text-[#9E3B24]"
+                        }`}
+                      >
+                        {priceFormatted}
+                      </span>
+                    </div>
+
+                    <div className="mt-3">
+                      <h3
+                        className={`font-display text-lg font-semibold leading-snug ${
+                          isSelected ? "text-[#FAF6F0]" : "text-[#1E1B18]"
+                        }`}
+                      >
+                        {service.title}
+                      </h3>
+                      <p
+                        className={`mt-1 line-clamp-2 text-xs leading-snug ${
+                          isSelected ? "text-[#D8CBB8]" : "text-[#5C534A]"
+                        }`}
+                      >
+                        {getShortBookingLine(service)}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
       </div>
 
       {/* Consultation Mode Picker */}
       {selectedService ? (
-        <div className="rounded-2xl border border-border-subtle bg-parchment/50 p-5">
-          <h3 className="font-display text-xl font-semibold text-ink">
+        <div className="temple-card-ivory gold-shimmer-border rounded-2xl p-5">
+          <h3 className="font-display text-xl font-semibold text-[#1E1B18]">
             Choose Consultation Mode
           </h3>
-          <p className="mt-1 text-xs text-umber sm:text-sm">
-            Select how you would like to connect with Pujya Shree Raghu Dada.
-          </p>
-
           <div
             role="radiogroup"
             aria-label="Consultation delivery mode"
-            className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"
+            className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2"
           >
             {selectedService.deliveryModes.map((mode) => {
               const meta = DELIVERY_MODE_META[mode];
@@ -299,29 +432,29 @@ export function StepServiceSelect({
                   role="radio"
                   aria-checked={isModeSelected}
                   onClick={() => onSelectMode(mode)}
-                  className={`flex min-h-[52px] items-start gap-3 rounded-xl border p-4 text-left transition-colors ${
+                  className={`flex min-h-[54px] cursor-pointer items-start gap-3 rounded-xl border p-4 text-left transition-colors ${
                     isModeSelected
-                      ? "border-kumkum bg-ivory ring-1 ring-kumkum/20"
-                      : "border-border-subtle bg-ivory/75 hover:border-marigold"
+                      ? "border-[#9E3B24] bg-[#FAF6F0] ring-1 ring-[#C59B27]"
+                      : "border-[#CEBFA8] bg-[#FAF6F0]/70 hover:border-[#C59B27]"
                   }`}
                 >
                   <span
                     aria-hidden="true"
                     className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
                       isModeSelected
-                        ? "border-marigold bg-marigold text-ivory"
-                        : "border-border-strong bg-parchment"
+                        ? "border-[#9E3B24] bg-[#9E3B24] text-[#FAF6F0]"
+                        : "border-[#CEBFA8] bg-[#F2E9DC]"
                     }`}
                   >
                     {isModeSelected ? (
-                      <span className="h-2 w-2 rounded-full bg-ivory" />
+                      <span className="h-2 w-2 rounded-full bg-[#FAF6F0]" />
                     ) : null}
                   </span>
                   <span>
-                    <span className="block text-sm font-semibold text-ink">
+                    <span className="block text-sm font-semibold text-[#1E1B18]">
                       {meta.title}
                     </span>
-                    <span className="mt-0.5 block text-xs leading-relaxed text-umber">
+                    <span className="mt-0.5 block text-xs text-[#5C534A]">
                       {meta.guidance}
                     </span>
                   </span>
@@ -333,17 +466,17 @@ export function StepServiceSelect({
       ) : null}
 
       {/* Pooja & Katha Redirect Note */}
-      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-border-subtle bg-parchment p-4 sm:flex-row sm:items-center">
-        <p className="text-xs leading-relaxed text-umber sm:text-sm">
-          Looking to plan a{" "}
-          <strong className="font-semibold text-ink">
-            Vedic Pooja, Live NRI E-Pooja, or Shrimad Bhagwat Katha
+      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[#C59B27]/35 bg-[#F2E9DC]/75 p-4 sm:flex-row sm:items-center">
+        <p className="text-xs leading-relaxed text-[#5C534A] sm:text-sm">
+          Planning a{" "}
+          <strong className="font-semibold text-[#1E1B18]">
+            Yagna, Puja, Videsh Visa Puja, or Bhagwat Katha
           </strong>
-          ? Those rituals are customized to your Muhurat &amp; Dakshina —
+          ? Those ceremonies have custom Panchang Muhurat &amp; Dakshina.
         </p>
         <Link
           href="/contact?intent=pooja"
-          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-border-strong bg-ivory px-4 py-2 text-xs font-semibold text-kumkum transition-colors hover:border-marigold hover:bg-parchment/80 sm:text-sm"
+          className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#CEBFA8] bg-[#FAF6F0] px-4 py-2 text-xs font-semibold text-[#9E3B24] transition-colors hover:border-[#C59B27] sm:text-sm"
         >
           <span>Connect with Desk</span>
           <span aria-hidden="true">→</span>

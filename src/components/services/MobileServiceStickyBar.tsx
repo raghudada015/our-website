@@ -34,45 +34,47 @@ export function MobileServiceStickyBar({
     <div
       role="region"
       aria-label="Quick offering action bar"
-      className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-border-subtle bg-[#FAF6F0]/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm md:hidden"
+      className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-[#C59B27]/45 bg-[#FAF6F0]/95 px-4 pt-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_-12px_rgba(26,18,14,0.22)] backdrop-blur-md md:hidden"
     >
       <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
         {isFixedSlot ? (
           <>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C88A2B]">
+              <p className="font-ceremonial-eyebrow text-[9px] font-bold text-[#9E3B24]">
                 {getConsultationSessionLabel(service, preferredCurrency)}
               </p>
-              <p className="truncate font-display text-[17px] font-bold leading-tight tabular-nums text-[#7A1C1C]">
+              <p className="truncate font-display text-xl font-bold leading-tight tabular-sacred text-[#1E1B18]">
                 {priceLabel}
               </p>
             </div>
 
             <Link
-              href={`/book?service=${service.id}`}
-              className="inline-flex min-h-[46px] shrink-0 items-center justify-center rounded-full bg-[#7A1C1C] px-5 text-sm font-semibold text-[#FAF6F0] transition-colors hover:bg-[#611515]"
+              href={`/book?service=${service.slug}`}
+              className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#F0D278]/70 bg-[#9E3B24] px-5 text-sm font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-colors hover:bg-[#822E1A]"
             >
-              Book Slot →
+              <span>Book Slot</span>
+              <span aria-hidden="true">→</span>
             </Link>
           </>
         ) : (
           <>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C88A2B]">
-                SACRED ARRANGEMENT
+              <p className="font-ceremonial-eyebrow text-[9px] font-bold text-[#9E3B24]">
+                Custom Muhurat
               </p>
-              <p className="truncate font-display text-[14px] font-medium leading-tight text-[#231B15]">
-                Personalized Muhurat • Desk Coordination
+              <p className="truncate font-display text-sm font-semibold leading-tight text-[#1E1B18]">
+                Muhurat &amp; Dakshina on Call
               </p>
             </div>
 
             <Link
               href={`/contact?intent=${inquiryIntent}&service=${encodeURIComponent(
-                service.title
+                service.slug
               )}`}
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center bg-[#7A1C1C] px-4 text-sm font-medium text-[#FAF6F0] transition-colors hover:bg-[#611515]"
+              className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#F0D278]/70 bg-[#9E3B24] px-5 text-sm font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-colors hover:bg-[#822E1A]"
             >
-              Inquire Now →
+              <span>Inquire Now</span>
+              <span aria-hidden="true">→</span>
             </Link>
           </>
         )}

@@ -8,7 +8,7 @@ const ETHICS_PILLARS = [
     number: "01",
     title: "Zero Fear",
     summary:
-      "Astrology serves as a calm lamp for foresight and timing—never a source of fear, fatalism, or superstition.",
+      "Calm lamp for foresight and timing—never fear or superstition.",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" aria-hidden="true">
         <path
@@ -30,7 +30,7 @@ const ETHICS_PILLARS = [
     number: "02",
     title: "Transparent Dakshina",
     summary:
-      "Fixed consultation fees are published upfront in INR, USD & GBP; rituals and Kathas are agreed openly with our Seva Desk.",
+      "Clear consultation fees upfront; custom ritual Dakshina agreed openly on call.",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" aria-hidden="true">
         <circle cx="12" cy="12" r="8.5" stroke="#9E3B24" strokeWidth="1.5" />
@@ -42,7 +42,7 @@ const ETHICS_PILLARS = [
     number: "03",
     title: "Strict Confidentiality",
     summary:
-      "Personal birth charts, family concerns, marriage compatibility, and business matters remain completely private.",
+      "Personal birth charts, family concerns & business matters stay strictly private.",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" aria-hidden="true">
         <path
@@ -59,7 +59,7 @@ const ETHICS_PILLARS = [
     number: "04",
     title: "Authentic Shastra Vidhi",
     summary:
-      "Every Mantra, Panchang Muhurat, and Live NRI E-Pooja follows authentic Vedic Vidhi without shortcuts.",
+      "Every Mantra, Panchang Muhurat & Live E-Pooja follows classical Vidhi.",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" aria-hidden="true">
         <path

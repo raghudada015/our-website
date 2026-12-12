@@ -347,9 +347,9 @@ export function StepIntakeForm({
       {/* Section A: Contact & Session Preferences */}
       <section
         aria-labelledby="intake-contact-heading"
-        className="rounded-2xl border border-border-subtle bg-parchment/60 p-5 sm:p-6"
+        className="temple-card-ivory gold-shimmer-border rounded-2xl p-5 sm:p-6"
       >
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-marigold">
+        <p className="font-ceremonial-eyebrow text-[10px] font-bold text-[#9E3B24]">
           Step 03 • Contact &amp; Preferences
         </p>
         <h2
@@ -535,9 +535,9 @@ export function StepIntakeForm({
       {isVastuService ? (
         <section
           aria-labelledby="intake-vastu-heading"
-          className="rounded-2xl border border-border-subtle bg-parchment/60 p-5 sm:p-6"
+          className="temple-card-ivory gold-shimmer-border rounded-2xl p-5 sm:p-6"
         >
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-marigold">
+          <p className="font-ceremonial-eyebrow text-[10px] font-bold text-[#9E3B24]">
             Vastu Assessment Details
           </p>
           <h2
@@ -679,9 +679,9 @@ export function StepIntakeForm({
       ) : isPalmistryService ? (
         <section
           aria-labelledby="intake-palmistry-heading"
-          className="rounded-2xl border border-border-subtle bg-parchment/60 p-5 sm:p-6"
+          className="temple-card-ivory gold-shimmer-border rounded-2xl p-5 sm:p-6"
         >
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-marigold">
+          <p className="font-ceremonial-eyebrow text-[10px] font-bold text-[#9E3B24]">
             Hastrekha Preparation
           </p>
           <h2
@@ -786,9 +786,9 @@ export function StepIntakeForm({
       ) : (
         <section
           aria-labelledby="intake-astrology-heading"
-          className="rounded-2xl border border-border-subtle bg-parchment/60 p-5 sm:p-6"
+          className="temple-card-ivory gold-shimmer-border rounded-2xl p-5 sm:p-6"
         >
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-marigold">
+          <p className="font-ceremonial-eyebrow text-[10px] font-bold text-[#9E3B24]">
             Jyotish Preparation
           </p>
           <h2

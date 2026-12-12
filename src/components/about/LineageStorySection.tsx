@@ -11,7 +11,7 @@ const LINEAGE_MILESTONES = [
     eyebrow: "Roots & Samskar",
     title: "Vedic Samskar & Katha Upbringing under Pujya Shree Harshad Dada",
     summary:
-      "Steeped from childhood in Shrimad Bhagwat Mahapuran, Sanskrit shlokas, Jyotish Shastra, and pure Vaishnav ritual vidhi in Surat, Gujarat.",
+      "Childhood immersion in Shrimad Bhagwat Mahapuran, Sanskrit shlokas, and Vaishnav vidhi in Surat.",
     highlight: "Bhagwat Parampara • Valam & Shree Sanatan TV Heritage",
   },
   {
@@ -19,7 +19,7 @@ const LINEAGE_MILESTONES = [
     eyebrow: "Sacred Vyaspeeth",
     title: "Yuvakathakar Discourses across Vrindavan, Haridwar & Gujarat",
     summary:
-      "Connecting modern youth and multi-generation families through Govardhan Leela, Sakubai no Prasanga, Satyanarayan Katha, and Bhakt Charitra.",
+      "Uniting youth and elders across India through Govardhan Leela, Satyanarayan Katha & Satsang.",
     highlight: "Vrindavan • Haridwar • Surat • Live Digital Broadcasts",
   },
   {
@@ -27,7 +27,7 @@ const LINEAGE_MILESTONES = [
     eyebrow: "Worldwide Seva",
     title: "Global Jyotish, Vastu & Live NRI E-Pooja Seva",
     summary:
-      "Serving devotees across India, USA, UK, Canada, UAE, Australia, and New Zealand alongside compassionate Gau Seva (ગૌ સેવા).",
+      "1-on-1 Kundli, Vastu, Live NRI E-Poojas & Gau Seva across six+ countries.",
     highlight: "1-on-1 Kundli & Vastu • Live HD Sankalp • Gau Seva",
   },
 ] as const;

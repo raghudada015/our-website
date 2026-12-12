@@ -295,12 +295,16 @@ CREATE TABLE IF NOT EXISTS devotee_reflections (
       'Shrimad Bhagwat Katha'
     )
   ),
+  rating SMALLINT NOT NULL DEFAULT 5 CHECK (rating BETWEEN 1 AND 5),
   quote TEXT NOT NULL,
   is_featured BOOLEAN NOT NULL DEFAULT FALSE,
   is_published BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE devotee_reflections
+  ADD COLUMN IF NOT EXISTS rating SMALLINT NOT NULL DEFAULT 5 CHECK (rating BETWEEN 1 AND 5);
 
 CREATE INDEX IF NOT EXISTS devotee_reflections_published_featured_idx
   ON devotee_reflections (is_published, is_featured DESC, created_at DESC);

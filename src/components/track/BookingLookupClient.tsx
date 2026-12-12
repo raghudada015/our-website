@@ -160,8 +160,8 @@ function ConfirmedReschedulePanel({
     );
 
     return (
-      <div className="no-print space-y-1.5 border border-[#C88A2B] bg-[#F3ECE1] p-4">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7A1C1C]">
+      <div className="no-print space-y-1.5 rounded-2xl border border-[#C59B27]/55 bg-[#F2E9DC] p-4 sm:p-5">
+        <p className="font-ceremonial-eyebrow text-[10px] font-bold text-[#9E3B24]">
           Reschedule Request Pending Desk Review
         </p>
         <p className="text-sm font-semibold text-[#231B15]">
@@ -712,18 +712,18 @@ export function BookingLookupClient() {
       {/* Lookup Form Card (hidden on print) */}
       <section
         aria-labelledby="lookup-heading"
-        className="no-print rounded-2xl border border-border-subtle bg-parchment p-6 md:p-8"
+        className="no-print temple-card-ivory gold-shimmer-border rounded-3xl p-5 sm:p-8"
       >
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] leading-relaxed text-marigold">
+        <p className="font-ceremonial-eyebrow text-xs font-bold text-[#9E3B24]">
           {trackCopy.eyebrow}
         </p>
         <h1
           id="lookup-heading"
-          className="mt-2 font-display text-3xl font-semibold leading-snug text-ink md:text-4xl"
+          className="text-sacred-gradient mt-2 font-display text-3xl font-semibold leading-snug md:text-4xl"
         >
           {trackCopy.title}
         </h1>
-        <p className="mt-2.5 text-sm leading-relaxed text-umber sm:text-base">
+        <p className="mt-2 text-sm leading-relaxed text-[#5C534A] sm:text-base">
           {trackCopy.subtitle}
         </p>
 
@@ -1026,13 +1026,13 @@ export function BookingLookupClient() {
                 )}
 
                 {/* Collapsible Devotee Reflection Submission */}
-                <div className="no-print border border-border-subtle bg-parchment/60 p-4 sm:p-5 space-y-4">
+                <div className="no-print temple-card-ivory gold-shimmer-border space-y-4 rounded-2xl p-4 sm:p-5">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-marigold">
+                      <p className="font-ceremonial-eyebrow text-[10px] font-bold text-[#9E3B24]">
                         Devotee Gratitude
                       </p>
-                      <p className="mt-0.5 text-sm text-umber">
+                      <p className="mt-0.5 text-sm text-[#5C534A]">
                         Would you like to share a short reflection about your
                         consultation?
                       </p>
@@ -1041,7 +1041,7 @@ export function BookingLookupClient() {
                       type="button"
                       aria-expanded={isReflectionOpen}
                       onClick={() => setIsReflectionOpen((prev) => !prev)}
-                      className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center border border-border-strong bg-ivory px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-kumkum hover:text-kumkum sm:w-auto sm:text-sm"
+                      className="inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#C59B27]/55 bg-[#FAF6F0] px-5 py-2 text-xs font-semibold text-[#1E1B18] transition-colors hover:border-[#9E3B24] hover:text-[#9E3B24] sm:w-auto sm:text-sm"
                     >
                       {isReflectionOpen
                         ? "Hide Reflection Form"
@@ -1116,10 +1116,10 @@ export function BookingLookupClient() {
                 {hasCeremonyCoordination ? (
                   <section
                     aria-labelledby="inquiry-muhurat-guidance-heading"
-                    className="space-y-3 border border-[#C88A2B] bg-[#FAF6F0] p-5 md:p-6"
+                    className="temple-card-ivory gold-shimmer-border space-y-3 rounded-2xl p-5 md:p-6"
                   >
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C88A2B]">
-                      FINALIZED MUHURAT &amp; SACRED ARRANGEMENTS
+                    <p className="font-ceremonial-eyebrow text-[10px] font-bold text-[#9E3B24]">
+                      Finalized Muhurat &amp; Sacred Arrangements
                     </p>
                     <h2
                       id="inquiry-muhurat-guidance-heading"
@@ -1129,8 +1129,8 @@ export function BookingLookupClient() {
                     </h2>
 
                     {confirmedMuhurat ? (
-                      <div className="border border-border-subtle bg-[#F3ECE1] px-4 py-3">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7A1C1C]">
+                      <div className="rounded-xl border border-[#C59B27]/40 bg-[#F2E9DC] px-4 py-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9E3B24]">
                           Finalized Muhurat &amp; IST Timing
                         </p>
                         <p className="mt-1 text-sm font-semibold text-[#231B15] md:text-base">
@@ -1151,7 +1151,7 @@ export function BookingLookupClient() {
                           href={streamUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-[44px] w-full items-center justify-center border border-[#7A1C1C] bg-[#7A1C1C] px-5 py-2.5 text-sm font-semibold text-[#FAF6F0] transition-colors hover:bg-[#611515] sm:w-auto"
+                          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-[#9E3B24] px-5 py-2.5 text-sm font-semibold text-[#FAF6F0] transition-colors hover:bg-[#822E1A] sm:w-auto"
                         >
                           Join Live E-Pooja / Satsang Room ↗
                         </a>
@@ -1206,13 +1206,13 @@ export function BookingLookupClient() {
                 </section>
 
                 {/* Collapsible Devotee Reflection Submission */}
-                <div className="no-print border border-border-subtle bg-parchment/60 p-4 sm:p-5 space-y-4">
+                <div className="no-print temple-card-ivory gold-shimmer-border space-y-4 rounded-2xl p-4 sm:p-5">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-marigold">
+                      <p className="font-ceremonial-eyebrow text-[10px] font-bold text-[#9E3B24]">
                         Devotee Gratitude
                       </p>
-                      <p className="mt-0.5 text-sm text-umber">
+                      <p className="mt-0.5 text-sm text-[#5C534A]">
                         Share a brief blessing or reflection from your ceremony
                         or Katha coordination.
                       </p>
@@ -1221,7 +1221,7 @@ export function BookingLookupClient() {
                       type="button"
                       aria-expanded={isReflectionOpen}
                       onClick={() => setIsReflectionOpen((prev) => !prev)}
-                      className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center border border-border-strong bg-ivory px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-kumkum hover:text-kumkum sm:w-auto sm:text-sm"
+                      className="inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#C59B27]/55 bg-[#FAF6F0] px-5 py-2 text-xs font-semibold text-[#1E1B18] transition-colors hover:border-[#9E3B24] hover:text-[#9E3B24] sm:w-auto sm:text-sm"
                     >
                       {isReflectionOpen
                         ? "Hide Reflection Form"

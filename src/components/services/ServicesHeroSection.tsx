@@ -2,105 +2,116 @@
 
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
-import { SACRED_COPY } from "@/lib/i18n";
-
-const SECTION_JUMP_LINKS = [
-  { href: "#astrology-vastu", label: "Astrology & Vastu" },
-  { href: "#pooja-epooja", label: "Pooja & Live E-Pooja" },
-  { href: "#bhagwat-katha", label: "Shrimad Bhagwat Katha" },
-] as const;
+import { CountryFlag } from "@/components/ui/CountryFlag";
+import { EditorialBackground } from "@/components/ui/EditorialBackground";
+import { SacredTabPill } from "@/components/ui/MotionPrimitives";
 
 export function ServicesHeroSection() {
-  const { locale } = useAppStore();
-  const { currency, timezoneShort } = usePreferences();
-  const copy = SACRED_COPY[locale].servicesPage;
-  const dualTrackCopy = SACRED_COPY[locale].dualTrack;
+  const { preferredCurrency, setPreferredCurrency } = useAppStore();
+  const { setCurrency, timezoneShort } = usePreferences();
+
+  const isIndiaCurrency = preferredCurrency === "INR";
+
+  const selectRegionCurrency = (next: "INR" | "USD") => {
+    setPreferredCurrency(next);
+    setCurrency(next);
+  };
 
   return (
-    <section
-      aria-labelledby="services-hero-heading"
-      className="border-b border-border-subtle bg-ivory pt-12 pb-12 md:pt-20 md:pb-16"
-    >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] leading-relaxed text-marigold">
-            {copy.eyebrow}
-          </p>
-
-          <h1
-            id="services-hero-heading"
-            className="mt-3 font-display text-4xl font-semibold leading-snug tracking-tight text-ink md:text-5xl"
-          >
-            {copy.title}
-          </h1>
-
-          <p className="mt-4 text-base leading-relaxed text-umber md:text-lg">
-            {copy.subtitle}
-          </p>
-        </div>
-
-        {/* Two-Track Mini Overview Strip */}
-        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="rounded-2xl border border-border-subtle bg-parchment/80 p-5">
-            <div className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="h-2 w-2 rounded-full bg-kumkum"
-              />
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-kumkum">
-                {dualTrackCopy.track1Badge}
+    <section aria-labelledby="services-hero-heading">
+      <EditorialBackground
+        variant="temple-obsidian"
+        showSwissGrid
+        className="border-b border-[#C59B27]/35 py-10 md:py-14"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div className="max-w-2xl">
+              <p className="font-ceremonial-eyebrow text-xs font-bold text-[#F0D278]">
+                SACRED OFFERINGS &amp; CLEAR FEES
               </p>
-            </div>
-            <h2 className="mt-2 font-display text-xl font-semibold leading-snug text-ink">
-              {dualTrackCopy.track1Title}
-            </h2>
-            <p className="mt-1 text-sm leading-relaxed text-umber tabular-nums">
-              {currency === "INR"
-                ? "INR (₹)"
-                : currency === "GBP"
-                  ? "GBP (£)"
-                  : "USD ($)"} • {timezoneShort} —{" "}
-              {dualTrackCopy.track1Description}
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-border-subtle bg-parchment/80 p-5">
-            <div className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="h-2 w-2 rounded-full bg-marigold"
-              />
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-umber">
-                {dualTrackCopy.track2Badge}
-              </p>
-            </div>
-            <h2 className="mt-2 font-display text-xl font-semibold leading-snug text-ink">
-              {dualTrackCopy.track2Title}
-            </h2>
-            <p className="mt-1 text-sm leading-relaxed text-umber">
-              {copy.inquiryPriceNote}. {dualTrackCopy.track2Description}
-            </p>
-          </div>
-        </div>
-
-        {/* Mobile-Friendly Section Jump Links */}
-        <div className="-mx-4 overflow-x-auto px-4 pr-8 pt-6 no-scrollbar mobile-tab-fade sm:mx-0 sm:px-0 sm:pr-0">
-          <nav
-            aria-label="Service category jump links"
-            className="inline-flex min-w-full flex-nowrap items-center gap-2.5 pb-1 sm:flex-wrap"
-          >
-            {SECTION_JUMP_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-[#C59B27]/35 bg-parchment/70 px-5 py-2 text-sm font-medium text-ink transition-colors hover:border-marigold hover:bg-parchment hover:text-kumkum"
+              <h1
+                id="services-hero-heading"
+                className="mt-2 font-display text-3xl font-semibold leading-tight tracking-tight text-[#FAF6F0] sm:text-4xl lg:text-[2.75rem]"
               >
-                {link.label}
-              </a>
-            ))}
-          </nav>
+                Choose Your Guidance or Ceremony
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-[#D8CBB8] sm:text-base">
+                Transparent consultation slots synced to your local clock, or
+                direct desk coordination for Yagnas, Pujas &amp; Katha.
+              </p>
+            </div>
+
+            {/* Interactive Currency Switcher (India ₹ | NRI $) */}
+            <div className="flex flex-col items-start gap-2 md:items-end">
+              <div
+                role="tablist"
+                aria-label="Select region currency"
+                className="inline-flex items-center gap-1 rounded-full border border-[#C59B27]/55 bg-[#120A07]/85 p-1 shadow-[var(--shadow-temple-dark)]"
+              >
+                <SacredTabPill
+                  layoutId="services-hero-currency-pill"
+                  isActive={isIndiaCurrency}
+                  onClick={() => selectRegionCurrency("INR")}
+                  activeBgClassName="border border-[#F0D278]/70 bg-[#9E3B24] shadow-sm"
+                  inactiveClassName="border border-transparent bg-transparent text-[#D8CBB8] hover:text-[#FAF6F0]"
+                  activeTextClassName="text-[#FAF6F0]"
+                  className="min-h-[40px] px-4 py-1.5 text-xs font-semibold sm:text-sm"
+                >
+                  <CountryFlag
+                    code="IN"
+                    className="h-3 w-4 shrink-0 rounded-[2px] border border-white/15"
+                  />
+                  <span>India ₹</span>
+                </SacredTabPill>
+
+                <SacredTabPill
+                  layoutId="services-hero-currency-pill"
+                  isActive={!isIndiaCurrency}
+                  onClick={() => selectRegionCurrency("USD")}
+                  activeBgClassName="border border-[#F0D278]/70 bg-[#9E3B24] shadow-sm"
+                  inactiveClassName="border border-transparent bg-transparent text-[#D8CBB8] hover:text-[#FAF6F0]"
+                  activeTextClassName="text-[#FAF6F0]"
+                  className="min-h-[40px] px-4 py-1.5 text-xs font-semibold sm:text-sm"
+                >
+                  <svg
+                    viewBox="0 0 18 18"
+                    fill="none"
+                    className="h-3.5 w-3.5 shrink-0 text-[#F0D278]"
+                    aria-hidden="true"
+                  >
+                    <circle
+                      cx="9"
+                      cy="9"
+                      r="6.75"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                    />
+                    <path
+                      d="M9 2.25C10.9 4.2 11.8 6.45 11.8 9C11.8 11.55 10.9 13.8 9 15.75M9 2.25C7.1 4.2 6.2 6.45 6.2 9C6.2 11.55 7.1 13.8 9 15.75M2.5 9H15.5"
+                      stroke="currentColor"
+                      strokeWidth="1.15"
+                    />
+                  </svg>
+                  <span>NRI $</span>
+                </SacredTabPill>
+              </div>
+
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-medium tabular-sacred text-[#E8C973]">
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full bg-[#F0D278]"
+                />
+                <span>
+                  {isIndiaCurrency
+                    ? "India Track: ₹501 Kundli • ₹2,100 Vastu • Anchor IST"
+                    : `Overseas NRI: $25 Kundli • $51 Vastu • Syncs to ${timezoneShort}`}
+                </span>
+              </p>
+            </div>
+          </div>
         </div>
-      </div>
+      </EditorialBackground>
     </section>
   );
 }

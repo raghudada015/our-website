@@ -121,7 +121,7 @@ const DEFAULT_INQUIRY_LABEL = "Connect for Muhurat & Dakshina";
 
 /**
  * Formats an integer minor-unit MoneyAmount using locale-appropriate currency grouping
- * (e.g., ₹1,100 in en-IN and $31 in en-US; decimals shown only when non-zero or forced).
+ * (e.g., ₹501 in en-IN and $25 in en-US; decimals shown only when non-zero or forced).
  * Returns a clean inquiry label if money is null/undefined.
  */
 export function formatMoney(
@@ -278,9 +278,17 @@ export function formatServicePriceLabel(
 }
 
 /**
+ * Returns true for flagship fixed-slot consultations highlighted at the top hero tier
+ * (Complete Janma Kundli / Horoscope and Vastu Shastra Consultation).
+ */
+export function isFlagshipConsultation(service: Service): boolean {
+  return isFixedSlotService(service) && service.isFeatured;
+}
+
+/**
  * Returns the track-aware session label for fixed-slot consultations.
  * India (INR) cards never display a strict minute limit ("15 mins"),
- * while Overseas/NRI (USD/GBP) cards explicitly highlight the 15-Minute Call & Kundli Analysis.
+ * while Overseas/NRI (USD/GBP) cards explicitly highlight the call duration & analysis.
  */
 export function getConsultationSessionLabel(
   service: Service,

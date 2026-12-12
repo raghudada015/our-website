@@ -9,6 +9,11 @@ import {
   MagneticGoldButton,
   useSafeReducedMotion,
 } from "@/components/ui/MotionPrimitives";
+import {
+  KundliChartArtwork,
+  MorpankhPothiArtwork,
+  VastuMandalaArtwork,
+} from "@/components/ui/SacredIllustrations";
 import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
 import {
   ENABLE_MULTI_LANGUAGE_SWITCHER,
@@ -24,7 +29,7 @@ import { usePreferences, type DisplayCurrency } from "./PreferencesProvider";
 
 const WHATSAPP_DESK_URL = ACHARYA_PROFILE.whatsappUrl;
 
-type DrawerLinkIcon =
+type SanctuaryNavKind =
   | "home"
   | "services"
   | "katha"
@@ -32,108 +37,127 @@ type DrawerLinkIcon =
   | "about"
   | "contact";
 
-const MOBILE_DRAWER_LINKS: ReadonlyArray<{
+const EXPLORE_SANCTUARY_LINKS: ReadonlyArray<{
   href: string;
   title: string;
   subtitle: string;
-  icon: DrawerLinkIcon;
+  kind: SanctuaryNavKind;
 }> = [
   {
     href: "/",
     title: "Home",
     subtitle: "Consultation overview, tracks & highlights",
-    icon: "home",
+    kind: "home",
   },
   {
     href: "/services",
     title: "Services & Fees",
     subtitle: "Kundli, Milan, Vastu & Palmistry • ₹501 / $25",
-    icon: "services",
+    kind: "services",
   },
   {
     href: "/katha",
     title: "Shrimad Bhagwat Katha",
     subtitle: "7-day Saptah & global community Satsangs",
-    icon: "katha",
+    kind: "katha",
   },
   {
     href: "/media",
     title: "Sacred Videos",
     subtitle: "315+ YouTube Kathas, Pooja & Gau Seva reels",
-    icon: "media",
+    kind: "media",
   },
   {
     href: "/about",
     title: "About Raghu Dada",
     subtitle: "Bhagwatacharya lineage & Sattvik Jyotish ethos",
-    icon: "about",
+    kind: "about",
   },
   {
     href: "/contact",
     title: "Contact Desk",
     subtitle: "Plan Live E-Pooja, Yagya & private inquiries",
-    icon: "contact",
+    kind: "contact",
   },
 ];
 
-function DrawerNavIcon({ kind }: { kind: DrawerLinkIcon }) {
+function SanctuaryLinkArtwork({ kind }: { kind: SanctuaryNavKind }) {
   switch (kind) {
     case "home":
       return (
-        <svg viewBox="0 0 20 20" fill="none" className="h-4.5 w-4.5" aria-hidden="true">
+        <svg viewBox="0 0 36 36" fill="none" className="h-7 w-7" aria-hidden="true">
+          <circle cx="18" cy="18" r="15" fill="#FAF6F0" stroke="#C59B27" strokeWidth="1.5" />
           <path
-            d="M3.5 9.2L10 3.5l6.5 5.7v6.8a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V9.2Z"
-            stroke="currentColor"
-            strokeWidth="1.4"
+            d="M10.5 18L18 11.2L25.5 18"
+            stroke="#9E3B24"
+            strokeWidth="1.7"
+            strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <path d="M8 17v-5h4v5" stroke="#C59B27" strokeWidth="1.3" />
-        </svg>
-      );
-    case "services":
-      return (
-        <svg viewBox="0 0 20 20" fill="none" className="h-4.5 w-4.5" aria-hidden="true">
-          <rect x="3" y="3" width="14" height="14" rx="2" stroke="currentColor" strokeWidth="1.4" />
-          <polygon points="10,3 17,10 10,17 3,10" stroke="#C59B27" strokeWidth="1.3" />
-        </svg>
-      );
-    case "katha":
-      return (
-        <svg viewBox="0 0 20 20" fill="none" className="h-4.5 w-4.5" aria-hidden="true">
           <path
-            d="M3.5 5.5A1.5 1.5 0 0 1 5 4h4.2c.5 0 .8.3.8.8v11a1.5 1.5 0 0 0-1.5-1.5H3.5v-8.8Zm13 0A1.5 1.5 0 0 0 15 4h-4.2c-.5 0-.8.3-.8.8v11a1.5 1.5 0 0 1 1.5-1.5h5v-8.8Z"
-            stroke="currentColor"
-            strokeWidth="1.4"
+            d="M13 17.5V24.5H23V17.5"
+            stroke="#9E3B24"
+            strokeWidth="1.5"
             strokeLinejoin="round"
           />
-        </svg>
-      );
-    case "media":
-      return (
-        <svg viewBox="0 0 20 20" fill="none" className="h-4.5 w-4.5" aria-hidden="true">
-          <rect x="2.5" y="4" width="15" height="12" rx="2.5" stroke="currentColor" strokeWidth="1.4" />
-          <path d="M8.5 7.5L13 10l-4.5 2.5V7.5Z" fill="#C59B27" />
-        </svg>
-      );
-    case "about":
-      return (
-        <svg viewBox="0 0 20 20" fill="none" className="h-4.5 w-4.5" aria-hidden="true">
-          <circle cx="10" cy="7" r="3" stroke="currentColor" strokeWidth="1.4" />
           <path
-            d="M4.5 16.5c.8-2.8 2.8-4.2 5.5-4.2s4.7 1.4 5.5 4.2"
+            d="M18 14.5V16.8"
             stroke="#C59B27"
-            strokeWidth="1.4"
+            strokeWidth="1.5"
             strokeLinecap="round"
           />
         </svg>
       );
+    case "services":
+      return (
+        <svg viewBox="0 0 36 36" fill="none" className="h-7 w-7" aria-hidden="true">
+          <rect x="4" y="4" width="12" height="12" rx="3" stroke="#9E3B24" strokeWidth="1.5" fill="#FAF6F0" />
+          <rect x="20" y="4" width="12" height="12" rx="3" stroke="#C59B27" strokeWidth="1.5" fill="#FAF6F0" />
+          <rect x="4" y="20" width="12" height="12" rx="3" stroke="#C59B27" strokeWidth="1.5" fill="#FAF6F0" />
+          <rect x="20" y="20" width="12" height="12" rx="3" stroke="#9E3B24" strokeWidth="1.5" fill="#9E3B24" fillOpacity="0.12" />
+        </svg>
+      );
+    case "katha":
+      return <MorpankhPothiArtwork className="h-7 w-7" />;
+    case "media":
+      return (
+        <svg viewBox="0 0 36 36" fill="none" className="h-7 w-7" aria-hidden="true">
+          <circle cx="18" cy="18" r="15" fill="#FAF6F0" stroke="#C59B27" strokeWidth="1.5" />
+          <path d="M14.5 12L24.5 18L14.5 24V12Z" fill="#9E3B24" />
+        </svg>
+      );
+    case "about":
+      return (
+        <svg viewBox="0 0 36 36" fill="none" className="h-7 w-7" aria-hidden="true">
+          <circle cx="18" cy="18" r="15" fill="#FAF6F0" stroke="#C59B27" strokeWidth="1.5" />
+          <path
+            d="M15 9C15 16 14 21 18 25C22 21 21 16 21 9"
+            stroke="#9E3B24"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+          <circle cx="18" cy="17.5" r="2.2" fill="#9E3B24" />
+          <circle cx="18" cy="11.5" r="1.4" fill="#C59B27" />
+        </svg>
+      );
     case "contact":
       return (
-        <svg viewBox="0 0 20 20" fill="none" className="h-4.5 w-4.5" aria-hidden="true">
+        <svg viewBox="0 0 36 36" fill="none" className="h-7 w-7" aria-hidden="true">
+          <circle cx="18" cy="18" r="15" fill="#FAF6F0" stroke="#C59B27" strokeWidth="1.5" />
+          <rect
+            x="9.5"
+            y="12"
+            width="17"
+            height="12"
+            rx="2.5"
+            stroke="#9E3B24"
+            strokeWidth="1.5"
+          />
           <path
-            d="M4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5v7A1.5 1.5 0 0 1 14.5 14H8l-4 3v-3.5"
-            stroke="currentColor"
-            strokeWidth="1.4"
+            d="M10.5 13.2L18 19L25.5 13.2"
+            stroke="#9E3B24"
+            strokeWidth="1.5"
+            strokeLinecap="round"
             strokeLinejoin="round"
           />
         </svg>
@@ -175,7 +199,7 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 h-16 border-b border-[var(--gold-hairline)] bg-[#FAF6F0]/92 backdrop-blur-md md:h-auto">
+      <header className="sticky top-0 z-40 min-h-[60px] border-b border-[var(--gold-hairline)] bg-[#FAF6F0]/90 py-2 backdrop-blur-xl md:min-h-0 md:py-0">
         <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-2 px-3 sm:px-6 md:h-auto md:gap-3 md:py-3 lg:px-8">
           {/* Sacred Brand Lockup */}
           <NavbarBrandLockup
@@ -214,41 +238,8 @@ export function Navbar() {
             })}
           </nav>
 
-          {/* Right Controls: Mobile Compact Toggle + Desktop Actions */}
+          {/* Right Controls: Mobile Menu Button Only | Desktop Actions */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-            {/* Compact Mobile Currency Pill (₹ / $ / £) */}
-            <div
-              role="group"
-              aria-label="Mobile currency toggle"
-              className="inline-flex items-center rounded-full border border-[#C59B27]/45 bg-parchment/90 p-0.5 tabular-nums shadow-[var(--shadow-subtle)] md:hidden"
-            >
-              {(
-                [
-                  { code: "INR", symbol: "₹", label: "Indian Rupees" },
-                  { code: "USD", symbol: "$", label: "US Dollars" },
-                  { code: "GBP", symbol: "£", label: "British Pounds" },
-                ] as const
-              ).map((item) => {
-                const isSelected = activeCurrency === item.code;
-                return (
-                  <button
-                    key={item.code}
-                    type="button"
-                    aria-label={item.label}
-                    aria-pressed={isSelected}
-                    onClick={() => selectCurrency(item.code)}
-                    className={`inline-flex h-7 min-w-[26px] cursor-pointer items-center justify-center rounded-full px-1.5 text-xs font-bold transition-colors ${
-                      isSelected
-                        ? "bg-kumkum text-ivory"
-                        : "text-umber hover:text-ink"
-                    }`}
-                  >
-                    {item.symbol}
-                  </button>
-                );
-              })}
-            </div>
-
             {/* Desktop Currency Switcher (INR / USD / GBP) */}
             <div
               role="group"
@@ -427,114 +418,198 @@ export function Navbar() {
                 </button>
               </div>
 
-              {/* Scrollable Sheet Content */}
-              <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-5">
-                {/* Top 2 Large Visual Quick-Action Tiles */}
-                <div className="grid grid-cols-2 gap-2.5">
-                  <Link
-                    href="/book"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex min-h-[82px] flex-col justify-between rounded-2xl border border-[#9E3B24] bg-[#9E3B24] p-3.5 text-[#FAF6F0] shadow-[var(--shadow-card)] transition-colors hover:bg-[#822E1A]"
+              {/* Scrollable Visual Card-Grid App Sheet */}
+              <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
+                {/* Quick Actions Dock (Book Slot, All Services, WhatsApp) */}
+                <div>
+                  <p className="font-ceremonial-eyebrow mb-2 px-0.5 text-[10px] font-bold text-marigold">
+                    Quick Actions
+                  </p>
+                  <div
+                    className="grid grid-cols-3 gap-1.5 rounded-2xl border border-[#C59B27]/50 bg-[#1A120E] p-1.5"
+                    style={{ boxShadow: "var(--shadow-temple-dark)" }}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FAF6F0]/15 text-[#E5C158]">
-                        <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" aria-hidden="true">
-                          <rect x="3" y="4.5" width="14" height="12.5" rx="2" stroke="currentColor" strokeWidth="1.5" />
-                          <path d="M6.5 2.75V5.5M13.5 2.75V5.5M3 8.25H17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                        </svg>
-                      </span>
-                      <span className="rounded-full bg-[#FAF6F0]/18 px-2 py-0.5 text-[10px] font-bold tabular-nums text-[#E5C158]">
-                        ₹501 / $25
-                      </span>
-                    </div>
-                    <div className="mt-2">
-                      <p className="font-display text-base font-semibold leading-tight">
-                        Book Consultation
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-[#FAF6F0]/80">
-                        Live calendar slot →
-                      </p>
-                    </div>
-                  </Link>
+                    <Link
+                      href="/book"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="inline-flex min-h-[46px] flex-col items-center justify-center gap-1 rounded-xl border border-[#D9B343]/55 bg-gradient-to-br from-[#9E3B24] to-[#7A2715] px-2 py-2 text-[11px] font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-colors hover:from-[#822E1A] hover:to-[#651E0F]"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        className="h-4 w-4 shrink-0 text-[#F0D278]"
+                      >
+                        <rect
+                          x="3"
+                          y="4.5"
+                          width="14"
+                          height="12.5"
+                          rx="2"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                        />
+                        <path
+                          d="M6.5 2.75V5.5M13.5 2.75V5.5M3 8.25H17"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      <span className="truncate">Book Slot</span>
+                    </Link>
 
-                  <Link
-                    href="/track"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex min-h-[82px] flex-col justify-between rounded-2xl border border-[var(--gold-hairline)] bg-parchment p-3.5 text-ink shadow-[var(--shadow-subtle)] transition-colors hover:border-marigold"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#C59B27]/40 bg-ivory text-kumkum">
-                        <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" aria-hidden="true">
-                          <circle cx="10" cy="10" r="6.5" stroke="currentColor" strokeWidth="1.4" />
-                          <path d="M10 6.5V10l2.5 1.5" stroke="#C59B27" strokeWidth="1.4" strokeLinecap="round" />
-                        </svg>
-                      </span>
-                      <span className="rounded-full border border-[#C59B27]/45 bg-ivory px-2 py-0.5 text-[10px] font-semibold tabular-nums text-kumkum">
-                        RD-...
-                      </span>
-                    </div>
-                    <div className="mt-2">
-                      <p className="font-display text-base font-semibold leading-tight text-ink">
-                        Track / Reschedule
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-umber">
-                        Manage booking →
-                      </p>
-                    </div>
-                  </Link>
+                    <Link
+                      href="/services"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`inline-flex min-h-[46px] flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-semibold transition-colors ${
+                        pathname === "/services"
+                          ? "border-[#D9B343] bg-[#281712] text-[#F0D278]"
+                          : "border-[#C59B27]/35 bg-[#281712]/80 text-[#FAF6F0] hover:border-[#D9B343]"
+                      }`}
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        className="h-4 w-4 shrink-0 text-[#D9B343]"
+                      >
+                        <rect
+                          x="3"
+                          y="3"
+                          width="14"
+                          height="14"
+                          rx="2"
+                          stroke="currentColor"
+                          strokeWidth="1.4"
+                        />
+                        <polygon
+                          points="10,3 17,10 10,17 3,10"
+                          stroke="#FAF6F0"
+                          strokeOpacity="0.7"
+                          strokeWidth="1.2"
+                        />
+                      </svg>
+                      <span className="truncate">All Services</span>
+                    </Link>
+
+                    <a
+                      href={WHATSAPP_DESK_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="inline-flex min-h-[46px] flex-col items-center justify-center gap-1 rounded-xl border border-[#C59B27]/35 bg-[#281712]/80 px-2 py-2 text-[11px] font-semibold text-[#FAF6F0] transition-colors hover:border-[#D9B343]"
+                    >
+                      <SocialBrandIcon
+                        platform="whatsapp"
+                        className="h-4 w-4 shrink-0"
+                      />
+                      <span className="truncate">WhatsApp</span>
+                    </a>
+                  </div>
                 </div>
 
-                {/* Icon-Led Navigation Links with Subtitles */}
-                <nav aria-label="Mobile navigation" className="space-y-1.5">
-                  <p className="font-ceremonial-eyebrow px-1 text-[10px] font-bold text-marigold">
+                {/* Top 2 Flagship Fast-Book Tiles */}
+                <div>
+                  <p className="font-ceremonial-eyebrow mb-2 px-0.5 text-[10px] font-bold text-marigold">
+                    Flagship Fast-Book
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <Link
+                      href="/book?service=complete-janma-kundli-life-guidance"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="temple-card-dark flex min-h-[104px] flex-col justify-between rounded-2xl p-3.5 transition-transform active:scale-[0.99]"
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#C59B27]/40 bg-[#FAF6F0]">
+                          <KundliChartArtwork className="h-6 w-6" />
+                        </span>
+                        <span className="rounded-full bg-[#C59B27]/20 px-2 py-0.5 text-[10px] font-bold tabular-nums text-[#F0D278]">
+                          ₹501 / $25
+                        </span>
+                      </div>
+                      <div className="mt-2.5">
+                        <p className="font-display text-base font-semibold leading-tight text-[#FAF6F0]">
+                          Janma Kundli
+                        </p>
+                        <p className="mt-0.5 text-[10px] text-[#D5C5B2]">
+                          Flagship Reading →
+                        </p>
+                      </div>
+                    </Link>
+
+                    <Link
+                      href="/book?service=home-commercial-vastu-shastra-consultation"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="temple-card-ivory flex min-h-[104px] flex-col justify-between rounded-2xl p-3.5 transition-transform active:scale-[0.99]"
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#C59B27]/45 bg-[#FAF6F0]">
+                          <VastuMandalaArtwork className="h-6 w-6" />
+                        </span>
+                        <span className="rounded-full bg-[#9E3B24]/12 px-2 py-0.5 text-[10px] font-bold tabular-nums text-kumkum">
+                          ₹2,100 / $51
+                        </span>
+                      </div>
+                      <div className="mt-2.5">
+                        <p className="font-display text-base font-semibold leading-tight text-ink">
+                          Vastu Shastra
+                        </p>
+                        <p className="mt-0.5 text-[10px] text-umber">
+                          Floor-Plan Review →
+                        </p>
+                      </div>
+                    </Link>
+                  </div>
+                </div>
+
+                {/* Explore Sanctuary Vertical Navigation List */}
+                <nav aria-label="Mobile navigation">
+                  <p className="font-ceremonial-eyebrow mb-2 px-0.5 text-[10px] font-bold text-marigold">
                     Explore Sanctuary
                   </p>
-                  {MOBILE_DRAWER_LINKS.map((item) => {
-                    const active = isActiveRoute(pathname, item.href);
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={() => setMobileMenuOpen(false)}
-                        aria-current={active ? "page" : undefined}
-                        className={`flex min-h-[54px] items-center gap-3 rounded-2xl border px-3 py-2.5 transition-colors ${
-                          active
-                            ? "border-[#C59B27]/65 bg-parchment shadow-[var(--shadow-subtle)]"
-                            : "border-transparent bg-ivory/70 hover:border-[#C59B27]/35 hover:bg-parchment/60"
-                        }`}
-                      >
-                        <span
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
+                  <div className="space-y-2">
+                    {EXPLORE_SANCTUARY_LINKS.map((item) => {
+                      const active = isActiveRoute(pathname, item.href);
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setMobileMenuOpen(false)}
+                          aria-current={active ? "page" : undefined}
+                          className={`group flex min-h-[58px] items-center justify-between gap-3 rounded-2xl border px-3 py-2.5 transition-colors ${
                             active
-                              ? "border-kumkum bg-kumkum text-ivory"
-                              : "border-[#C59B27]/35 bg-parchment text-kumkum"
+                              ? "border-kumkum bg-parchment shadow-[var(--shadow-subtle)]"
+                              : "border-[#C59B27]/35 bg-ivory hover:border-marigold hover:bg-parchment/60"
                           }`}
                         >
-                          <DrawerNavIcon kind={item.icon} />
-                        </span>
-                        <span className="min-w-0 flex-1">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/30 bg-parchment/60">
+                            <SanctuaryLinkArtwork kind={item.kind} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span
+                              className={`block font-display text-sm font-semibold leading-tight ${
+                                active ? "text-kumkum" : "text-ink"
+                              }`}
+                            >
+                              {item.title}
+                            </span>
+                            <span className="mt-0.5 block text-[11px] leading-snug text-umber">
+                              {item.subtitle}
+                            </span>
+                          </span>
                           <span
-                            className={`block font-display text-base font-semibold leading-tight ${
-                              active ? "text-kumkum" : "text-ink"
+                            aria-hidden="true"
+                            className={`shrink-0 text-sm font-semibold transition-transform group-hover:translate-x-0.5 ${
+                              active ? "text-kumkum" : "text-marigold"
                             }`}
                           >
-                            {item.title}
+                            →
                           </span>
-                          <span className="mt-0.5 block truncate text-[11px] text-umber">
-                            {item.subtitle}
-                          </span>
-                        </span>
-                        <span
-                          aria-hidden="true"
-                          className={`text-xs font-semibold ${
-                            active ? "text-kumkum" : "text-marigold"
-                          }`}
-                        >
-                          →
-                        </span>
-                      </Link>
-                    );
-                  })}
+                        </Link>
+                      );
+                    })}
+                  </div>
                 </nav>
 
                 {/* Currency & Region Sync Box */}
@@ -620,21 +695,29 @@ export function Navbar() {
                 </div>
               </div>
 
-              {/* Sticky Drawer Bottom Bar: WhatsApp + Official YouTube & Instagram */}
-              <div className="border-t border-[var(--gold-hairline)] bg-parchment/90 px-4 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
-                <a
-                  href={WHATSAPP_DESK_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-kumkum bg-ivory px-4 py-2 text-sm font-semibold text-ink shadow-[var(--shadow-subtle)] transition-colors hover:border-marigold hover:text-kumkum"
-                >
-                  <SocialBrandIcon platform="whatsapp" className="h-4.5 w-4.5 shrink-0" />
-                  <span>WhatsApp Desk</span>
-                  <span className="text-xs font-medium tabular-nums text-umber">
-                    {ACHARYA_PROFILE.kathaContactDisplay}
-                  </span>
-                </a>
+              {/* Sticky Drawer Bottom Bar: 1-Tap Track Booking + WhatsApp Desk */}
+              <div className="border-t border-[var(--gold-hairline)] bg-parchment/90 px-4 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <Link
+                    href="/track"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border border-[#C59B27]/55 bg-ivory px-4 py-2 text-xs font-semibold text-kumkum transition-colors hover:border-kumkum"
+                  >
+                    <span>Track Booking (RD-...)</span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
+
+                  <a
+                    href={WHATSAPP_DESK_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border border-kumkum bg-kumkum px-4 py-2 text-xs font-semibold text-ivory shadow-[var(--shadow-subtle)] transition-colors hover:bg-kumkum-hover"
+                  >
+                    <SocialBrandIcon platform="whatsapp" className="h-4 w-4 shrink-0" />
+                    <span>WhatsApp Desk ({ACHARYA_PROFILE.kathaContactDisplay})</span>
+                  </a>
+                </div>
 
                 <div className="mt-2.5 flex items-center justify-between gap-2 px-1">
                   <Link

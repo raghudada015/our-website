@@ -2,6 +2,11 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
+import {
+  clampStarRating,
+  SacredStarRatingDisplay,
+  SacredStarRatingInput,
+} from "@/components/ui/SacredStarRating";
 import type {
   DevoteeReflection,
   ReflectionOfferingCategory,
@@ -27,6 +32,7 @@ interface ReflectionFormState {
   country: string;
   region: ReflectionRegion;
   offeringCategory: ReflectionOfferingCategory;
+  rating: number;
   quote: string;
   isFeatured: boolean;
   isPublished: boolean;
@@ -40,6 +46,7 @@ function createEmptyReflectionForm(): ReflectionFormState {
     country: "",
     region: "India",
     offeringCategory: "Astrology & Kundli",
+    rating: 5,
     quote: "",
     isFeatured: false,
     isPublished: true,
@@ -95,6 +102,7 @@ export function ReflectionsManager() {
       country: item.country,
       region: item.region,
       offeringCategory: item.offeringCategory,
+      rating: clampStarRating(item.rating),
       quote: item.quote,
       isFeatured: item.isFeatured,
       isPublished: item.isPublished,
@@ -153,6 +161,7 @@ export function ReflectionsManager() {
       country,
       region: formState.region,
       offeringCategory: formState.offeringCategory,
+      rating: clampStarRating(formState.rating),
       quote,
       isFeatured: formState.isFeatured,
       isPublished: formState.isPublished,
@@ -371,6 +380,16 @@ export function ReflectionsManager() {
             </div>
 
             <div className="md:col-span-2">
+              <SacredStarRatingInput
+                idPrefix="ref-admin-rating"
+                value={formState.rating}
+                onChange={(nextRating) =>
+                  setFormState((prev) => ({ ...prev, rating: nextRating }))
+                }
+              />
+            </div>
+
+            <div className="md:col-span-2">
               <label
                 htmlFor="ref-quote"
                 className="block text-xs font-semibold uppercase tracking-[0.1em] text-umber"
@@ -463,6 +482,15 @@ export function ReflectionsManager() {
                   </span>
                   <span className="border border-border-subtle bg-[#FAF6F0] px-2.5 py-0.5 text-[11px] font-medium text-umber">
                     {item.region}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 border border-marigold/40 bg-[#FAF6F0] px-2.5 py-0.5 text-[11px] font-semibold text-ink">
+                    <SacredStarRatingDisplay
+                      rating={item.rating}
+                      sizeClassName="h-3.5 w-3.5"
+                    />
+                    <span className="tabular-nums">
+                      {clampStarRating(item.rating)}/5
+                    </span>
                   </span>
                   {item.isFeatured ? (
                     <span className="border border-marigold/55 bg-marigold/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#7A5012]">

@@ -11,6 +11,8 @@ export type EditorialBackgroundVariant =
   | "kundli-services"
   | "sandstone-process"
   | "deep-legacy"
+  | "temple-obsidian"
+  | "temple-maroon"
   | "testimonials-quote"
   | "sandalwood-cta"
   | "editorial-ivory";
@@ -128,32 +130,41 @@ export function EditorialBackground({
   children: ReactNode;
   className?: string;
 }) {
-  const isDark = variant === "deep-legacy";
+  const isDark =
+    variant === "deep-legacy" ||
+    variant === "temple-obsidian" ||
+    variant === "temple-maroon";
 
   const surfaceStyles: Record<EditorialBackgroundVariant, string> = {
     hero: "bg-[#FAF6F0]",
     "kundli-services": "bg-[#FDFBF7]",
-    "sandstone-process": "bg-[#F1E8DC]",
-    "deep-legacy": "bg-[#261712] text-[#FAF6F0]",
+    "sandstone-process": "bg-[#F2E9DC]",
+    "deep-legacy": "bg-[#281712] text-[#FAF6F0]",
+    "temple-obsidian": "bg-[#1A120E] text-[#FAF6F0]",
+    "temple-maroon": "bg-[#281712] text-[#FAF6F0]",
     "testimonials-quote": "bg-[#FAF6F0]",
-    "sandalwood-cta": "bg-[#EFE5D6]/55",
+    "sandalwood-cta": "bg-[#F2E9DC]/75",
     "editorial-ivory": "bg-[#FDFBF7]",
   };
 
   const vignetteStyle: Record<EditorialBackgroundVariant, string> = {
-    hero: "radial-gradient(circle at 75% 35%, rgba(232, 185, 100, 0.16), rgba(250, 246, 240, 0) 60%), radial-gradient(ellipse 50% 45% at 10% 80%, var(--sindoor-glow, rgba(158, 59, 36, 0.08)), transparent 65%)",
+    hero: "radial-gradient(circle at 75% 32%, rgba(217, 179, 67, 0.18), rgba(250, 246, 240, 0) 60%), radial-gradient(ellipse 52% 46% at 10% 82%, var(--sindoor-glow, rgba(158, 59, 36, 0.1)), transparent 65%)",
     "kundli-services":
-      "radial-gradient(ellipse 75% 50% at 50% 10%, rgba(232, 185, 100, 0.11), transparent 68%), linear-gradient(180deg, rgba(241, 232, 220, 0.28) 0%, rgba(253, 251, 247, 0) 30%)",
+      "radial-gradient(ellipse 75% 50% at 50% 10%, rgba(217, 179, 67, 0.12), transparent 68%), linear-gradient(180deg, rgba(242, 233, 220, 0.34) 0%, rgba(253, 251, 247, 0) 32%)",
     "sandstone-process":
-      "radial-gradient(ellipse 80% 60% at 50% 48%, rgba(250, 246, 240, 0.56), rgba(241, 232, 220, 0) 74%)",
+      "radial-gradient(ellipse 80% 60% at 50% 48%, rgba(250, 246, 240, 0.6), rgba(242, 233, 220, 0) 74%)",
     "deep-legacy":
-      "radial-gradient(ellipse 58% 60% at 28% 48%, rgba(197, 155, 39, 0.16), rgba(38, 23, 18, 0) 68%), radial-gradient(circle at 82% 72%, rgba(158, 59, 36, 0.26), rgba(38, 23, 18, 0) 58%)",
+      "radial-gradient(ellipse 62% 62% at 24% 44%, rgba(217, 179, 67, 0.18), rgba(40, 23, 18, 0) 68%), radial-gradient(circle at 82% 74%, rgba(158, 59, 36, 0.28), rgba(40, 23, 18, 0) 58%)",
+    "temple-obsidian":
+      "radial-gradient(ellipse 58% 54% at 78% 24%, rgba(217, 179, 67, 0.16), rgba(26, 18, 14, 0) 65%), radial-gradient(circle at 18% 76%, rgba(158, 59, 36, 0.24), rgba(26, 18, 14, 0) 62%)",
+    "temple-maroon":
+      "radial-gradient(ellipse 64% 58% at 50% 18%, rgba(217, 179, 67, 0.18), rgba(40, 23, 18, 0) 64%), radial-gradient(ellipse 55% 48% at 88% 82%, rgba(158, 116, 22, 0.16), transparent 65%)",
     "testimonials-quote":
-      "radial-gradient(ellipse 70% 55% at 18% 20%, rgba(232, 185, 100, 0.12), transparent 65%), radial-gradient(ellipse 60% 50% at 85% 85%, var(--sindoor-glow, rgba(158, 59, 36, 0.06)), transparent 65%)",
+      "radial-gradient(ellipse 70% 55% at 18% 20%, rgba(217, 179, 67, 0.13), transparent 65%), radial-gradient(ellipse 60% 50% at 85% 85%, var(--sindoor-glow, rgba(158, 59, 36, 0.08)), transparent 65%)",
     "sandalwood-cta":
-      "radial-gradient(ellipse 72% 62% at 50% 40%, rgba(250, 246, 240, 0.72), rgba(239, 229, 214, 0) 72%)",
+      "radial-gradient(ellipse 72% 62% at 50% 40%, rgba(250, 246, 240, 0.72), rgba(242, 233, 220, 0) 72%)",
     "editorial-ivory":
-      "radial-gradient(ellipse 68% 48% at 50% 0%, rgba(232, 185, 100, 0.1), transparent 65%)",
+      "radial-gradient(ellipse 68% 48% at 50% 0%, rgba(217, 179, 67, 0.12), transparent 65%)",
   };
 
   return (

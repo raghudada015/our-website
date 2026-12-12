@@ -43,38 +43,38 @@ export function TopDevotionalBar() {
 
   return (
     <div className="no-print border-b border-[var(--gold-hairline)] bg-parchment/90 text-xs text-ink">
-      <div className="mx-auto max-w-7xl px-3 py-1.5 sm:px-6 lg:px-8">
-        {/* Compact Single-Line Mobile Bar (< md) */}
-        <div className="flex items-center justify-between gap-2 md:hidden">
-          <p className="min-w-0 truncate font-serif text-[12px] font-semibold tracking-wide text-kumkum">
+      <div className="mx-auto max-w-7xl px-3 md:px-6 lg:px-8">
+        {/* Strictly 32px Single-Line Mobile Strip (< md) */}
+        <div className="flex h-8 items-center justify-between gap-2 overflow-hidden md:hidden">
+          <p className="min-w-0 truncate font-serif text-[11px] font-semibold tracking-wide text-kumkum">
             Radhe Radhe <span aria-hidden="true" className="text-marigold">•</span> Jay Dwarkadhish
           </p>
 
           <div
             role="group"
-            aria-label="Mobile region and currency selector"
-            className="inline-flex shrink-0 items-center rounded-full border border-[#C59B27]/45 bg-ivory/95 p-0.5 tabular-nums shadow-[var(--shadow-subtle)]"
+            aria-label="Mobile region and currency toggle"
+            className="inline-flex h-6 shrink-0 items-center rounded-full border border-[#C59B27]/45 bg-ivory/95 p-0.5 tabular-nums shadow-[var(--shadow-subtle)]"
           >
             <button
               type="button"
               onClick={() => selectMobileRegion("INR", "Asia/Kolkata")}
               aria-pressed={activeCurrency === "INR"}
-              className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded-full px-2 text-[10px] font-bold transition-colors ${
+              className={`inline-flex h-5 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2 text-[10px] font-bold leading-none transition-colors ${
                 activeCurrency === "INR"
                   ? "bg-kumkum text-ivory"
                   : "text-umber hover:text-ink"
               }`}
             >
               <CountryFlag code="IN" className="h-2.5 w-3.5 shrink-0 rounded-[1px]" />
-              <span>INR ₹</span>
+              <span>₹ INR</span>
             </button>
 
             <button
               type="button"
               onClick={() => selectMobileRegion("USD", "America/New_York")}
-              aria-pressed={activeCurrency === "USD"}
-              className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded-full px-2 text-[10px] font-bold transition-colors ${
-                activeCurrency === "USD"
+              aria-pressed={activeCurrency !== "INR"}
+              className={`inline-flex h-5 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2 text-[10px] font-bold leading-none transition-colors ${
+                activeCurrency !== "INR"
                   ? "bg-kumkum text-ivory"
                   : "text-umber hover:text-ink"
               }`}
@@ -92,27 +92,13 @@ export function TopDevotionalBar() {
                   strokeWidth="1.1"
                 />
               </svg>
-              <span>NRI $</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => selectMobileRegion("GBP", "Europe/London")}
-              aria-pressed={activeCurrency === "GBP"}
-              className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded-full px-2 text-[10px] font-bold transition-colors ${
-                activeCurrency === "GBP"
-                  ? "bg-kumkum text-ivory"
-                  : "text-umber hover:text-ink"
-              }`}
-            >
-              <CountryFlag code="UK" className="h-2.5 w-3.5 shrink-0 rounded-[1px]" />
-              <span>GBP £</span>
+              <span>$ USD</span>
             </button>
           </div>
         </div>
 
         {/* Full Desktop Devotional & Country/Timezone Bar (md+) */}
-        <div className="hidden items-center justify-between gap-x-4 md:flex">
+        <div className="hidden items-center justify-between gap-x-4 py-1.5 md:flex">
           {/* Sacred Devotional Header */}
           <div className="flex items-center gap-x-2.5 font-serif">
             <span

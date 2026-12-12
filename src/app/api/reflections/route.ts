@@ -3,8 +3,10 @@ import { apiError, apiOk } from "@/lib/apiResponse";
 import { INITIAL_DEVOTEE_REFLECTIONS } from "@/lib/mockData";
 import {
   getSupabaseAdminClient,
+  isMissingRatingColumnError,
   isSupabaseConfigured,
   mapDevoteeReflectionRow,
+  parseReflectionRating,
 } from "@/lib/supabaseServer";
 import type {
   DevoteeReflection,
@@ -160,6 +162,7 @@ export async function POST(request: NextRequest) {
   ) as ReflectionOfferingCategory;
   const quote = cleanInputText(body.quote);
   const referenceIdRaw = cleanInputText(body.referenceId);
+  const rating = parseReflectionRating(body.rating);
 
   if (devoteeName.length < 2 || devoteeName.length > 80) {
     return apiError(
@@ -190,6 +193,14 @@ export async function POST(request: NextRequest) {
       "Please select a valid Sacred Offering Category.",
       400,
       "INVALID_OFFERING_CATEGORY"
+    );
+  }
+
+  if (rating === null) {
+    return apiError(
+      "Star rating must be a whole number between 1 and 5.",
+      400,
+      "INVALID_RATING"
     );
   }
 
@@ -224,6 +235,7 @@ export async function POST(request: NextRequest) {
     country,
     region,
     offeringCategory,
+    rating,
     quote,
     isFeatured: false,
     isPublished: false,
@@ -240,22 +252,34 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const { data, error } = await supabase
+      const basePayload = {
+        id: reflection.id,
+        devotee_name: reflection.devoteeName,
+        city: reflection.city,
+        country: reflection.country,
+        region: reflection.region,
+        offering_category: reflection.offeringCategory,
+        quote: reflection.quote,
+        is_featured: false,
+        is_published: false,
+        updated_at: new Date().toISOString(),
+      };
+
+      let { data, error } = await supabase
         .from("devotee_reflections")
-        .insert({
-          id: reflection.id,
-          devotee_name: reflection.devoteeName,
-          city: reflection.city,
-          country: reflection.country,
-          region: reflection.region,
-          offering_category: reflection.offeringCategory,
-          quote: reflection.quote,
-          is_featured: false,
-          is_published: false,
-          updated_at: new Date().toISOString(),
-        })
+        .insert({ ...basePayload, rating })
         .select("*")
         .single();
+
+      if (isMissingRatingColumnError(error)) {
+        const retry = await supabase
+          .from("devotee_reflections")
+          .insert(basePayload)
+          .select("*")
+          .single();
+        data = retry.data;
+        error = retry.error;
+      }
 
       if (error || !data) {
         console.error("POST /api/reflections Supabase insert error:", error);
@@ -266,10 +290,14 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      const mapped = mapDevoteeReflectionRow(data as Record<string, unknown>);
       return apiOk(
         {
           source: "supabase" as const,
-          reflection: mapDevoteeReflectionRow(data as Record<string, unknown>),
+          reflection: {
+            ...mapped,
+            rating,
+          },
         },
         201
       );

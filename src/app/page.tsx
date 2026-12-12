@@ -34,27 +34,27 @@ export default function HomePage() {
       <ScrollProgressAura />
       <StructuredData />
 
-      {/* Chapter 1: Editorial Hero + Instant Quick-Service Strip */}
+      {/* Chapter 1: Editorial Hero */}
       <HeroSection />
 
-      {/* Chapter 2: Unified India / NRI Consultation Matrix */}
+      {/* Chapter 2: Jyotish Timing, Philosophy & Interactive 4-Kendra Astrolabe */}
+      <ScrollOpenStage>
+        <LineageSnapshotSection />
+      </ScrollOpenStage>
+
+      {/* Chapter 3: Unified India / NRI Consultation Matrix */}
       <ScrollOpenStage>
         <FourPillarsSection />
       </ScrollOpenStage>
 
-      {/* Chapter 3: Interactive Sacred Ministry & Katha Showcase */}
+      {/* Chapter 4: Interactive Sacred Ministry & Katha Showcase */}
       <ScrollOpenStage>
         <SacredCeremoniesKathaSection />
       </ScrollOpenStage>
 
-      {/* Chapter 4: Cinema-Grade Sacred Media Spotlight & Reels */}
+      {/* Chapter 5: Cinema-Grade Sacred Media Spotlight & Reels */}
       <ScrollOpenStage>
         <ViralMediaSection />
-      </ScrollOpenStage>
-
-      {/* Chapter 5: Acharya Bento Dossier & Interactive 4-Kendra Astrolabe */}
-      <ScrollOpenStage>
-        <LineageSnapshotSection />
       </ScrollOpenStage>
 
       {/* Chapter 6: Illustrated 3-Step Journey + Verified Devotee Blessings */}
@@ -71,7 +71,7 @@ export default function HomePage() {
       <ScrollOpenStage>
         <FaqSection />
       </ScrollOpenStage>
-      <VedicLotusDivider surfaceClassName="bg-[#EFE5D6]/55" />
+      <VedicLotusDivider surfaceClassName="bg-[#FDFBF7]" />
       <ScrollOpenStage>
         <FinalCtaSection />
       </ScrollOpenStage>

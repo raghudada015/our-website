@@ -31,7 +31,7 @@ const CHANNEL_CARDS = [
     platform: "google" as const,
     name: "Google Profile",
     handle: "Google Verified Profile",
-    stat: "5.0 ★ Devotee Reviews",
+    stat: "Verified Devotee Profile",
     href: ACHARYA_PROFILE.socials.googleProfile,
   },
 ] as const;
@@ -56,10 +56,9 @@ export function MediaHeroSection() {
           >
             Shrimad Bhagwat Katha, Pooja &amp; Gau Seva Archive
           </h1>
-          <p className="mt-3 text-sm leading-relaxed text-umber sm:text-base md:text-lg">
-            Watch Pujya Shree Raghu Dada&apos;s authentic Vedic Pooja rituals,
-            Bhagwat Katha prasangs, Astrology insights, and Gau Seva moments in
-            one fast archive.
+          <p className="mt-2.5 text-sm leading-relaxed text-[#5C534A] sm:text-base">
+            Pooja Vidhi, Shrimad Bhagwat Katha, Astrology &amp; Gau Seva reels
+            across YouTube, Instagram, and Facebook.
           </p>
         </div>
 

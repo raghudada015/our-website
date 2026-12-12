@@ -357,16 +357,16 @@ export function StepDateTimeSelect({
   return (
     <div className="space-y-6">
       {/* Top Timezone Bar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-parchment/75 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="temple-card-ivory gold-shimmer-border flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-marigold">
+          <p className="font-ceremonial-eyebrow text-[10px] font-bold text-[#9E3B24]">
             Step 02 • Date &amp; Fixed Time
           </p>
-          <p className="mt-1 text-sm font-medium text-ink">
+          <p className="mt-1 text-sm font-medium text-[#1E1B18]">
             Times shown in your local timezone
           </p>
           {showIstSyncBadge ? (
-            <p className="mt-0.5 text-xs text-umber">
+            <p className="mt-0.5 text-xs text-[#5C534A]">
               Auto-synced with IST (India Standard Time)
             </p>
           ) : null}
@@ -382,7 +382,7 @@ export function StepDateTimeSelect({
             onChange={(event) => {
               setTimeZone(event.target.value);
             }}
-            className="min-h-[46px] w-full rounded-xl border border-border-strong bg-ivory px-3.5 py-2 text-base font-medium text-ink focus:border-kumkum focus:outline-none"
+            className="min-h-[48px] w-full rounded-xl border border-[#CEBFA8] bg-[#FAF6F0] px-3.5 py-2 text-base font-medium text-[#1E1B18] focus:border-[#9E3B24] focus:outline-none"
           >
             {timezoneOptions.map((option) => (
               <option key={option.iana} value={option.iana}>
@@ -431,12 +431,12 @@ export function StepDateTimeSelect({
                   role="radio"
                   aria-checked={isSelected}
                   onClick={() => onSelectDate(summary.dateISO)}
-                  className={`flex min-h-[82px] min-w-[76px] shrink-0 snap-start flex-col items-center justify-between rounded-2xl border px-2.5 py-2.5 text-center transition-colors ${
+                  className={`flex min-h-[84px] min-w-[78px] shrink-0 snap-start cursor-pointer flex-col items-center justify-between rounded-2xl border px-2.5 py-2.5 text-center transition-colors ${
                     isSelected
-                      ? "border-kumkum bg-kumkum text-ivory"
+                      ? "border-[#9E3B24] bg-[#9E3B24] text-[#FAF6F0] shadow-[var(--shadow-subtle)]"
                       : summary.isBlocked || summary.availableCount === 0
                         ? "border-border-subtle bg-parchment/55 text-umber hover:border-border-strong"
-                        : "border-border-subtle bg-ivory text-ink hover:border-marigold"
+                        : "border-[#C59B27]/40 bg-[#FAF6F0] text-[#1E1B18] hover:border-[#9E3B24]"
                   }`}
                 >
                   <span

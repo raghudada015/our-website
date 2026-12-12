@@ -20,62 +20,71 @@ export function FinalCtaSection() {
       >
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           <Reveal>
-            {/* Warm Sandalwood Card with Ornate Double-Line Temple Border */}
-            <div className="rounded-3xl border border-[#C59B27]/70 bg-[#EFE5D6] p-2.5 shadow-[var(--shadow-elevated)] sm:p-3.5">
-              <div className="relative rounded-2xl border border-[#C59B27]/60 bg-[#FAF6F0]/92 px-6 py-12 text-center backdrop-blur-sm sm:px-14 sm:py-16">
-                <TempleCornerOrnaments />
-
-                <p
-                  style={{ fontFamily: "var(--font-ceremonial)" }}
-                  className="text-xs font-bold uppercase tracking-[0.22em] text-[#9E3B24]"
-                >
-                  {ACHARYA_PROFILE.salutation}
-                </p>
-
-                <h2
-                  id="final-cta-heading"
-                  className="text-sacred-gradient mx-auto mt-3 max-w-2xl font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl"
-                >
-                  Begin Your Consultation with Calm Clarity
-                </h2>
-
+            {/* Ornate Gold-Framed Dark-Temple Invitation Card */}
+            <div className="gold-shimmer-border rounded-3xl border border-[#C59B27]/65 bg-gradient-to-br from-[#D9B343]/25 via-[#9E7416]/20 to-[#9E3B24]/25 p-2 shadow-[var(--shadow-temple-dark)] sm:p-2.5">
+              <div className="temple-card-dark relative overflow-hidden rounded-[20px] px-6 py-12 text-center sm:px-14 sm:py-16">
                 <div
                   aria-hidden="true"
-                  className="mx-auto mt-4 flex items-center justify-center gap-2.5"
-                >
-                  <span className="h-px w-12 bg-[#C59B27]/55" />
-                  <span className="h-1.5 w-1.5 rotate-45 bg-[#C59B27]" />
-                  <span className="h-px w-12 bg-[#C59B27]/55" />
-                </div>
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      "radial-gradient(ellipse 68% 58% at 50% 0%, rgba(240, 210, 120, 0.14), transparent 70%), radial-gradient(ellipse 55% 48% at 50% 100%, rgba(158, 59, 36, 0.2), transparent 70%)",
+                  }}
+                />
+                <TempleCornerOrnaments />
 
-                <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#5C534A] sm:text-base">
-                  Schedule your private Vedic consultation online from anywhere
-                  in the world, or connect directly with our Seva Desk on
-                  WhatsApp.
-                </p>
+                <div className="relative z-10">
+                  <p className="font-ceremonial-eyebrow text-xs font-bold text-[#F0D278]">
+                    {ACHARYA_PROFILE.salutation}
+                  </p>
 
-                <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
-                  <MagneticGoldButton className="w-full sm:w-auto">
-                    <Link
-                      href="/book"
-                      className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-[#9E3B24] bg-[#9E3B24] px-8 py-3 text-sm font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-all hover:-translate-y-0.5 hover:border-[#C59B27] hover:bg-[#822E1A] sm:w-auto"
-                    >
-                      <span>Book Consultation</span>
-                      <span aria-hidden="true">→</span>
-                    </Link>
-                  </MagneticGoldButton>
-
-                  <a
-                    href={ACHARYA_PROFILE.whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-[#CEBFA8] bg-[#EFE5D6] px-7 py-3 text-sm font-semibold tabular-nums text-[#1E1B18] transition-all hover:-translate-y-0.5 hover:border-[#C59B27] hover:bg-[#E8DAC6] sm:w-auto"
+                  <h2
+                    id="final-cta-heading"
+                    className="mx-auto mt-3 max-w-2xl font-display text-3xl font-semibold leading-tight tracking-tight text-[#FAF6F0] sm:text-4xl lg:text-[2.6rem]"
                   >
-                    <SocialBrandIcon platform="whatsapp" className="h-4 w-4 shrink-0" />
-                    <span>
-                      WhatsApp Seva Desk ({ACHARYA_PROFILE.kathaContactDisplay})
-                    </span>
-                  </a>
+                    Begin Your Consultation with Calm Clarity
+                  </h2>
+
+                  <div
+                    aria-hidden="true"
+                    className="mx-auto mt-4 flex items-center justify-center gap-2.5"
+                  >
+                    <span className="h-px w-12 bg-[#C59B27]/60" />
+                    <span className="h-1.5 w-1.5 rotate-45 bg-[#F0D278]" />
+                    <span className="h-px w-12 bg-[#C59B27]/60" />
+                  </div>
+
+                  <p className="mx-auto mt-4 max-w-xl text-sm text-[#E8DCCB] sm:text-base">
+                    Reserve an IST-synced session online or message our Seva
+                    Desk directly on WhatsApp.
+                  </p>
+
+                  <div className="mt-8 flex flex-col items-center justify-center gap-3.5 sm:flex-row">
+                    <MagneticGoldButton className="w-full sm:w-auto">
+                      <Link
+                        href="/book"
+                        className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-[#F0D278]/75 bg-[#9E3B24] px-8 py-3 text-sm font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-all hover:-translate-y-0.5 hover:border-[#F0D278] hover:bg-[#822E1A] sm:w-auto"
+                      >
+                        <span>Book Consultation</span>
+                        <span aria-hidden="true">→</span>
+                      </Link>
+                    </MagneticGoldButton>
+
+                    <a
+                      href={ACHARYA_PROFILE.whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-[#C59B27]/55 bg-[#281712]/90 px-7 py-3 text-sm font-semibold tabular-sacred text-[#FAF6F0] transition-all hover:-translate-y-0.5 hover:border-[#F0D278] hover:bg-[#332019] sm:w-auto"
+                    >
+                      <SocialBrandIcon
+                        platform="whatsapp"
+                        className="h-4 w-4 shrink-0"
+                      />
+                      <span>
+                        WhatsApp Desk ({ACHARYA_PROFILE.kathaContactDisplay})
+                      </span>
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>

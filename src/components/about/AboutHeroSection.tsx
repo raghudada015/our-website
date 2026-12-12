@@ -60,10 +60,9 @@ export function AboutHeroSection() {
                 {ACHARYA_PROFILE.name}
               </h1>
 
-              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#5C534A] sm:text-base md:text-lg">
-                Rooted in devotion to Shri Radha-Krishna and Shri Dwarkadhish,
-                guiding devotees in India and worldwide with calm,
-                scripture-aligned Jyotish, Vastu, and Shrimad Bhagwat Katha.
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#5C534A] sm:text-base">
+                Calm, scripture-aligned Jyotish, Vastu, and Shrimad Bhagwat Katha
+                guiding families in India and worldwide.
               </p>
             </Reveal>
 

@@ -7,139 +7,75 @@ import { EditorialPhotoFrame } from "@/components/ui/EditorialPhotoFrame";
 import {
   Reveal,
   SacredTabPill,
-  SpotlightCard,
 } from "@/components/ui/MotionPrimitives";
+import { SacredRitualEmblem } from "@/components/ui/SacredIllustrations";
 import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
 import { MEDIA_ASSETS } from "@/lib/mediaAssets";
-import { ACHARYA_PROFILE } from "@/lib/mockData";
+import {
+  ACHARYA_PROFILE,
+  SACRED_PUJAS_PATHS_LIST,
+  SACRED_YAGNAS_LIST,
+  SHREEMAD_BHAGWAT_KATHA_SPEC,
+} from "@/lib/mockData";
 
-type MinistryTabId = "katha" | "epooja" | "yagya" | "gauseva";
+type TempleShowcaseTab = "yagnas" | "pujas" | "katha";
 
-interface MinistryPillar {
-  id: MinistryTabId;
-  tabLabel: string;
-  eyebrow: string;
-  title: string;
-  description: string;
-  iconChips: readonly { label: string; kind: "clock" | "altar" | "globe" }[];
-  imageSrc: string;
-  imageAlt: string;
-  fallbackTitle: string;
-  fallbackSubtitle: string;
-  locationBadge: string;
-  ctaHref: string;
-}
+const SHOWCASE_TABS: ReadonlyArray<{ id: TempleShowcaseTab; label: string }> = [
+  { id: "yagnas", label: "8 Sacred Yagnas (यज्ञ)" },
+  { id: "pujas", label: "9 Pujas & Paths (पूजा / पाठ)" },
+  { id: "katha", label: "Shreemad Bhagwat Katha" },
+];
 
-function ChipIcon({ kind }: { kind: "clock" | "altar" | "globe" }) {
-  if (kind === "clock") {
+const YAGNA_PURPOSE_TAGS: Record<string, string> = {
+  "yagna-grah-shanti": "Planetary Peace & Harmony",
+  "yagna-vastu-shanti": "Land & Home Purification",
+  "yagna-navchandi": "Ninefold Devi Shakti Shield",
+  "yagna-ganesh": "Auspicious Vignaharta New Start",
+  "yagna-vishnu": "Abundance & Sattvik Grace",
+  "yagna-rudra": "Shiva Abhishek & Wellbeing",
+  "yagna-laghurudra": "Elevenfold Rudri Sacred Havan",
+  "yagna-satchandi": "Supreme Obstacle Removal Vidhi",
+};
+
+const PUJA_PURPOSE_TAGS: Record<string, string> = {
+  "puja-home": "Griha Peace & Harmony",
+  "puja-office": "Workplace Clarity & Growth",
+  "puja-showroom": "Auspicious Store Grand Opening",
+  "puja-factory": "Machinery & Safe Operations",
+  "puja-festival": "Navratri, Diwali & Mahotsav",
+  "path-durga-saptashati": "Devi Mahatmyam Sacred Chanting",
+  "path-sunderkand": "Hanuman Chalisa & Bhakti",
+  "puja-vaidik-marriage": "Pure Saptapadi Vivah Sanskar",
+  "puja-videsh-visa": "Foreign Travel & Settlement",
+};
+
+function KathaPillIcon({ kind }: { kind: "pothi" | "lang" | "youth" }) {
+  if (kind === "pothi") {
     return (
-      <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5 shrink-0 text-[#9E3B24]" aria-hidden="true">
-        <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.3" />
-        <path d="M8 4.8V8L10.3 9.4" stroke="#C59B27" strokeWidth="1.3" strokeLinecap="round" />
+      <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5 shrink-0 text-[#F0D278]" aria-hidden="true">
+        <path d="M2.5 4.2C4.5 3.6 6.5 3.9 8 5C9.5 3.9 11.5 3.6 13.5 4.2V12C11.5 11.4 9.5 11.7 8 12.6C6.5 11.7 4.5 11.4 2.5 12V4.2Z" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" />
+        <line x1="8" y1="5" x2="8" y2="12.6" stroke="#9E3B24" strokeWidth="1.2" />
       </svg>
     );
   }
-  if (kind === "altar") {
+  if (kind === "lang") {
     return (
-      <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5 shrink-0 text-[#9E3B24]" aria-hidden="true">
-        <path d="M8 2.5C6.8 4.5 6.3 5.8 8 7.5C9.7 5.8 9.2 4.5 8 2.5Z" stroke="#C59B27" strokeWidth="1.3" />
-        <path d="M3.5 9.5H12.5L11.2 12.8H4.8L3.5 9.5Z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+      <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5 shrink-0 text-[#F0D278]" aria-hidden="true">
+        <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.2" />
+        <path d="M8 2C9.8 4 10.6 6 10.6 8C10.6 10 9.8 12 8 14M8 2C6.2 4 5.4 6 5.4 8C5.4 10 6.2 12 8 14M2.4 8H13.6" stroke="currentColor" strokeWidth="1.1" />
       </svg>
     );
   }
   return (
-    <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5 shrink-0 text-[#9E3B24]" aria-hidden="true">
-      <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.2" />
-      <path d="M8 2C9.8 4 10.6 6 10.6 8C10.6 10 9.8 12 8 14M8 2C6.2 4 5.4 6 5.4 8C5.4 10 6.2 12 8 14M2.4 8H13.6" stroke="#C59B27" strokeWidth="1.1" />
+    <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5 shrink-0 text-[#F0D278]" aria-hidden="true">
+      <circle cx="8" cy="5.5" r="2.5" stroke="currentColor" strokeWidth="1.25" />
+      <path d="M3.5 13.5C4.2 11 5.9 9.8 8 9.8C10.1 9.8 11.8 11 12.5 13.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
     </svg>
   );
 }
 
-const MINISTRY_PILLARS: readonly MinistryPillar[] = [
-  {
-    id: "katha",
-    tabLabel: "Shrimad Bhagwat Katha",
-    eyebrow: "7-Day Saptah • India & Global Tours",
-    title: "Shrimad Bhagwat Katha & Devotional Satsang",
-    description:
-      "Seven-day Saptah narrations of Govardhan Leela, Sakubai Prasanga, and Satyanarayan Katha in a clear Yuvakathakar voice across India and abroad.",
-    iconChips: [
-      { label: "Complete Sangeet & Pothi", kind: "altar" },
-      { label: "India & Global Yatra", kind: "clock" },
-      { label: "Gujarati • Hindi • English", kind: "globe" },
-    ],
-    imageSrc: MEDIA_ASSETS.galleryKathaStage.src,
-    imageAlt: MEDIA_ASSETS.galleryKathaStage.alt,
-    fallbackTitle: MEDIA_ASSETS.galleryKathaStage.fallbackTitle,
-    fallbackSubtitle: MEDIA_ASSETS.galleryKathaStage.fallbackSubtitle,
-    locationBadge: "India & Overseas Community Tours",
-    ctaHref: "/contact?intent=katha",
-  },
-  {
-    id: "epooja",
-    tabLabel: "Live NRI E-Pooja",
-    eyebrow: "Performed in India • Live HD Video",
-    title: "Interactive Live NRI E-Pooja & Family Sankalp",
-    description:
-      "Conducted authentically in India with every family member's Gotra and Nakshatra recited live over HD video for overseas households.",
-    iconChips: [
-      { label: "All Samagri Arranged", kind: "altar" },
-      { label: "EST / GMT / IST Sync", kind: "clock" },
-      { label: "Gujarati • Hindi • English", kind: "globe" },
-    ],
-    imageSrc: MEDIA_ASSETS.galleryVedicPooja.src,
-    imageAlt: MEDIA_ASSETS.galleryVedicPooja.alt,
-    fallbackTitle: MEDIA_ASSETS.galleryVedicPooja.fallbackTitle,
-    fallbackSubtitle: MEDIA_ASSETS.galleryVedicPooja.fallbackSubtitle,
-    locationBadge: "USA • UK • Canada • UAE • Australia",
-    ctaHref: "/contact?intent=pooja&service=live-nri-epooja-sankalp-vidhi",
-  },
-  {
-    id: "yagya",
-    tabLabel: "Griha Pravesh & Yagya",
-    eyebrow: "Vastu Shanti • Navgraha • Aushadhi Yagya",
-    title: "Griha Pravesh, Shanti Havan & Aushadhi Yagya",
-    description:
-      "Vastu Shanti, Navgraha Havan, and sacred herb Aushadhi Yagya planned around your family's Panchang Muhurat with zero superstition.",
-    iconChips: [
-      { label: "All Samagri Guided", kind: "altar" },
-      { label: "Panchang Muhurat First", kind: "clock" },
-      { label: "Gujarati • Hindi • English", kind: "globe" },
-    ],
-    imageSrc: MEDIA_ASSETS.galleryOnlineGuidance.src,
-    imageAlt: MEDIA_ASSETS.galleryOnlineGuidance.alt,
-    fallbackTitle: MEDIA_ASSETS.galleryOnlineGuidance.fallbackTitle,
-    fallbackSubtitle: MEDIA_ASSETS.galleryOnlineGuidance.fallbackSubtitle,
-    locationBadge: "On-Site & Guided Rituals",
-    ctaHref: "/contact?intent=pooja&service=griha-pravesh-vastu-shanti",
-  },
-  {
-    id: "gauseva",
-    tabLabel: "Gau Seva (ગૌ સેવા)",
-    eyebrow: "ગૌ સેવા વોહી પ્રભુ સેવા • Vedic Charity Sankalp",
-    title: "Compassionate Gau Seva & Family Sankalp",
-    description:
-      "Sacred cow service and Vedic charity sankalp coordinated for birthdays, anniversaries, Punyatithi remembrance, or heartfelt devotion.",
-    iconChips: [
-      { label: "Direct Gaushala Seva", kind: "altar" },
-      { label: "Family Tithi Sankalp", kind: "clock" },
-      { label: "Surat & Global Support", kind: "globe" },
-    ],
-    imageSrc: MEDIA_ASSETS.mediaSpotlight.src,
-    imageAlt:
-      "Pujya Shree Raghu Dada inspiring Gau Seva and Sanatan Dharma service",
-    fallbackTitle: "Gau Seva (ગૌ સેવા)",
-    fallbackSubtitle: "Sacred Cow Care & Sanatan Seva",
-    locationBadge: "100% Sacred Seva Coordination",
-    ctaHref: "/contact?intent=pooja",
-  },
-];
-
 export function SacredCeremoniesKathaSection() {
-  const [activeId, setActiveId] = useState<MinistryTabId>("katha");
-  const active =
-    MINISTRY_PILLARS.find((item) => item.id === activeId) ??
-    MINISTRY_PILLARS[0];
+  const [activeTab, setActiveTab] = useState<TempleShowcaseTab>("yagnas");
 
   return (
     <section
@@ -148,116 +84,255 @@ export function SacredCeremoniesKathaSection() {
       className="scroll-mt-16"
     >
       <EditorialBackground
-        variant="sandstone-process"
+        variant="temple-obsidian"
         showSwissGrid
-        className="border-y border-[#C59B27]/25 py-14 md:py-20"
+        className="border-y border-[#C59B27]/30 py-14 md:py-20"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          {/* Header */}
           <Reveal>
             <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
               <div className="max-w-2xl">
-                <p className="font-ceremonial-eyebrow text-xs font-bold text-[#9E3B24]">
-                  Custom Rituals • Desk Muhurat Finalization
+                <p className="font-ceremonial-eyebrow text-xs font-bold text-[#D9B343]">
+                  Pure Vedic Anushthan • Zero Fixed Online Fees
                 </p>
                 <h2
                   id="ceremonies-katha-heading"
-                  className="text-sacred-gradient mt-1.5 font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl"
+                  className="gold-foil-text mt-1.5 font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-[2.65rem]"
                 >
-                  Sacred Ceremonies, Live E-Pooja &amp; Bhagwat Katha
+                  8 Sacred Yagnas, 9 Pujas &amp; Bhagwat Katha
                 </h2>
               </div>
-              <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#C59B27]/45 bg-[#FAF6F0]/90 px-3.5 py-1.5 text-xs font-semibold text-[#9E3B24]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#C59B27]" aria-hidden="true" />
-                <span>Muhurat &amp; Dakshina Coordinated Directly</span>
+
+              <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#D9B343]/40 bg-[#FAF6F0]/10 px-3.5 py-1.5 text-xs font-semibold text-[#F0D278] backdrop-blur-md">
+                <span
+                  className="h-1.5 w-1.5 rounded-full bg-[#D9B343]"
+                  aria-hidden="true"
+                />
+                <span>Panchang Muhurat &amp; Direct Desk Planning</span>
               </span>
             </div>
           </Reveal>
 
-          {/* 4 Visual Interactive Tabs */}
+          {/* 3 Visual Interactive Tabs */}
           <div
             role="tablist"
-            aria-label="Sacred ceremonies and Katha ministry"
+            aria-label="Sacred Yagnas, Pujas and Bhagwat Katha categories"
             className="mt-7 -mx-4 flex items-center gap-2.5 overflow-x-auto px-4 pr-8 pb-1 no-scrollbar mobile-tab-fade sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pr-0"
           >
-            {MINISTRY_PILLARS.map((item) => {
-              const isSelected = item.id === active.id;
+            {SHOWCASE_TABS.map((tab) => {
+              const isSelected = activeTab === tab.id;
               return (
                 <SacredTabPill
-                  key={item.id}
-                  layoutId="ministry-tab-pill"
+                  key={tab.id}
+                  layoutId="dark-temple-ceremonies-tab"
                   isActive={isSelected}
-                  onClick={() => setActiveId(item.id)}
-                  className="min-h-[42px] shrink-0 px-5 py-2 text-xs font-semibold sm:text-sm"
+                  onClick={() => setActiveTab(tab.id)}
+                  activeBgClassName="border border-[#F0D278] bg-gradient-to-r from-[#D9B343] to-[#9E7416] shadow-[var(--shadow-gold-glow)]"
+                  inactiveClassName="border border-[#C59B27]/35 bg-[#281712]/80 text-[#FAF6F0]/85 hover:border-[#D9B343] hover:text-[#FAF6F0]"
+                  activeTextClassName="text-[#1A120E]"
+                  className="min-h-[44px] shrink-0 px-5 py-2 text-xs font-bold sm:text-sm"
                 >
-                  {item.tabLabel}
+                  {tab.label}
                 </SacredTabPill>
               );
             })}
           </div>
 
-          {/* Visual Split Card: Left/Top 4:3 EditorialPhotoFrame + Right/Bottom Icon Highlights */}
-          <Reveal delay={0.08} className="mt-7">
-            <SpotlightCard className="rounded-3xl border border-[#C59B27]/35 bg-[#FAF6F0]/94 p-5 shadow-[var(--shadow-card)] backdrop-blur-sm sm:p-8 lg:p-10">
+          {/* Tab 1: 8 Sacred Yagnas */}
+          {activeTab === "yagnas" ? (
+            <div className="mt-7 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              {SACRED_YAGNAS_LIST.map((item) => {
+                const purposeTag = YAGNA_PURPOSE_TAGS[item.id] ?? item.subtitle;
+                const inquiryHref = `/contact?intent=pooja&ritual=${encodeURIComponent(
+                  item.title
+                )}`;
+
+                return (
+                  <Link
+                    key={item.id}
+                    href={inquiryHref}
+                    className="temple-card-dark gold-shimmer-border group flex flex-col justify-between rounded-2xl p-3.5 transition-all hover:-translate-y-0.5 hover:border-[#F0D278]/75 sm:p-5"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/55 bg-[#FAF6F0] p-1">
+                          <SacredRitualEmblem
+                            iconKey={item.iconKey}
+                            className="h-full w-full"
+                          />
+                        </span>
+                        <span className="rounded-full border border-[#D9B343]/35 bg-[#D9B343]/12 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#F0D278] sm:text-[10px]">
+                          Vedic Yagna
+                        </span>
+                      </div>
+
+                      <h3 className="mt-3.5 font-display text-lg font-semibold leading-snug text-[#FAF6F0] group-hover:text-[#F0D278] sm:text-xl">
+                        {item.title}
+                      </h3>
+
+                      <p className="mt-1 text-xs font-medium leading-snug text-[#D5C5B2]">
+                        {purposeTag}
+                      </p>
+                    </div>
+
+                    <div className="mt-4 flex items-center justify-between border-t border-[#C59B27]/20 pt-3">
+                      <span className="hidden text-[10px] font-medium text-[#D5C5B2]/80 sm:inline">
+                        {item.microTag.split("•")[0]?.trim()}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#F0D278] transition-transform group-hover:translate-x-0.5">
+                        <span>Inquire</span>
+                        <span aria-hidden="true">→</span>
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : null}
+
+          {/* Tab 2: 9 Pujas & Paths */}
+          {activeTab === "pujas" ? (
+            <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-3">
+              {SACRED_PUJAS_PATHS_LIST.map((item) => {
+                const isVisaHighlight = item.id === "puja-videsh-visa";
+                const isNriSankalpBadge =
+                  item.id === "puja-videsh-visa" || item.id === "puja-home";
+                const purposeTag = PUJA_PURPOSE_TAGS[item.id] ?? item.subtitle;
+                const inquiryHref = `/contact?intent=pooja&ritual=${encodeURIComponent(
+                  item.title
+                )}`;
+
+                return (
+                  <Link
+                    key={item.id}
+                    href={inquiryHref}
+                    className={`temple-card-dark gold-shimmer-border group flex flex-col justify-between rounded-2xl p-3.5 transition-all hover:-translate-y-0.5 hover:border-[#F0D278]/80 sm:p-5 ${
+                      isVisaHighlight
+                        ? "ring-1 ring-[#F0D278]/65 bg-gradient-to-br from-[#3A1E15] to-[#1A120E]"
+                        : ""
+                    }`}
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/55 bg-[#FAF6F0] p-1">
+                          <SacredRitualEmblem
+                            iconKey={item.iconKey}
+                            className="h-full w-full"
+                          />
+                        </span>
+                        <div className="flex flex-col items-end gap-1">
+                          {isVisaHighlight ? (
+                            <span className="rounded-full bg-gradient-to-r from-[#F0D278] to-[#D9B343] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#1A120E] sm:text-[10px]">
+                              Videsh Visa Special
+                            </span>
+                          ) : null}
+                          {isNriSankalpBadge ? (
+                            <span className="rounded-full border border-[#D9B343]/45 bg-[#D9B343]/15 px-2 py-0.5 text-[9px] font-semibold text-[#F0D278] sm:text-[10px]">
+                              Live NRI Video Sankalp
+                            </span>
+                          ) : (
+                            <span className="rounded-full border border-[#C59B27]/30 bg-[#FAF6F0]/8 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#D5C5B2] sm:text-[10px]">
+                              {item.slug.includes("path")
+                                ? "Sacred Path"
+                                : "Puja Vidhi"}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <h3 className="mt-3.5 font-display text-lg font-semibold leading-snug text-[#FAF6F0] group-hover:text-[#F0D278] sm:text-xl">
+                        {item.title}
+                      </h3>
+
+                      <p className="mt-1 text-xs font-medium leading-snug text-[#D5C5B2]">
+                        {purposeTag}
+                      </p>
+                    </div>
+
+                    <div className="mt-4 flex items-center justify-between border-t border-[#C59B27]/20 pt-3">
+                      <span className="hidden text-[10px] font-medium text-[#D5C5B2]/80 sm:inline">
+                        {item.microTag.split("•")[0]?.trim()}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#F0D278] transition-transform group-hover:translate-x-0.5">
+                        <span>Inquire</span>
+                        <span aria-hidden="true">→</span>
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : null}
+
+          {/* Tab 3: Shreemad Bhagwat Katha Cinematic Split Feature */}
+          {activeTab === "katha" ? (
+            <div className="temple-card-dark gold-shimmer-border mt-7 rounded-3xl p-5 sm:p-8 lg:p-10">
               <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-10">
-                {/* Left / Top: 4:3 Framed Photograph + Floating Desk Badge */}
+                {/* Vyaspeeth Stage Photo */}
                 <div className="lg:col-span-6">
                   <div className="relative">
                     <EditorialPhotoFrame
-                      src={active.imageSrc}
-                      alt={active.imageAlt}
+                      src={MEDIA_ASSETS.galleryKathaStage.src}
+                      alt={MEDIA_ASSETS.galleryKathaStage.alt}
                       aspect="4/3"
                       variant="framed"
-                      eyebrow={active.eyebrow}
-                      fallbackTitle={active.fallbackTitle}
-                      fallbackSubtitle={active.fallbackSubtitle}
+                      eyebrow={MEDIA_ASSETS.galleryKathaStage.eyebrow}
+                      fallbackTitle={MEDIA_ASSETS.galleryKathaStage.fallbackTitle}
+                      fallbackSubtitle={
+                        MEDIA_ASSETS.galleryKathaStage.fallbackSubtitle
+                      }
                       sizes="(max-width: 1024px) 100vw, 48vw"
                     />
-                    <div className="relative z-20 mx-3 -mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C59B27]/55 bg-[#FAF6F0]/95 px-3.5 py-2 shadow-[var(--shadow-card)] backdrop-blur-md sm:mx-5">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#9E3B24] sm:text-xs">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#C59B27]" aria-hidden="true" />
-                        <span>Muhurat &amp; Dakshina Finalized with Desk</span>
-                      </span>
-                      <span className="hidden text-[11px] font-medium text-[#5C534A] sm:inline">
-                        {active.locationBadge}
+                    <div className="relative z-20 mx-3 -mt-5 flex flex-wrap items-center justify-between gap-2 rounded-full border border-[#D9B343]/60 bg-[#1A120E]/92 px-4 py-2 backdrop-blur-md shadow-[var(--shadow-temple-dark)] sm:mx-5">
+                      <span className="inline-flex items-center gap-2 text-[11px] font-bold text-[#F0D278] sm:text-xs">
+                        <span
+                          className="h-1.5 w-1.5 rounded-full bg-[#D9B343]"
+                          aria-hidden="true"
+                        />
+                        <span>7-Day Saptah • India &amp; Global Tours</span>
                       </span>
                     </div>
                   </div>
                 </div>
 
-                {/* Right / Bottom: Bold Heading, 1-Sentence Summary, 3 Icon Chips & Dual Actions */}
+                {/* Vyaspeeth Details */}
                 <div className="lg:col-span-6">
-                  <span className="inline-flex items-center rounded-full border border-[#C59B27]/45 bg-[#F1E8DC] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.15em] text-[#9E3B24]">
-                    {active.eyebrow}
+                  <span className="inline-flex items-center rounded-full border border-[#D9B343]/40 bg-[#D9B343]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[#F0D278]">
+                    {SHREEMAD_BHAGWAT_KATHA_SPEC.microTag}
                   </span>
 
-                  <h3 className="mt-3.5 font-display text-2xl font-semibold leading-snug text-[#1E1B18] sm:text-3xl">
-                    {active.title}
+                  <h3 className="mt-3.5 font-display text-3xl font-semibold leading-tight text-[#FAF6F0] sm:text-4xl">
+                    {SHREEMAD_BHAGWAT_KATHA_SPEC.title}
                   </h3>
 
-                  <p className="mt-2.5 text-sm leading-relaxed text-[#5C534A] sm:text-base">
-                    {active.description}
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#D5C5B2] sm:text-base">
+                    {SHREEMAD_BHAGWAT_KATHA_SPEC.subtitle}
                   </p>
 
-                  {/* 3 Visual Icon-Badge Chips */}
+                  {/* 3 Icon Pills */}
                   <div className="mt-5 flex flex-wrap gap-2">
-                    {active.iconChips.map((chip) => (
-                      <span
-                        key={chip.label}
-                        className="inline-flex items-center gap-2 rounded-full border border-[#E2D6C5] bg-[#FDFBF7] px-3.5 py-1.5 text-xs font-semibold text-[#1E1B18]"
-                      >
-                        <ChipIcon kind={chip.kind} />
-                        <span>{chip.label}</span>
-                      </span>
-                    ))}
+                    <span className="inline-flex items-center gap-2 rounded-full border border-[#C59B27]/35 bg-[#FAF6F0]/10 px-3.5 py-1.5 text-xs font-semibold text-[#FAF6F0]">
+                      <KathaPillIcon kind="pothi" />
+                      <span>Pothi Yatra &amp; Sangeet</span>
+                    </span>
+                    <span className="inline-flex items-center gap-2 rounded-full border border-[#C59B27]/35 bg-[#FAF6F0]/10 px-3.5 py-1.5 text-xs font-semibold text-[#FAF6F0]">
+                      <KathaPillIcon kind="lang" />
+                      <span>Gujarati / Hindi / English</span>
+                    </span>
+                    <span className="inline-flex items-center gap-2 rounded-full border border-[#C59B27]/35 bg-[#FAF6F0]/10 px-3.5 py-1.5 text-xs font-semibold text-[#FAF6F0]">
+                      <KathaPillIcon kind="youth" />
+                      <span>Youth-Engaging Yuvakathakar</span>
+                    </span>
                   </div>
 
-                  {/* Dual Clear Actions */}
-                  <div className="mt-6 flex flex-col gap-2.5 border-t border-[#E2D6C5] pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+                  {/* CTAs */}
+                  <div className="mt-6 flex flex-col gap-3 border-t border-[#C59B27]/25 pt-5 sm:flex-row sm:flex-wrap sm:items-center">
                     <Link
-                      href={active.ctaHref}
-                      className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-[#9E3B24] bg-[#9E3B24] px-6 py-2.5 text-sm font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-all hover:-translate-y-0.5 hover:border-[#C59B27] hover:bg-[#822E1A]"
+                      href="/contact?intent=katha"
+                      className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-[#F0D278] bg-gradient-to-r from-[#D9B343] to-[#A8811B] px-6 py-3 text-sm font-bold text-[#1A120E] shadow-[var(--shadow-gold-glow)] transition-all hover:-translate-y-0.5 hover:from-[#F0D278] hover:to-[#D9B343]"
                     >
-                      <span>Plan with Seva Desk</span>
+                      <span>Request Katha Dates</span>
                       <span aria-hidden="true">→</span>
                     </Link>
 
@@ -265,15 +340,26 @@ export function SacredCeremoniesKathaSection() {
                       href={ACHARYA_PROFILE.whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-[#CEBFA8] bg-[#F1E8DC] px-5 py-2.5 text-sm font-semibold text-[#1E1B18] transition-colors hover:border-[#C59B27]"
+                      className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-[#C59B27]/45 bg-[#281712] px-5 py-3 text-sm font-semibold text-[#FAF6F0] transition-colors hover:border-[#F0D278]"
                     >
                       <SocialBrandIcon platform="whatsapp" className="h-4 w-4 shrink-0" />
-                      <span>WhatsApp Inquiry</span>
+                      <span>WhatsApp Desk ({ACHARYA_PROFILE.kathaContactDisplay})</span>
                     </a>
                   </div>
                 </div>
               </div>
-            </SpotlightCard>
+            </div>
+          ) : null}
+
+          {/* Bottom Translucent Notice Strip */}
+          <Reveal delay={0.1}>
+            <div className="mt-7 rounded-2xl border border-[#C59B27]/35 bg-[#FAF6F0]/8 px-4 py-3.5 text-center backdrop-blur-md sm:px-6">
+              <p className="text-xs font-medium leading-relaxed text-[#F0D278] sm:text-sm">
+                Muhurat, Samagri &amp; Dakshina for all Yagnas, Pujas &amp; Katha are
+                finalized personally with Pujya Shree Raghu Dada&apos;s Desk — no fixed
+                online fees.
+              </p>
+            </div>
           </Reveal>
         </div>
       </EditorialBackground>

@@ -1,21 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
 import {
+  BusinessShubhLabhArtwork,
   HastrekhaPalmArtwork,
   KundliChartArtwork,
   MarriageMilanArtwork,
   VastuMandalaArtwork,
 } from "@/components/ui/SacredIllustrations";
-import {
-  formatServicePriceLabel,
-  getConsultationSessionLabel,
-  isFixedSlotService,
-} from "@/lib/currency";
-import { SACRED_COPY } from "@/lib/i18n";
+import { formatServicePriceLabel, isFixedSlotService } from "@/lib/currency";
 import { generateSlotsForDate } from "@/lib/slotEngine";
 import {
   ANCHOR_TIMEZONE,
@@ -25,38 +21,7 @@ import {
 } from "@/lib/timezone";
 import type { Service } from "@/lib/types";
 
-function renderConsultationArtwork(service: Service) {
-  if (service.category === "muhurat_vastu" || service.slug.includes("vastu")) {
-    return <VastuMandalaArtwork className="h-9 w-9" />;
-  }
-  if (service.slug.includes("marriage") || service.slug.includes("milan")) {
-    return <MarriageMilanArtwork className="h-9 w-9" />;
-  }
-  if (service.slug.includes("palm") || service.slug.includes("hastrekha")) {
-    return <HastrekhaPalmArtwork className="h-9 w-9" />;
-  }
-  return <KundliChartArtwork className="h-9 w-9" />;
-}
-
-function SacredCheckIcon() {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      className="mt-0.5 h-4 w-4 shrink-0 text-[#9E3B24]"
-      aria-hidden="true"
-    >
-      <circle cx="8" cy="8" r="6.75" stroke="#C59B27" strokeWidth="1.2" />
-      <path
-        d="M5.2 8.2L7.1 10.1L10.9 6.2"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
+export type AstrologyVastuFilter = "all" | "astrology" | "vastu";
 
 function formatShortClock(utcIso: string, tz: string): string {
   const d = new Date(utcIso);
@@ -73,37 +38,45 @@ function formatShortClock(utcIso: string, tz: string): string {
   return `${time} ${code}`;
 }
 
-function getDeliveryLabel(service: Service): string {
-  const hasOnline = service.deliveryModes.some(
-    (mode) => mode === "online_video" || mode === "online_audio"
-  );
-  const hasResidence = service.deliveryModes.includes("in_person_residence");
-  const hasTemple = service.deliveryModes.includes("in_person_temple");
-
-  if (hasOnline && hasResidence) return "Online Video / On-Site";
-  if (hasOnline && hasTemple) return "Online Video / In-Person";
-  if (hasOnline) return "Online Video";
-  return "In-Person";
+function renderSupportingArtwork(service: Service) {
+  if (service.slug.includes("marriage") || service.slug.includes("milan")) {
+    return <MarriageMilanArtwork className="h-9 w-9" />;
+  }
+  if (service.slug.includes("palm") || service.slug.includes("hastrekha")) {
+    return <HastrekhaPalmArtwork className="h-9 w-9" />;
+  }
+  return <BusinessShubhLabhArtwork className="h-9 w-9" />;
 }
 
-export type AstrologyVastuFilter = "all" | "astrology" | "vastu";
+function getOneLineCaption(service: Service): string {
+  if (service.id === "srv-kundli-life") {
+    return "Birth-chart, Mahadasha & calm Sattvik remedies via video or temple.";
+  }
+  if (service.id === "srv-vastu-consultation") {
+    return "Zero-demolition energy balance for homes, offices & factories.";
+  }
+  if (service.id === "srv-kundli-milan") {
+    return "Ashtakoot Milan, Navamsha harmony & auspicious Vivah Muhurat.";
+  }
+  if (service.id === "srv-palmistry-hastrekha") {
+    return "Palm lines & planetary mounts—even without exact birth time.";
+  }
+  if (service.id === "srv-career-muhurat") {
+    return "Dashamsha work clarity, venture timing & Shubh Muhurat.";
+  }
+  return service.shortDescription;
+}
+
+const FLAGSHIP_CHIPS = {
+  kundli: ["Birth Chart & Dasha", "Video / Temple", "Sattvik Remedies"],
+  vastu: ["Zero Demolition", "Floor Plan / Site", "Home & Factory"],
+} as const;
 
 export function AstrologyVastuCatalog({
   categoryFilter = "all",
 }: {
   categoryFilter?: AstrologyVastuFilter;
 }) {
-  const [playingYagya, setPlayingYagya] = useState(false);
-
-  useEffect(() => {
-    if (!playingYagya) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPlayingYagya(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [playingYagya]);
-
   const {
     services,
     preferredCurrency,
@@ -111,10 +84,8 @@ export function AstrologyVastuCatalog({
     overrides,
     blockedRanges,
     bookings,
-    locale,
   } = useAppStore();
   const { timeZone, clientSessionTimestamp } = usePreferences();
-  const servicesCopy = SACRED_COPY[locale].servicesPage;
 
   const consultationServices = useMemo(
     () =>
@@ -169,22 +140,19 @@ export function AstrologyVastuCatalog({
             ANCHOR_TIMEZONE
           );
           if (firstOpen.isSameZone) {
-            foundLabel = `Next Open Slot: ${firstOpen.istDateLabel ?? firstOpen.anchorDate} • ${istStart}`;
+            foundLabel = `${firstOpen.istDateLabel ?? firstOpen.anchorDate} • ${istStart}`;
           } else {
             const visitorStart = formatShortClock(
               firstOpen.startTimeUtc,
               timeZone
             );
-            foundLabel = `Next Open Slot: ${firstOpen.visitorDateLabel ?? firstOpen.clientDate} • ${visitorStart} (${istStart})`;
+            foundLabel = `${firstOpen.visitorDateLabel ?? firstOpen.clientDate} • ${visitorStart}`;
           }
           break;
         }
       }
 
-      map.set(
-        service.id,
-        foundLabel ?? "Next Open Slot: View calendar for upcoming dates"
-      );
+      map.set(service.id, foundLabel ?? "View Live Slots");
     }
 
     return map;
@@ -198,268 +166,258 @@ export function AstrologyVastuCatalog({
     bookings,
   ]);
 
-  const alternateCurrency = preferredCurrency === "INR" ? "USD" : "INR";
+  const flagshipKundli = consultationServices.find(
+    (s) => s.id === "srv-kundli-life"
+  );
+  const flagshipVastu = consultationServices.find(
+    (s) => s.id === "srv-vastu-consultation"
+  );
+  const supportingServices = consultationServices.filter(
+    (s) => s.id !== "srv-kundli-life" && s.id !== "srv-vastu-consultation"
+  );
 
   return (
     <section
       id="astrology-vastu"
       aria-labelledby="astrology-vastu-heading"
-      className="-mt-px scroll-mt-20 border-y border-border-subtle bg-parchment py-16 md:py-24"
+      className="scroll-mt-32 bg-[#FAF6F0] py-12 md:py-16"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Section Header Row */}
-        <div className="max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] leading-relaxed text-marigold">
-            {servicesCopy.track1Heading}
-          </p>
-          <h2
-            id="astrology-vastu-heading"
-            className="mt-2.5 font-display text-3xl font-semibold leading-snug tracking-tight text-ink md:text-4xl"
-          >
-            {categoryFilter === "astrology"
-              ? "Vedic Astrology, Kundli Milan & Palmistry"
-              : categoryFilter === "vastu"
-                ? "Vastu Shastra & Auspicious Muhurat Guidance"
-                : "Vedic Astrology & Vastu Shastra Consultations"}
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-umber sm:text-base">
-            Private 1-on-1 sessions via Zoom / WhatsApp Video or in person,
-            conducted fluently in English, Gujarati, or Hindi.
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="font-ceremonial-eyebrow text-xs font-bold text-[#9E3B24]">
+              Fixed-Slot 1-on-1 Consultations
+            </p>
+            <h2
+              id="astrology-vastu-heading"
+              className="text-sacred-gradient mt-1.5 font-display text-3xl font-semibold leading-tight tracking-tight md:text-4xl"
+            >
+              Astrology, Vastu, Milan &amp; Hastrekha
+            </h2>
+          </div>
+
+          <p className="text-xs font-medium text-[#5C534A] sm:text-sm">
+            IST-anchored slots convert automatically to your timezone
           </p>
         </div>
 
-        {/* Detailed Consultation Cards */}
-        <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {consultationServices.map((service) => {
-            const categoryTag =
-              service.category === "muhurat_vastu"
-                ? "Vastu Shastra"
-                : "Astrology";
-            const priceFormatted = formatServicePriceLabel(
-              service,
-              preferredCurrency
-            );
-            const nextSlotLabel = nextOpenSlotByServiceId.get(service.id);
-            const sessionLabel = getConsultationSessionLabel(
-              service,
-              preferredCurrency
-            );
-            const altPrice = formatServicePriceLabel(service, alternateCurrency);
-            const checklistItems = service.highlights.slice(0, 3);
+        {/* Row 1: 2 Flagship Visual Hero Cards */}
+        {(flagshipKundli || flagshipVastu) && (
+          <div className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2">
+            {flagshipKundli ? (
+              <article className="temple-card-dark gold-shimmer-border group flex flex-col justify-between overflow-hidden rounded-3xl p-6 sm:p-7">
+                <div>
+                  {/* 50% Visual Artwork + Giant Fee Stage */}
+                  <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#C59B27]/35 bg-[#120A07]/75 p-4 sm:p-5">
+                    <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-[#C59B27]/40 bg-[#1A120E] p-2 sm:h-28 sm:w-28">
+                      <KundliChartArtwork className="h-full w-full transition-transform duration-500 group-hover:scale-105" />
+                    </div>
 
-            return (
-              <article
-                key={service.id}
-                className="group relative flex flex-col rounded-2xl border border-[#C59B27]/35 bg-ivory p-6 shadow-[var(--shadow-subtle)] transition-all hover:-translate-y-0.5 hover:border-[#C59B27]/80 hover:shadow-[var(--shadow-card)] md:p-7"
-              >
-                {/* Top marigold hairline accent */}
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-8 top-0 h-[2px] rounded-full bg-marigold opacity-0 transition-opacity group-hover:opacity-100"
-                />
-
-                {/* Card Header: Sacred Emblem + Badges + Live Price */}
-                <div className="flex items-start justify-between gap-4 border-b border-border-subtle pb-4">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/45 bg-[#F1E8DC]">
-                      {renderConsultationArtwork(service)}
-                    </span>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="inline-flex items-center rounded-full border border-border-subtle bg-parchment px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-kumkum">
-                        {categoryTag}
+                    <div className="text-right">
+                      <span className="inline-flex rounded-full border border-[#F0D278]/60 bg-[#9E3B24] px-2.5 py-0.5 font-ceremonial-eyebrow text-[9px] font-bold text-[#FAF6F0]">
+                        Most Requested
                       </span>
-                      <span className="inline-flex items-center rounded-full border border-[#C59B27]/40 bg-parchment/50 px-2.5 py-0.5 text-[10px] font-medium text-umber">
-                        {getDeliveryLabel(service)}
-                      </span>
-                      <span className="inline-flex items-center rounded-full border border-border-subtle bg-ivory px-2.5 py-0.5 text-[10px] font-medium text-umber">
-                        {sessionLabel}
-                      </span>
+                      <p className="gold-foil-text mt-2 font-display text-4xl font-bold leading-none tabular-sacred sm:text-5xl">
+                        {formatServicePriceLabel(
+                          flagshipKundli,
+                          preferredCurrency
+                        )}
+                      </p>
+                      <p className="mt-1.5 text-[11px] font-medium tabular-sacred text-[#E8C973]">
+                        {preferredCurrency === "INR"
+                          ? "India Dakshina • Video / Call"
+                          : "NRI 15-Min Call & Chart"}
+                      </p>
                     </div>
                   </div>
 
-                  <div className="shrink-0 text-right">
-                    <p className="font-display text-2xl font-semibold leading-none tabular-nums text-kumkum sm:text-3xl">
-                      {priceFormatted}
-                    </p>
-                    <p className="mt-1 text-[10px] font-medium tabular-nums text-umber">
-                      {preferredCurrency === "INR"
-                        ? `NRI ${altPrice}`
-                        : `India ${altPrice}`}
+                  {/* Ultra-Scannable Title + 1 Line */}
+                  <div className="mt-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-display text-2xl font-semibold text-[#FAF6F0] sm:text-3xl">
+                        Horoscope / Janma Kundli
+                      </h3>
+                    </div>
+                    <p className="mt-1 truncate text-sm text-[#D8CBB8]">
+                      {getOneLineCaption(flagshipKundli)}
                     </p>
                   </div>
-                </div>
 
-                {/* Title & Concise 2-Line Description */}
-                <h3 className="mt-4 font-display text-2xl font-semibold leading-snug text-ink sm:text-[26px]">
-                  {service.title}
-                </h3>
-                {service.sanskritSubtitle ? (
-                  <p
-                    lang="sa"
-                    className="mt-0.5 font-serif text-xs text-kumkum/90 sm:text-sm"
-                  >
-                    {service.sanskritSubtitle}
-                  </p>
-                ) : null}
-                <p className="mt-2.5 text-sm leading-relaxed text-umber line-clamp-2 sm:text-[15px]">
-                  {service.shortDescription || service.fullDescription}
-                </p>
-
-                {/* Next Open Slot Pill */}
-                {nextSlotLabel ? (
-                  <div className="mt-4 rounded-xl border border-[#C59B27]/30 bg-[#F3ECE1]/85 px-3.5 py-2 text-xs tabular-nums text-umber">
-                    <span className="font-semibold text-ink">{nextSlotLabel}</span>
-                  </div>
-                ) : null}
-
-                {/* What's Included (3 Checkmarks) */}
-                <div className="mt-4 rounded-xl border border-border-subtle bg-parchment/45 p-4">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-kumkum">
-                    What&apos;s Included
-                  </p>
-                  <ul className="mt-2.5 space-y-2">
-                    {checklistItems.map((item) => (
-                      <li
-                        key={item}
-                        className="flex items-start gap-2 text-xs leading-relaxed text-ink/90 sm:text-sm"
+                  {/* 3 Short Icon Chips */}
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {FLAGSHIP_CHIPS.kundli.map((chip) => (
+                      <span
+                        key={chip}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#C59B27]/35 bg-[#281712] px-3 py-1 text-[11px] font-semibold text-[#FAF6F0]"
                       >
-                        <SacredCheckIcon />
-                        <span>{item}</span>
-                      </li>
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 rounded-full bg-[#F0D278]"
+                        />
+                        <span>{chip}</span>
+                      </span>
                     ))}
-                  </ul>
+                  </div>
                 </div>
 
-                {/* Full-Width Mobile-First CTA */}
-                <div className="mt-auto space-y-2 pt-5">
+                {/* Slot Bar + Dual CTA */}
+                <div className="mt-6 space-y-3 border-t border-[#C59B27]/25 pt-4">
+                  <div className="flex items-center justify-between text-xs tabular-sacred text-[#E8C973]">
+                    <span>Next Open Slot</span>
+                    <span className="font-semibold text-[#FAF6F0]">
+                      {nextOpenSlotByServiceId.get(flagshipKundli.id)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2.5">
+                    <Link
+                      href={`/book?service=${flagshipKundli.slug}`}
+                      className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-1.5 rounded-full border border-[#F0D278]/75 bg-[#9E3B24] px-5 py-2.5 text-sm font-semibold text-[#FAF6F0] transition-colors hover:bg-[#822E1A]"
+                    >
+                      <span>Book Slot</span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                    <Link
+                      href={`/services/${flagshipKundli.slug}`}
+                      className="inline-flex min-h-[46px] items-center justify-center rounded-full border border-[#C59B27]/50 bg-[#281712] px-4 py-2.5 text-xs font-semibold text-[#F0D278] transition-colors hover:border-[#F0D278]"
+                    >
+                      Details
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            ) : null}
+
+            {flagshipVastu ? (
+              <article className="temple-card-ivory gold-shimmer-border group flex flex-col justify-between overflow-hidden rounded-3xl p-6 sm:p-7">
+                <div>
+                  {/* 50% Visual Vastu Mandala + Giant Fee Stage */}
+                  <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#C59B27]/40 bg-[#FAF6F0]/90 p-4 sm:p-5">
+                    <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-[#C59B27]/45 bg-[#F2E9DC] p-2 sm:h-28 sm:w-28">
+                      <VastuMandalaArtwork className="h-full w-full transition-transform duration-500 group-hover:scale-105" />
+                    </div>
+
+                    <div className="text-right">
+                      <span className="inline-flex rounded-full border border-[#C59B27]/50 bg-[#F2E9DC] px-2.5 py-0.5 font-ceremonial-eyebrow text-[9px] font-bold text-[#9E3B24]">
+                        Home &amp; Commercial
+                      </span>
+                      <p className="mt-2 font-display text-4xl font-bold leading-none tabular-sacred text-[#9E3B24] sm:text-5xl">
+                        {formatServicePriceLabel(
+                          flagshipVastu,
+                          preferredCurrency
+                        )}
+                      </p>
+                      <p className="mt-1.5 text-[11px] font-medium tabular-sacred text-[#5C534A]">
+                        {preferredCurrency === "INR"
+                          ? "India Consultation • Blueprint"
+                          : "Global NRI Vastu Review"}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Ultra-Scannable Title + 1 Line */}
+                  <div className="mt-5">
+                    <h3 className="font-display text-2xl font-semibold text-[#1E1B18] sm:text-3xl">
+                      Vastu Shastra
+                    </h3>
+                    <p className="mt-1 truncate text-sm text-[#5C534A]">
+                      {getOneLineCaption(flagshipVastu)}
+                    </p>
+                  </div>
+
+                  {/* 3 Short Icon Chips */}
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {FLAGSHIP_CHIPS.vastu.map((chip) => (
+                      <span
+                        key={chip}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#C59B27]/35 bg-[#FAF6F0] px-3 py-1 text-[11px] font-semibold text-[#1E1B18]"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 rounded-full bg-[#9E3B24]"
+                        />
+                        <span>{chip}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Slot Bar + Dual CTA */}
+                <div className="mt-6 space-y-3 border-t border-[#E2D6C5] pt-4">
+                  <div className="flex items-center justify-between text-xs tabular-sacred text-[#5C534A]">
+                    <span>Next Open Slot</span>
+                    <span className="font-semibold text-[#1E1B18]">
+                      {nextOpenSlotByServiceId.get(flagshipVastu.id)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2.5">
+                    <Link
+                      href={`/book?service=${flagshipVastu.slug}`}
+                      className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-1.5 rounded-full border border-[#9E3B24] bg-[#9E3B24] px-5 py-2.5 text-sm font-semibold text-[#FAF6F0] transition-colors hover:border-[#C59B27] hover:bg-[#822E1A]"
+                    >
+                      <span>Book Slot</span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                    <Link
+                      href={`/services/${flagshipVastu.slug}`}
+                      className="inline-flex min-h-[46px] items-center justify-center rounded-full border border-[#CEBFA8] bg-[#FAF6F0] px-4 py-2.5 text-xs font-semibold text-[#1E1B18] transition-colors hover:border-[#C59B27]"
+                    >
+                      Details
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            ) : null}
+          </div>
+        )}
+
+        {/* Row 2: 3 Compact Supporting Consultation Cards */}
+        {supportingServices.length > 0 ? (
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {supportingServices.map((service) => (
+              <article
+                key={service.id}
+                className="temple-card-ivory gold-shimmer-border group flex flex-col justify-between rounded-2xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)]"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/50 bg-[#FAF6F0] p-1.5">
+                      {renderSupportingArtwork(service)}
+                    </span>
+                    <span className="rounded-full border border-[#C59B27]/45 bg-[#FAF6F0] px-3 py-1 font-display text-xl font-bold leading-none tabular-sacred text-[#9E3B24]">
+                      {formatServicePriceLabel(service, preferredCurrency)}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-4 font-display text-xl font-semibold text-[#1E1B18]">
+                    {service.title}
+                  </h3>
+                  <p className="mt-1 line-clamp-1 text-xs font-medium text-[#5C534A]">
+                    {getOneLineCaption(service)}
+                  </p>
+                </div>
+
+                <div className="mt-4 flex items-center gap-2 border-t border-[#E2D6C5] pt-3.5">
                   <Link
                     href={`/book?service=${service.slug}`}
-                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-kumkum bg-kumkum px-6 py-2.5 text-sm font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover"
+                    className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1 rounded-full bg-[#9E3B24] px-3.5 py-2 text-xs font-semibold text-[#FAF6F0] transition-colors hover:bg-[#822E1A]"
                   >
                     <span>Book Slot</span>
                     <span aria-hidden="true">→</span>
                   </Link>
                   <Link
                     href={`/services/${service.slug}`}
-                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full border border-border-subtle bg-transparent px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold hover:bg-parchment/60 sm:text-sm"
+                    className="inline-flex min-h-[42px] items-center justify-center rounded-full border border-[#CEBFA8] bg-[#FAF6F0] px-3 py-2 text-xs font-semibold text-[#1E1B18] transition-colors hover:border-[#C59B27]"
                   >
-                    <span>View Offering Details</span>
-                    <span aria-hidden="true">→</span>
+                    Details
                   </Link>
                 </div>
               </article>
-            );
-          })}
-        </div>
-
-        {/* Kundli Yagya & Aushadhi Yagya Video Strip (as requested by Pujya Shree Raghu Dada) */}
-        <div className="mt-10 rounded-2xl border border-[#C59B27]/40 bg-ivory p-5 shadow-[var(--shadow-subtle)] sm:p-6">
-          <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
-            <button
-              type="button"
-              onClick={() => setPlayingYagya(true)}
-              aria-label="Play Vedic Astrology Puja and Aushadhi Yagya Vidhi video"
-              className="group relative aspect-[16/9] w-full cursor-pointer overflow-hidden rounded-xl border border-[#C59B27]/45 bg-ink lg:col-span-4"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="https://i.ytimg.com/vi/wVgN7TJ-tks/hqdefault.jpg"
-                alt="Vedic Astrology Puja and Aushadhi Yagya Vidhi by Pujya Shree Raghu Dada"
-                loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-              <span
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-ink/75 via-ink/20 to-transparent"
-              />
-              <span
-                aria-hidden="true"
-                className="absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-marigold bg-ink/70 text-ivory transition-transform group-hover:scale-110 group-hover:bg-kumkum"
-              >
-                <svg viewBox="0 0 24 24" fill="currentColor" className="ml-0.5 h-5 w-5">
-                  <path d="M8 6.5V17.5L17.5 12L8 6.5Z" />
-                </svg>
-              </span>
-            </button>
-
-            <div className="lg:col-span-8">
-              <p
-                style={{ fontFamily: "var(--font-ceremonial)" }}
-                className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#9E3B24]"
-              >
-                Kundli Remedies &amp; Vedic Yagya
-              </p>
-              <h3 className="mt-1.5 font-display text-2xl font-semibold text-ink">
-                Vedic Astrology Puja &amp; Aushadhi Yagya Vidhi
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-umber">
-                Watch how scripture-guided planetary remedies and sacred Aushadhi
-                Yagya support Kundli consultations for lasting peace and clarity.
-              </p>
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setPlayingYagya(true)}
-                  className="inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-2 rounded-full border border-kumkum bg-kumkum px-5 py-2 text-xs font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover sm:text-sm"
-                >
-                  <span>Play Yagya Video</span>
-                  <span aria-hidden="true">▶</span>
-                </button>
-                <Link
-                  href="/media"
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-border-strong bg-parchment/75 px-5 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold hover:text-kumkum sm:text-sm"
-                >
-                  <span>More Pooja &amp; Gau Seva Videos</span>
-                  <span aria-hidden="true">→</span>
-                </Link>
-              </div>
-            </div>
+            ))}
           </div>
-        </div>
+        ) : null}
       </div>
-
-      {playingYagya ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Vedic Astrology Puja & Aushadhi Yagya Vidhi"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 p-4 backdrop-blur-sm"
-          onClick={() => setPlayingYagya(false)}
-        >
-          <div
-            className="relative flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-marigold/60 bg-ivory p-4 shadow-[var(--shadow-elevated)]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-3 flex shrink-0 items-start justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-kumkum">
-                  Kundli &amp; Yagya Remedy
-                </p>
-                <h3 className="font-display text-xl font-semibold text-ink">
-                  Vedic Astrology Puja &amp; Aushadhi Yagya
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPlayingYagya(false)}
-                aria-label="Close video player"
-                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-parchment text-lg font-semibold text-ink hover:border-kumkum hover:text-kumkum"
-              >
-                ×
-              </button>
-            </div>
-            <div className="aspect-[9/16] min-h-0 flex-1 overflow-hidden rounded-2xl bg-ink">
-              <iframe
-                src="https://www.youtube.com/embed/wVgN7TJ-tks?autoplay=1"
-                title="Vedic Astrology Puja & Aushadhi Yagya Vidhi"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                className="h-full w-full border-0"
-              />
-            </div>
-          </div>
-        </div>
-      ) : null}
     </section>
   );
 }

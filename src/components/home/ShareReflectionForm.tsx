@@ -2,6 +2,10 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
+import {
+  clampStarRating,
+  SacredStarRatingInput,
+} from "@/components/ui/SacredStarRating";
 import type {
   DevoteeReflection,
   ReflectionOfferingCategory,
@@ -19,6 +23,7 @@ export interface ShareReflectionFormProps {
   defaultCity?: string;
   defaultCountry?: string;
   defaultCategory?: ReflectionOfferingCategory;
+  defaultRating?: number;
   referenceId?: string;
   onSuccess?: () => void;
 }
@@ -28,6 +33,7 @@ export function ShareReflectionForm({
   defaultCity = "",
   defaultCountry = "",
   defaultCategory = "Astrology & Kundli",
+  defaultRating = 5,
   referenceId,
   onSuccess,
 }: ShareReflectionFormProps) {
@@ -37,6 +43,9 @@ export function ShareReflectionForm({
   const [devoteeName, setDevoteeName] = useState(defaultName);
   const [offeringCategory, setOfferingCategory] =
     useState<ReflectionOfferingCategory>(defaultCategory);
+  const [rating, setRating] = useState<number>(() =>
+    clampStarRating(defaultRating)
+  );
   const [city, setCity] = useState(defaultCity);
   const [country, setCountry] = useState(defaultCountry);
   const [quote, setQuote] = useState("");
@@ -85,6 +94,7 @@ export function ShareReflectionForm({
           city: cityClean,
           country: countryClean,
           offeringCategory,
+          rating: clampStarRating(rating),
           quote: quoteClean,
           ...(referenceId ? { referenceId } : {}),
         }),
@@ -155,6 +165,15 @@ export function ShareReflectionForm({
           {errorMsg}
         </div>
       ) : null}
+
+      <SacredStarRatingInput
+        idPrefix={fieldPrefix}
+        value={rating}
+        onChange={(nextRating) => {
+          setRating(nextRating);
+          if (errorMsg) setErrorMsg(null);
+        }}
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
