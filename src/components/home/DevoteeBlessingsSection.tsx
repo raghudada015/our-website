@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import {
   CountryFlag,
@@ -15,6 +16,7 @@ import {
   Reveal,
   SacredTabPill,
   SpotlightCard,
+  useSafeReducedMotion,
   useSnapCarousel,
 } from "@/components/ui/MotionPrimitives";
 import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
@@ -39,7 +41,7 @@ type ReflectionFilter =
   | "pooja-katha";
 
 const FILTER_PILLS: ReadonlyArray<{ id: ReflectionFilter; label: string }> = [
-  { id: "all", label: "All Reflections" },
+  { id: "all", label: "All" },
   { id: "India", label: "India" },
   { id: "Global / NRI", label: "Global / NRI" },
   { id: "astrology-vastu", label: "Astrology & Vastu" },
@@ -50,6 +52,7 @@ export function DevoteeBlessingsSection() {
   const { devoteeReflections } = useAppStore();
   const [activeFilter, setActiveFilter] = useState<ReflectionFilter>("all");
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const prefersReduced = useSafeReducedMotion();
 
   const publishedReflections = useMemo(() => {
     return devoteeReflections
@@ -176,21 +179,31 @@ export function DevoteeBlessingsSection() {
                   <SpotlightCard className="h-full rounded-2xl border border-[#C59B27]/25 bg-[#FDFBF7]/88 p-6 shadow-[var(--shadow-subtle)] backdrop-blur-sm transition-colors hover:border-[#C59B27]/75 hover:bg-[#FDFBF7] hover:shadow-[var(--shadow-card)] sm:p-8">
                     <article className="flex h-full flex-col justify-between gap-5">
                       <div>
-                        <div className="flex items-start justify-between gap-3">
-                          <span
-                            aria-hidden="true"
-                            className="font-display text-4xl leading-none text-[#C59B27] select-none"
+                        <div className="flex items-center justify-between gap-2">
+                          <div
+                            aria-label="5 out of 5 stars"
+                            className="inline-flex items-center gap-0.5 text-[#C59B27]"
                           >
-                            &ldquo;
-                          </span>
+                            {Array.from({ length: 5 }).map((_, starIdx) => (
+                              <svg
+                                key={starIdx}
+                                viewBox="0 0 16 16"
+                                fill="currentColor"
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              >
+                                <path d="M8 1.5l1.95 4 4.4.65-3.18 3.1.75 4.38L8 11.56l-3.92 2.07.75-4.38-3.18-3.1 4.4-.65L8 1.5Z" />
+                              </svg>
+                            ))}
+                          </div>
 
-                          <span className="inline-flex items-center rounded-full border border-[#E2D6C5] bg-[#F1E8DC] px-2.5 py-1 text-[11px] font-medium text-[#1E1B18]">
+                          <span className="inline-flex items-center rounded-full border border-[#E2D6C5] bg-[#F1E8DC] px-2.5 py-0.5 text-[11px] font-medium text-[#1E1B18]">
                             {item.offeringCategory}
                           </span>
                         </div>
 
-                        <blockquote className="mt-3 font-serif text-base leading-relaxed text-[#1E1B18]/90 sm:text-[17px]">
-                          {item.quote}
+                        <blockquote className="mt-3.5 line-clamp-3 font-serif text-base leading-relaxed text-[#1E1B18]/90 sm:text-[17px]">
+                          &ldquo;{item.quote}&rdquo;
                         </blockquote>
                       </div>
 
@@ -244,13 +257,24 @@ export function DevoteeBlessingsSection() {
               type="button"
               aria-expanded={isShareOpen}
               onClick={() => setIsShareOpen((prev) => !prev)}
-              className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center border border-border-strong bg-[#FAF6F0] px-5 py-2 text-xs font-semibold text-ink transition-colors hover:border-kumkum hover:text-kumkum sm:w-auto sm:text-sm"
+              className="inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#C59B27]/60 bg-[#FAF6F0] px-5 py-2 text-xs font-semibold text-ink transition-colors hover:border-kumkum hover:bg-parchment hover:text-kumkum sm:w-auto sm:text-sm"
             >
-              {isShareOpen ? "Close Reflection Form" : "Share Your Reflection"}
+              {isShareOpen ? "× Close Reflection Form" : "+ Share Your Reflection"}
             </button>
           </div>
 
-          {isShareOpen ? <ShareReflectionForm /> : null}
+          <AnimatePresence initial={false}>
+            {isShareOpen ? (
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: prefersReduced ? 0 : 0.25 }}
+              >
+                <ShareReflectionForm />
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
         </div>
         </div>
       </EditorialBackground>

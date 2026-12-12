@@ -150,23 +150,26 @@ export function BookingFlowClient() {
   }
 
   return (
-    <div className="bg-ivory py-10 sm:py-14 md:py-16">
+    <div className="bg-ivory py-6 sm:py-10 md:py-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Page Header */}
         <div className="max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] leading-relaxed text-marigold">
+          <p
+            style={{ fontFamily: "var(--font-ceremonial)" }}
+            className="text-xs font-bold uppercase tracking-[0.18em] leading-relaxed text-marigold"
+          >
             {bookCopy.eyebrow}
           </p>
-          <h1 className="mt-2.5 font-display text-3xl font-semibold leading-snug tracking-tight text-ink sm:text-4xl">
+          <h1 className="mt-2 font-display text-3xl font-semibold leading-snug tracking-tight text-ink sm:text-4xl">
             {bookCopy.title}
           </h1>
-          <p className="mt-2.5 text-sm leading-relaxed text-umber sm:text-base">
+          <p className="mt-2 text-sm leading-relaxed text-umber sm:text-base">
             {bookCopy.subtitle}
           </p>
         </div>
 
-        {/* 4-Step Progress Stepper */}
-        <div className="mt-8">
+        {/* Sticky 4-Step Progress Stepper */}
+        <div className="mt-6">
           <BookingStepper
             currentStep={step}
             maxReachedStep={maxReachedStep}

@@ -4,6 +4,11 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
+import {
+  BhagwatVyaspeethArtwork,
+  VastuMandalaArtwork,
+  VedicHavanArtwork,
+} from "@/components/ui/SacredIllustrations";
 import { isInquiryService } from "@/lib/currency";
 import { SACRED_COPY } from "@/lib/i18n";
 import {
@@ -25,6 +30,47 @@ const INTENT_TABS: ReadonlyArray<{
   { id: "katha", label: "Shrimad Bhagwat Katha" },
   { id: "general", label: "General Inquiry" },
 ];
+
+const VISUAL_INTENT_CARDS: ReadonlyArray<{
+  id: Exclude<ServiceInquiryIntent, "general">;
+  title: string;
+  subtitle: string;
+  badge: string;
+}> = [
+  {
+    id: "e-pooja",
+    title: "Live NRI E-Pooja",
+    subtitle: "Video Sankalp from India • Gotra & Nakshatra recited live",
+    badge: "Zoom / WhatsApp",
+  },
+  {
+    id: "pooja",
+    title: "On-Site Pooja / Griha Pravesh",
+    subtitle: "Griha Pravesh, Vastu Shanti, Rudrabhishek & Navgraha Havan",
+    badge: "Home / Mandir",
+  },
+  {
+    id: "katha",
+    title: "Shrimad Bhagwat Katha",
+    subtitle: "7-Day Saptah, 3–5 Day Ram / Shiv Katha & NRI Satsang",
+    badge: "Vyaspeeth Desk",
+  },
+];
+
+function renderIntentArtwork(id: Exclude<ServiceInquiryIntent, "general">) {
+  switch (id) {
+    case "e-pooja":
+      return <VedicHavanArtwork className="h-8 w-8" />;
+    case "pooja":
+      return <VastuMandalaArtwork className="h-8 w-8" />;
+    case "katha":
+      return (
+        <div className="h-8 w-8 overflow-hidden rounded-lg p-0.5">
+          <BhagwatVyaspeethArtwork className="h-full w-full" />
+        </div>
+      );
+  }
+}
 
 const KATHA_FORMATS = [
   "7-Day Shrimad Bhagwat Saptah",
@@ -262,9 +308,26 @@ export function InquiryFormClient() {
     setIntent(nextIntent);
     if (nextIntent === "e-pooja") {
       const ePooja = poojaServices.find((s) => s.category === "online_pooja");
-      if (ePooja) {
-        updateField("selectedPoojaId", ePooja.id);
+      setForm((prev) => ({
+        ...prev,
+        selectedPoojaId: ePooja ? ePooja.id : prev.selectedPoojaId,
+        samagriPreference: "Need Desk Guidance / Arrangement",
+      }));
+    } else if (nextIntent === "pooja") {
+      const onSitePooja =
+        poojaServices.find(
+          (s) =>
+            s.slug.includes("griha-pravesh") ||
+            s.category !== "online_pooja"
+        ) ?? poojaServices[0];
+      if (onSitePooja) {
+        updateField("selectedPoojaId", onSitePooja.id);
       }
+    } else if (nextIntent === "katha") {
+      setForm((prev) => ({
+        ...prev,
+        kathaFormat: prev.kathaFormat || KATHA_FORMATS[0],
+      }));
     }
   };
 
@@ -675,34 +738,80 @@ export function InquiryFormClient() {
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="rounded-2xl border border-border-subtle bg-ivory p-6 md:p-8"
+      className="rounded-2xl border border-[#C59B27]/35 bg-ivory p-5 shadow-[var(--shadow-subtle)] sm:p-6 md:p-8"
     >
-      {/* Intent Selector Tabs */}
+      {/* Visual 3-Card Pooja & Katha Intent Planner */}
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-marigold">
-          Step 01 • Select Inquiry Type
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p
+            style={{ fontFamily: "var(--font-ceremonial)" }}
+            className="text-xs font-bold uppercase tracking-[0.16em] text-marigold"
+          >
+            Step 01 • Choose Your Sacred Seva
+          </p>
+          <button
+            type="button"
+            onClick={() => handleIntentChange("general")}
+            aria-pressed={intent === "general"}
+            className={`min-h-[36px] cursor-pointer rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+              intent === "general"
+                ? "border-kumkum bg-kumkum text-ivory"
+                : "border-border-subtle bg-parchment/70 text-umber hover:border-marigold hover:text-ink"
+            }`}
+          >
+            General Desk Question
+          </button>
+        </div>
+
         <div
           role="tablist"
-          aria-label="Inquiry category"
-          className="mt-3 flex flex-wrap gap-2"
+          aria-label="Pooja and Katha inquiry types"
+          className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3"
         >
-          {INTENT_TABS.map((tab) => {
-            const isActive = intent === tab.id;
+          {VISUAL_INTENT_CARDS.map((card) => {
+            const isActive = intent === card.id;
             return (
               <button
-                key={tab.id}
+                key={card.id}
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => handleIntentChange(tab.id)}
-                className={`inline-flex min-h-[44px] items-center justify-center rounded-full border px-4 py-2 text-xs font-semibold transition-colors sm:text-sm ${
+                onClick={() => handleIntentChange(card.id)}
+                className={`group flex cursor-pointer flex-col justify-between rounded-2xl border p-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kumkum/40 ${
                   isActive
-                    ? "border-kumkum bg-kumkum text-ivory"
-                    : "border-border-subtle bg-parchment/60 text-ink hover:border-marigold hover:bg-parchment"
+                    ? "border-[#9E3B24] bg-[#FAF6F0] shadow-[var(--shadow-subtle)] ring-1 ring-[#C59B27]/50"
+                    : "border-[#C59B27]/30 bg-parchment/55 hover:border-[#C59B27]/75 hover:bg-ivory"
                 }`}
               >
-                {tab.label}
+                <div className="flex items-start justify-between gap-2">
+                  <span
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
+                      isActive
+                        ? "border-[#C59B27]/60 bg-[#F1E8DC]"
+                        : "border-border-subtle bg-ivory"
+                    }`}
+                  >
+                    {renderIntentArtwork(card.id)}
+                  </span>
+                  <span
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                      isActive
+                        ? "border-kumkum/40 bg-kumkum text-ivory"
+                        : "border-border-subtle bg-ivory text-umber"
+                    }`}
+                  >
+                    {card.badge}
+                  </span>
+                </div>
+
+                <div className="mt-3">
+                  <p className="font-display text-lg font-semibold leading-snug text-ink">
+                    {card.title}
+                  </p>
+                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-umber">
+                    {card.subtitle}
+                  </p>
+                </div>
               </button>
             );
           })}
@@ -712,7 +821,7 @@ export function InquiryFormClient() {
       {/* Common Contact Fields */}
       <div className="mt-6 grid grid-cols-1 gap-4 border-t border-border-subtle pt-6 sm:grid-cols-2">
         {savedBannerName ? (
-          <div className="sm:col-span-2 flex items-center justify-between gap-3 border border-border-subtle bg-[#F3ECE1] px-4 py-3 text-xs text-umber">
+          <div className="sm:col-span-2 flex items-center justify-between gap-3 rounded-xl border border-[#C59B27]/40 bg-[#F3ECE1] px-4 py-3 text-xs text-umber">
             <span>
               Saved details for{" "}
               <strong className="font-semibold text-ink">
@@ -723,7 +832,7 @@ export function InquiryFormClient() {
             <button
               type="button"
               onClick={handleClearSavedProfile}
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center border border-border-strong bg-ivory px-3 text-xs font-semibold text-ink transition-colors hover:border-kumkum hover:text-kumkum"
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-strong bg-ivory px-3.5 text-xs font-semibold text-ink transition-colors hover:border-kumkum hover:text-kumkum"
             >
               Clear
             </button>
@@ -1092,16 +1201,16 @@ export function InquiryFormClient() {
         )}
       </div>
 
-      {/* Transparency Note */}
-      <div className="mt-6 rounded-xl border border-border-subtle bg-parchment/70 p-4 text-xs leading-relaxed text-umber">
+      {/* Panchang Muhurat & Dakshina Clarity */}
+      <div className="mt-6 rounded-xl border border-[#C59B27]/45 bg-parchment/75 p-4 text-xs leading-relaxed text-umber sm:text-sm">
         <strong className="font-semibold text-ink">{inquiryPriceNote}.</strong>{" "}
-        No online payment is collected here. Our desk connects with you directly
-        to finalize the auspicious Muhurat, Vidhi requirements, Samagri, and
-        mutually decided Dakshina.
+        No online payment is collected here. Pujya Shree Raghu Dada&apos;s desk
+        confirms your Panchang Muhurat, Vidhi Samagri checklist, and mutually
+        agreed Dakshina directly before finalizing.
       </div>
 
       {/* Opt-In Device Autofill */}
-      <label className="mt-4 flex min-h-[44px] cursor-pointer items-center gap-3 border border-border-subtle bg-[#FAF6F0] px-4 py-2.5 text-sm text-ink">
+      <label className="mt-4 flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-[#C59B27]/35 bg-[#FAF6F0] px-4 py-2.5 text-sm text-ink">
         <input
           type="checkbox"
           checked={rememberOnDevice}

@@ -54,8 +54,12 @@ export function ServicesHeroSection() {
             <h2 className="mt-2 font-display text-xl font-semibold leading-snug text-ink">
               {dualTrackCopy.track1Title}
             </h2>
-            <p className="mt-1 text-sm leading-relaxed text-umber">
-              {currency === "INR" ? "INR (₹)" : "USD ($)"} • {timezoneShort} —{" "}
+            <p className="mt-1 text-sm leading-relaxed text-umber tabular-nums">
+              {currency === "INR"
+                ? "INR (₹)"
+                : currency === "GBP"
+                  ? "GBP (£)"
+                  : "USD ($)"} • {timezoneShort} —{" "}
               {dualTrackCopy.track1Description}
             </p>
           </div>
@@ -80,16 +84,16 @@ export function ServicesHeroSection() {
         </div>
 
         {/* Mobile-Friendly Section Jump Links */}
-        <div className="-mx-4 overflow-x-auto px-4 pt-6 sm:mx-0 sm:px-0">
+        <div className="-mx-4 overflow-x-auto px-4 pr-8 pt-6 no-scrollbar mobile-tab-fade sm:mx-0 sm:px-0 sm:pr-0">
           <nav
             aria-label="Service category jump links"
-            className="inline-flex min-w-full flex-nowrap items-center gap-3 pb-1 sm:flex-wrap"
+            className="inline-flex min-w-full flex-nowrap items-center gap-2.5 pb-1 sm:flex-wrap"
           >
             {SECTION_JUMP_LINKS.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-border-subtle bg-parchment/60 px-5 py-2 text-sm font-medium text-ink transition-colors hover:border-marigold hover:bg-parchment hover:text-kumkum"
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-[#C59B27]/35 bg-parchment/70 px-5 py-2 text-sm font-medium text-ink transition-colors hover:border-marigold hover:bg-parchment hover:text-kumkum"
               >
                 {link.label}
               </a>

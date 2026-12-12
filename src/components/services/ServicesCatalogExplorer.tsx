@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
+import { usePreferences } from "@/components/layout/PreferencesProvider";
 import { AstrologyVastuCatalog } from "@/components/services/AstrologyVastuCatalog";
 import { BhagwatKathaSection } from "@/components/services/BhagwatKathaSection";
 import { PoojaCatalogSection } from "@/components/services/PoojaCatalogSection";
@@ -24,17 +25,17 @@ interface FilterTabConfig {
 const FILTER_TABS: readonly FilterTabConfig[] = [
   {
     id: "all",
-    label: "All Offerings",
+    label: "All",
     tagline: "Complete Sacred Catalog",
   },
   {
     id: "astrology",
-    label: "Astrology & Kundli",
+    label: "Astrology",
     tagline: "Horoscope • Milan • Hastrekha",
   },
   {
     id: "vastu",
-    label: "Vastu Shastra",
+    label: "Vastu",
     tagline: "Zero-Demolition Alignment",
   },
   {
@@ -47,6 +48,17 @@ const FILTER_TABS: readonly FilterTabConfig[] = [
     label: "Bhagwat Katha",
     tagline: "7-Day Saptah • Global Tours",
   },
+];
+
+type ServiceCurrencyCode = "INR" | "USD" | "GBP";
+
+const CURRENCY_PILLS: ReadonlyArray<{
+  code: ServiceCurrencyCode;
+  shortLabel: string;
+}> = [
+  { code: "INR", shortLabel: "₹ INR" },
+  { code: "USD", shortLabel: "$ USD" },
+  { code: "GBP", shortLabel: "£ GBP" },
 ];
 
 function FilterTabIcon({ id }: { id: ServiceCategoryTab }) {
@@ -112,7 +124,13 @@ function FilterTabIcon({ id }: { id: ServiceCategoryTab }) {
 
 export function ServicesCatalogExplorer() {
   const [activeTab, setActiveTab] = useState<ServiceCategoryTab>("all");
-  const { services, preferredCurrency } = useAppStore();
+  const { services, preferredCurrency, setPreferredCurrency } = useAppStore();
+  const { setCurrency } = usePreferences();
+
+  const handleCurrencyChange = (nextCurrency: ServiceCurrencyCode) => {
+    setPreferredCurrency(nextCurrency);
+    setCurrency(nextCurrency);
+  };
 
   useEffect(() => {
     const syncWithHash = () => {
@@ -171,16 +189,16 @@ export function ServicesCatalogExplorer() {
 
   return (
     <div>
-      {/* Fast Visual Category Filter Bar */}
+      {/* Sticky Mobile & Desktop Category Filter + Live Currency Bar */}
       <div
         role="region"
         aria-label="Filter sacred services by discipline"
-        className="border-b border-border-subtle bg-sandstone/40"
+        className="sticky top-16 z-30 border-b border-[var(--gold-hairline)] bg-[#FAF6F0]/95 backdrop-blur-md md:top-[69px]"
       >
-        <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
+          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
             <div
-              className="-mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pr-8 pb-1 no-scrollbar mobile-tab-fade sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pr-0"
+              className="-mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pr-8 pb-0.5 no-scrollbar mobile-tab-fade sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pr-0"
               role="tablist"
               aria-label="Service discipline filters"
             >
@@ -196,17 +214,17 @@ export function ServicesCatalogExplorer() {
                     activeBgClassName="border border-sindoor bg-sindoor shadow-sm"
                     inactiveClassName="border border-gold/30 bg-ivory text-ink hover:border-sindoor/50 hover:bg-ivory/90"
                     activeTextClassName="text-ivory"
-                    className="min-h-[42px] shrink-0 px-3.5 py-2 text-left"
+                    className="min-h-[42px] shrink-0 px-3 py-1.5 text-left"
                   >
                     <span className={isSelected ? "text-ivory" : "text-sindoor"}>
                       <FilterTabIcon id={tab.id} />
                     </span>
                     <span className="text-left">
-                      <span className="block text-xs font-semibold leading-tight sm:text-sm">
+                      <span className="block whitespace-nowrap text-xs font-semibold leading-tight sm:text-sm">
                         {tab.label}
                       </span>
                       <span
-                        className={`hidden text-[10px] sm:block ${
+                        className={`hidden text-[10px] xl:block ${
                           isSelected ? "text-ivory/80" : "text-umber"
                         }`}
                       >
@@ -214,7 +232,7 @@ export function ServicesCatalogExplorer() {
                       </span>
                     </span>
                     <span
-                      className={`ml-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                      className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
                         isSelected
                           ? "bg-ivory/20 text-ivory"
                           : "bg-sandstone text-umber"
@@ -227,17 +245,43 @@ export function ServicesCatalogExplorer() {
               })}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 text-xs">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/35 bg-ivory px-3 py-1.5 font-medium tabular-nums text-ink">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs lg:justify-end">
+              <div
+                role="group"
+                aria-label="Select fee display currency"
+                className="inline-flex items-center rounded-full border border-[#C59B27]/40 bg-[#F1E8DC]/75 p-0.5"
+              >
+                {CURRENCY_PILLS.map((item) => {
+                  const active = preferredCurrency === item.code;
+                  return (
+                    <button
+                      key={item.code}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => handleCurrencyChange(item.code)}
+                      className={`min-h-[34px] cursor-pointer rounded-full px-3 text-[11px] font-semibold tabular-nums transition-colors ${
+                        active
+                          ? "bg-[#9E3B24] text-[#FAF6F0] shadow-xs"
+                          : "text-ink hover:text-[#9E3B24]"
+                      }`}
+                    >
+                      {item.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <span className="hidden items-center gap-1.5 rounded-full border border-gold/35 bg-ivory px-3 py-1.5 font-medium tabular-nums text-ink sm:inline-flex">
                 <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
                 {trackLabel}
               </span>
+
               <MagneticGoldButton>
                 <Link
                   href="/book"
-                  className="inline-flex items-center gap-1 rounded-full bg-ink px-4 py-1.5 font-semibold text-ivory transition-colors hover:bg-sindoor"
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-ink px-4 py-1.5 font-semibold text-ivory transition-colors hover:bg-sindoor"
                 >
-                  2-Tap Booking
+                  Book Slot
                   <span aria-hidden="true">→</span>
                 </Link>
               </MagneticGoldButton>

@@ -74,6 +74,8 @@ export function KundliChartArtwork({
       <circle cx="86" cy="60" r="3" fill="#C59B27" />
       <circle cx="60" cy="86" r="3" fill="#C59B27" />
       <circle cx="34" cy="60" r="3" fill="#9E3B24" />
+      {/* Cardinal calibration ticks */}
+      <path d="M60 6V11M60 109V114M6 60H11M109 60H114" stroke="#C59B27" strokeWidth="1.2" strokeLinecap="round" opacity="0.7" />
       <g
         style={{ transformOrigin: "60px 60px" }}
         className="transition-transform duration-500 group-hover:rotate-45 motion-reduce:transition-none motion-reduce:group-hover:transform-none"
@@ -142,6 +144,7 @@ export function MarriageMilanArtwork({
           strokeWidth="1.2"
         />
         <path d="M60 24C58.2 27.2 58 30.2 60 32.5C62 30.2 61.8 27.2 60 24Z" fill="#FAF6F0" />
+        <path d="M49 33C53 31 56 32.5 58 35.5M71 33C67 31 64 32.5 62 35.5" stroke="#C59B27" strokeWidth="1.1" strokeLinecap="round" opacity="0.75" />
       </g>
       <circle cx="60" cy="65" r="4" fill="#FAF6F0" stroke="#9E3B24" strokeWidth="1.6" />
       <circle cx="60" cy="65" r="1.6" fill="#C59B27" />
@@ -249,7 +252,8 @@ export function HastrekhaPalmArtwork({
       <path d="M44 65C51 64 58 67 64 73" stroke="#C59B27" strokeWidth="1.9" strokeLinecap="round" />
       <path d="M43 72C52 72 60 76 66 83" stroke="#9E3B27" strokeWidth="1.5" strokeLinecap="round" />
       <path d="M54 62C54 73 53 84 51 92" stroke="#C59B27" strokeWidth="1.65" strokeLinecap="round" />
-      {/* Sacred Solar Mount Bindu */}
+      {/* Sacred Solar & Jupiter Mount Bindus */}
+      <circle cx="48" cy="59" r="1.6" fill="#9E3B24" opacity="0.75" />
       <circle
         cx="59"
         cy="60"

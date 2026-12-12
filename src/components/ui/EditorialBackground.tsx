@@ -136,33 +136,33 @@ export function EditorialBackground({
     "sandstone-process": "bg-[#F1E8DC]",
     "deep-legacy": "bg-[#261712] text-[#FAF6F0]",
     "testimonials-quote": "bg-[#FAF6F0]",
-    "sandalwood-cta": "bg-[#FAF6F0]",
+    "sandalwood-cta": "bg-[#EFE5D6]/55",
     "editorial-ivory": "bg-[#FDFBF7]",
   };
 
   const vignetteStyle: Record<EditorialBackgroundVariant, string> = {
-    hero: "radial-gradient(circle at 75% 35%, rgba(232, 185, 100, 0.16), rgba(250, 246, 240, 0) 60%), radial-gradient(ellipse 50% 45% at 10% 80%, rgba(158, 59, 36, 0.05), transparent 65%)",
+    hero: "radial-gradient(circle at 75% 35%, rgba(232, 185, 100, 0.16), rgba(250, 246, 240, 0) 60%), radial-gradient(ellipse 50% 45% at 10% 80%, var(--sindoor-glow, rgba(158, 59, 36, 0.08)), transparent 65%)",
     "kundli-services":
-      "radial-gradient(ellipse 75% 50% at 50% 10%, rgba(232, 185, 100, 0.1), transparent 68%), linear-gradient(180deg, rgba(241, 232, 220, 0.25) 0%, rgba(253, 251, 247, 0) 28%)",
+      "radial-gradient(ellipse 75% 50% at 50% 10%, rgba(232, 185, 100, 0.11), transparent 68%), linear-gradient(180deg, rgba(241, 232, 220, 0.28) 0%, rgba(253, 251, 247, 0) 30%)",
     "sandstone-process":
-      "radial-gradient(ellipse 80% 60% at 50% 50%, rgba(250, 246, 240, 0.5), rgba(241, 232, 220, 0) 74%)",
+      "radial-gradient(ellipse 80% 60% at 50% 48%, rgba(250, 246, 240, 0.56), rgba(241, 232, 220, 0) 74%)",
     "deep-legacy":
-      "radial-gradient(ellipse 58% 60% at 28% 48%, rgba(197, 155, 39, 0.16), rgba(38, 23, 18, 0) 68%), radial-gradient(circle at 82% 72%, rgba(158, 59, 36, 0.24), rgba(38, 23, 18, 0) 58%)",
+      "radial-gradient(ellipse 58% 60% at 28% 48%, rgba(197, 155, 39, 0.16), rgba(38, 23, 18, 0) 68%), radial-gradient(circle at 82% 72%, rgba(158, 59, 36, 0.26), rgba(38, 23, 18, 0) 58%)",
     "testimonials-quote":
-      "radial-gradient(ellipse 70% 55% at 18% 20%, rgba(232, 185, 100, 0.11), transparent 65%), radial-gradient(ellipse 60% 50% at 85% 85%, rgba(158, 59, 36, 0.055), transparent 65%)",
+      "radial-gradient(ellipse 70% 55% at 18% 20%, rgba(232, 185, 100, 0.12), transparent 65%), radial-gradient(ellipse 60% 50% at 85% 85%, var(--sindoor-glow, rgba(158, 59, 36, 0.06)), transparent 65%)",
     "sandalwood-cta":
-      "radial-gradient(ellipse 70% 60% at 50% 40%, rgba(232, 185, 100, 0.14), rgba(250, 246, 240, 0) 70%)",
+      "radial-gradient(ellipse 72% 62% at 50% 40%, rgba(250, 246, 240, 0.72), rgba(239, 229, 214, 0) 72%)",
     "editorial-ivory":
-      "radial-gradient(ellipse 65% 45% at 50% 0%, rgba(232, 185, 100, 0.09), transparent 65%)",
+      "radial-gradient(ellipse 68% 48% at 50% 0%, rgba(232, 185, 100, 0.1), transparent 65%)",
   };
 
   return (
     <div
-      className={`relative overflow-hidden overflow-x-clip border-[#C59B27]/35 ${surfaceStyles[variant]} ${className}`}
+      className={`relative overflow-hidden overflow-x-clip border-[var(--gold-hairline)] ${surfaceStyles[variant]} ${className}`}
       style={{
         boxShadow: isDark
-          ? "inset 0 1px 0 rgba(197, 155, 39, 0.24), inset 0 -1px 0 rgba(197, 155, 39, 0.18)"
-          : "inset 0 1px 0 rgba(197, 155, 39, 0.2), inset 0 -1px 0 rgba(197, 155, 39, 0.14)",
+          ? "inset 0 1px 0 rgba(197, 155, 39, 0.26), inset 0 -1px 0 rgba(197, 155, 39, 0.18)"
+          : "inset 0 1px 0 rgba(197, 155, 39, 0.22), inset 0 -1px 0 rgba(197, 155, 39, 0.14)",
       }}
     >
       {/* Layer 2: Sunlit / Candlelight Radial Vignette */}
@@ -179,7 +179,7 @@ export function EditorialBackground({
           className="pointer-events-none absolute inset-0 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
         >
           <div
-            className="h-full w-full border-x"
+            className="hidden h-full w-full border-x sm:block"
             style={{
               borderColor: isDark
                 ? "rgba(197, 155, 39, 0.22)"
@@ -272,7 +272,7 @@ export function HeroSuryaMandalaLayer() {
   return (
     <GsapDepthWatermark
       travel={42}
-      className="absolute -right-[22%] -top-[8%] h-[420px] w-[420px] opacity-[0.11] sm:-right-[12%] sm:-top-[6%] sm:h-[620px] sm:w-[620px] lg:-right-[10%] lg:-top-[5%] lg:h-[760px] lg:w-[760px]"
+      className="absolute -right-[22%] -top-[8%] h-[360px] w-[360px] opacity-[0.06] sm:-right-[12%] sm:-top-[6%] sm:h-[620px] sm:w-[620px] sm:opacity-[0.11] lg:-right-[10%] lg:-top-[5%] lg:h-[760px] lg:w-[760px]"
     >
       <svg
         ref={wheelRef}
@@ -365,7 +365,7 @@ export function NorthIndianKundliWatermark() {
   return (
     <GsapDepthWatermark
       travel={32}
-      className="flex h-full w-full items-center justify-center opacity-[0.08]"
+      className="flex h-full w-full items-center justify-center opacity-[0.045] sm:opacity-[0.08]"
     >
       <svg
         viewBox="0 0 640 640"
@@ -434,7 +434,7 @@ export function EditorialQuotationWatermark() {
   return (
     <GsapDepthWatermark
       travel={26}
-      className="mx-auto flex h-full max-w-7xl items-start justify-between px-4 pt-6 opacity-[0.075] sm:px-10"
+      className="mx-auto flex h-full max-w-7xl items-start justify-between px-4 pt-6 opacity-[0.045] sm:px-10 sm:opacity-[0.075]"
     >
       <svg viewBox="0 0 180 140" fill="none" className="h-28 w-36 sm:h-40 sm:w-52">
         <path

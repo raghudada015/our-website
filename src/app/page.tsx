@@ -71,7 +71,7 @@ export default function HomePage() {
       <ScrollOpenStage>
         <FaqSection />
       </ScrollOpenStage>
-      <VedicLotusDivider surfaceClassName="bg-[#FAF6F0]" />
+      <VedicLotusDivider surfaceClassName="bg-[#EFE5D6]/55" />
       <ScrollOpenStage>
         <FinalCtaSection />
       </ScrollOpenStage>

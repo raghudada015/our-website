@@ -1,14 +1,16 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { EditorialBackground } from "@/components/ui/EditorialBackground";
+import { EditorialPhotoFrame } from "@/components/ui/EditorialPhotoFrame";
 import {
   Reveal,
   SacredTabPill,
   SpotlightCard,
 } from "@/components/ui/MotionPrimitives";
+import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
+import { MEDIA_ASSETS } from "@/lib/mediaAssets";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
 
 type MinistryTabId = "katha" | "epooja" | "yagya" | "gauseva";
@@ -19,15 +21,16 @@ interface MinistryPillar {
   eyebrow: string;
   title: string;
   description: string;
-  iconPills: readonly { label: string; kind: "clock" | "altar" | "globe" }[];
+  iconChips: readonly { label: string; kind: "clock" | "altar" | "globe" }[];
   imageSrc: string;
   imageAlt: string;
-  badgeText: string;
-  ctaLabel: string;
+  fallbackTitle: string;
+  fallbackSubtitle: string;
+  locationBadge: string;
   ctaHref: string;
 }
 
-function PillIcon({ kind }: { kind: "clock" | "altar" | "globe" }) {
+function ChipIcon({ kind }: { kind: "clock" | "altar" | "globe" }) {
   if (kind === "clock") {
     return (
       <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5 shrink-0 text-[#9E3B24]" aria-hidden="true">
@@ -56,77 +59,78 @@ const MINISTRY_PILLARS: readonly MinistryPillar[] = [
   {
     id: "katha",
     tabLabel: "Shrimad Bhagwat Katha",
-    eyebrow: "7-Day Saptah • Bhakt Charitra",
-    title: "Shrimad Bhagwat Katha & Vyaspeeth Satsang",
+    eyebrow: "7-Day Saptah • India & Global Tours",
+    title: "Shrimad Bhagwat Katha & Devotional Satsang",
     description:
-      "Seven-day narrations weaving Govardhan Leela, Sakubai no Prasanga, and Satyanarayan Katha in an engaging Yuvakathakar voice for families and Samaj communities.",
-    iconPills: [
-      { label: "Gujarati • Hindi • English", kind: "globe" },
-      { label: "7-Day & 3-Day Formats", kind: "clock" },
+      "Seven-day Saptah narrations of Govardhan Leela, Sakubai Prasanga, and Satyanarayan Katha in a clear Yuvakathakar voice across India and abroad.",
+    iconChips: [
       { label: "Complete Sangeet & Pothi", kind: "altar" },
+      { label: "India & Global Yatra", kind: "clock" },
+      { label: "Gujarati • Hindi • English", kind: "globe" },
     ],
-    imageSrc: "/images/katha-stage.jpg",
-    imageAlt:
-      "Pujya Shree Raghu Dada narrating Shrimad Bhagwat Katha from the Vyaspeeth",
-    badgeText: "India & Global Yatra",
-    ctaLabel: "Plan with Seva Desk",
+    imageSrc: MEDIA_ASSETS.galleryKathaStage.src,
+    imageAlt: MEDIA_ASSETS.galleryKathaStage.alt,
+    fallbackTitle: MEDIA_ASSETS.galleryKathaStage.fallbackTitle,
+    fallbackSubtitle: MEDIA_ASSETS.galleryKathaStage.fallbackSubtitle,
+    locationBadge: "India & Overseas Community Tours",
     ctaHref: "/contact?intent=katha",
   },
   {
     id: "epooja",
     tabLabel: "Live NRI E-Pooja",
-    eyebrow: "HD Video Sankalp • Conducted in India",
-    title: "Interactive Live NRI E-Pooja via Video",
+    eyebrow: "Performed in India • Live HD Video",
+    title: "Interactive Live NRI E-Pooja & Family Sankalp",
     description:
-      "Families in the USA, UK, Canada, UAE, and Australia join live while Pujya Shree Raghu Dada recites every member's Gotra, Nakshatra, and Sankalp at the sacred altar.",
-    iconPills: [
-      { label: "EST • GMT • GST • AEST", kind: "globe" },
-      { label: "90-Min Live HD Video", kind: "clock" },
-      { label: "Samagri Arranged in India", kind: "altar" },
+      "Conducted authentically in India with every family member's Gotra and Nakshatra recited live over HD video for overseas households.",
+    iconChips: [
+      { label: "All Samagri Arranged", kind: "altar" },
+      { label: "EST / GMT / IST Sync", kind: "clock" },
+      { label: "Gujarati • Hindi • English", kind: "globe" },
     ],
-    imageSrc: "/images/vedic-pooja.jpg",
-    imageAlt:
-      "Sacred Shivling and Kalash altar arranged for Live NRI E-Pooja Sankalp",
-    badgeText: "Live Over Zoom / WhatsApp",
-    ctaLabel: "Plan with Seva Desk",
+    imageSrc: MEDIA_ASSETS.galleryVedicPooja.src,
+    imageAlt: MEDIA_ASSETS.galleryVedicPooja.alt,
+    fallbackTitle: MEDIA_ASSETS.galleryVedicPooja.fallbackTitle,
+    fallbackSubtitle: MEDIA_ASSETS.galleryVedicPooja.fallbackSubtitle,
+    locationBadge: "USA • UK • Canada • UAE • Australia",
     ctaHref: "/contact?intent=pooja&service=live-nri-epooja-sankalp-vidhi",
   },
   {
     id: "yagya",
     tabLabel: "Griha Pravesh & Yagya",
-    eyebrow: "Panchang Muhurat • Sattvik Vidhi",
-    title: "Griha Pravesh, Vastu Shanti & Aushadhi Yagya",
+    eyebrow: "Vastu Shanti • Navgraha • Aushadhi Yagya",
+    title: "Griha Pravesh, Shanti Havan & Aushadhi Yagya",
     description:
-      "New-home Griha Pravesh, Kalash Pujan, Navgraha Shanti, and sacred herb Aushadhi Yagya guided strictly by Shastra without superstition or fear.",
-    iconPills: [
-      { label: "On-Site & Guided Setup", kind: "globe" },
+      "Vastu Shanti, Navgraha Havan, and sacred herb Aushadhi Yagya planned around your family's Panchang Muhurat with zero superstition.",
+    iconChips: [
+      { label: "All Samagri Guided", kind: "altar" },
       { label: "Panchang Muhurat First", kind: "clock" },
-      { label: "Itemized Samagri List", kind: "altar" },
+      { label: "Gujarati • Hindi • English", kind: "globe" },
     ],
-    imageSrc: "/images/online-guidance.jpg",
-    imageAlt:
-      "Vedic astrology charts, brass kalash, and ritual instruments for Yagya and Griha Pravesh",
-    badgeText: "Pure Vedic Tradition",
-    ctaLabel: "Plan with Seva Desk",
+    imageSrc: MEDIA_ASSETS.galleryOnlineGuidance.src,
+    imageAlt: MEDIA_ASSETS.galleryOnlineGuidance.alt,
+    fallbackTitle: MEDIA_ASSETS.galleryOnlineGuidance.fallbackTitle,
+    fallbackSubtitle: MEDIA_ASSETS.galleryOnlineGuidance.fallbackSubtitle,
+    locationBadge: "On-Site & Guided Rituals",
     ctaHref: "/contact?intent=pooja&service=griha-pravesh-vastu-shanti",
   },
   {
     id: "gauseva",
     tabLabel: "Gau Seva (ગૌ સેવા)",
-    eyebrow: "ગૌ સેવા વોહી પ્રભુ સેવા • Living Dharma",
+    eyebrow: "ગૌ સેવા વોહી પ્રભુ સેવા • Vedic Charity Sankalp",
     title: "Compassionate Gau Seva & Family Sankalp",
     description:
-      "Honoring Gaumata through dedicated Gau Seva initiatives, inspiring youth and families in India and overseas toward selfless Sanatan Dharma service.",
-    iconPills: [
+      "Sacred cow service and Vedic charity sankalp coordinated for birthdays, anniversaries, Punyatithi remembrance, or heartfelt devotion.",
+    iconChips: [
+      { label: "Direct Gaushala Seva", kind: "altar" },
+      { label: "Family Tithi Sankalp", kind: "clock" },
       { label: "Surat & Global Support", kind: "globe" },
-      { label: "Birthday & Punyatithi Seva", kind: "clock" },
-      { label: "Direct Cow Care Focus", kind: "altar" },
     ],
-    imageSrc: "/images/katha-spotlight.jpg",
+    imageSrc: MEDIA_ASSETS.mediaSpotlight.src,
     imageAlt:
-      "Pujya Shree Raghu Dada sharing devotional teachings on Gau Seva and Sanatan Dharma",
-    badgeText: "Seva & Sanatan Sanskar",
-    ctaLabel: "Plan with Seva Desk",
+      "Pujya Shree Raghu Dada inspiring Gau Seva and Sanatan Dharma service",
+    fallbackTitle: "Gau Seva (ગૌ સેવા)",
+    fallbackSubtitle: "Sacred Cow Care & Sanatan Seva",
+    locationBadge: "100% Sacred Seva Coordination",
     ctaHref: "/contact?intent=pooja",
   },
 ];
@@ -152,28 +156,24 @@ export function SacredCeremoniesKathaSection() {
           <Reveal>
             <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
               <div className="max-w-2xl">
-                <p
-                  style={{ fontFamily: "var(--font-ceremonial)" }}
-                  className="text-xs font-bold uppercase tracking-[0.2em] text-[#9E3B24]"
-                >
-                  Interactive Ministry Showcase
+                <p className="font-ceremonial-eyebrow text-xs font-bold text-[#9E3B24]">
+                  Custom Rituals • Desk Muhurat Finalization
                 </p>
                 <h2
                   id="ceremonies-katha-heading"
-                  className="text-sacred-gradient mt-2 font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl"
+                  className="text-sacred-gradient mt-1.5 font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl"
                 >
-                  Sacred Rituals, Live E-Pooja &amp; Bhagwat Katha
+                  Sacred Ceremonies, Live E-Pooja &amp; Bhagwat Katha
                 </h2>
               </div>
-              <p className="max-w-md text-sm leading-relaxed text-[#5C534A]">
-                Tailored to your family&apos;s Gotra, Tithi, and tradition—all
-                ritual details and Dakshina are finalized directly with our
-                Seva Desk.
-              </p>
+              <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#C59B27]/45 bg-[#FAF6F0]/90 px-3.5 py-1.5 text-xs font-semibold text-[#9E3B24]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#C59B27]" aria-hidden="true" />
+                <span>Muhurat &amp; Dakshina Coordinated Directly</span>
+              </span>
             </div>
           </Reveal>
 
-          {/* Interactive 4-Pillar Tabs */}
+          {/* 4 Visual Interactive Tabs */}
           <div
             role="tablist"
             aria-label="Sacred ceremonies and Katha ministry"
@@ -195,43 +195,69 @@ export function SacredCeremoniesKathaSection() {
             })}
           </div>
 
-          {/* Visual Tabbed Showcase Panel */}
+          {/* Visual Split Card: Left/Top 4:3 EditorialPhotoFrame + Right/Bottom Icon Highlights */}
           <Reveal delay={0.08} className="mt-7">
-            <SpotlightCard className="rounded-3xl border border-[#C59B27]/35 bg-[#FAF6F0]/92 p-6 shadow-[var(--shadow-card)] backdrop-blur-sm sm:p-8 lg:p-10">
-              <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
-                {/* Concise Content + 3 Visual Icon Pills */}
+            <SpotlightCard className="rounded-3xl border border-[#C59B27]/35 bg-[#FAF6F0]/94 p-5 shadow-[var(--shadow-card)] backdrop-blur-sm sm:p-8 lg:p-10">
+              <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-10">
+                {/* Left / Top: 4:3 Framed Photograph + Floating Desk Badge */}
                 <div className="lg:col-span-6">
-                  <span className="inline-flex items-center rounded-full border border-[#C59B27]/45 bg-[#F1E8DC] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[#9E3B24]">
+                  <div className="relative">
+                    <EditorialPhotoFrame
+                      src={active.imageSrc}
+                      alt={active.imageAlt}
+                      aspect="4/3"
+                      variant="framed"
+                      eyebrow={active.eyebrow}
+                      fallbackTitle={active.fallbackTitle}
+                      fallbackSubtitle={active.fallbackSubtitle}
+                      sizes="(max-width: 1024px) 100vw, 48vw"
+                    />
+                    <div className="relative z-20 mx-3 -mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C59B27]/55 bg-[#FAF6F0]/95 px-3.5 py-2 shadow-[var(--shadow-card)] backdrop-blur-md sm:mx-5">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#9E3B24] sm:text-xs">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#C59B27]" aria-hidden="true" />
+                        <span>Muhurat &amp; Dakshina Finalized with Desk</span>
+                      </span>
+                      <span className="hidden text-[11px] font-medium text-[#5C534A] sm:inline">
+                        {active.locationBadge}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right / Bottom: Bold Heading, 1-Sentence Summary, 3 Icon Chips & Dual Actions */}
+                <div className="lg:col-span-6">
+                  <span className="inline-flex items-center rounded-full border border-[#C59B27]/45 bg-[#F1E8DC] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.15em] text-[#9E3B24]">
                     {active.eyebrow}
                   </span>
 
-                  <h3 className="mt-4 font-display text-2xl font-semibold leading-snug text-[#1E1B18] sm:text-3xl">
+                  <h3 className="mt-3.5 font-display text-2xl font-semibold leading-snug text-[#1E1B18] sm:text-3xl">
                     {active.title}
                   </h3>
 
-                  <p className="mt-3 text-sm leading-relaxed text-[#5C534A] sm:text-base">
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#5C534A] sm:text-base">
                     {active.description}
                   </p>
 
-                  {/* 3 Scannable Icon Pills */}
-                  <div className="mt-6 flex flex-wrap gap-2.5">
-                    {active.iconPills.map((pill) => (
+                  {/* 3 Visual Icon-Badge Chips */}
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    {active.iconChips.map((chip) => (
                       <span
-                        key={pill.label}
+                        key={chip.label}
                         className="inline-flex items-center gap-2 rounded-full border border-[#E2D6C5] bg-[#FDFBF7] px-3.5 py-1.5 text-xs font-semibold text-[#1E1B18]"
                       >
-                        <PillIcon kind={pill.kind} />
-                        <span>{pill.label}</span>
+                        <ChipIcon kind={chip.kind} />
+                        <span>{chip.label}</span>
                       </span>
                     ))}
                   </div>
 
-                  <div className="mt-7 flex flex-wrap items-center gap-3.5 border-t border-[#E2D6C5] pt-6">
+                  {/* Dual Clear Actions */}
+                  <div className="mt-6 flex flex-col gap-2.5 border-t border-[#E2D6C5] pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                     <Link
                       href={active.ctaHref}
                       className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-[#9E3B24] bg-[#9E3B24] px-6 py-2.5 text-sm font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-all hover:-translate-y-0.5 hover:border-[#C59B27] hover:bg-[#822E1A]"
                     >
-                      <span>{active.ctaLabel}</span>
+                      <span>Plan with Seva Desk</span>
                       <span aria-hidden="true">→</span>
                     </Link>
 
@@ -239,38 +265,11 @@ export function SacredCeremoniesKathaSection() {
                       href={ACHARYA_PROFILE.whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[46px] items-center justify-center rounded-full border border-[#CEBFA8] bg-[#F1E8DC] px-5 py-2.5 text-sm font-semibold text-[#1E1B18] transition-colors hover:border-[#C59B27]"
+                      className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-[#CEBFA8] bg-[#F1E8DC] px-5 py-2.5 text-sm font-semibold text-[#1E1B18] transition-colors hover:border-[#C59B27]"
                     >
-                      WhatsApp {ACHARYA_PROFILE.kathaContactDisplay}
+                      <SocialBrandIcon platform="whatsapp" className="h-4 w-4 shrink-0" />
+                      <span>WhatsApp Inquiry</span>
                     </a>
-                  </div>
-                </div>
-
-                {/* Distinct Photography Showcase */}
-                <div className="lg:col-span-6">
-                  <div className="relative aspect-[5/4] overflow-hidden rounded-2xl border border-[#C59B27]/50 bg-[#261712] shadow-[var(--shadow-elevated)]">
-                    <Image
-                      src={active.imageSrc}
-                      alt={active.imageAlt}
-                      fill
-                      sizes="(max-width: 1024px) 100vw, 48vw"
-                      className="object-cover"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1E1B18]/75 via-transparent to-transparent"
-                    />
-                    <div className="absolute inset-x-4 bottom-4 flex items-center justify-between gap-3">
-                      <span className="rounded-full border border-[#C59B27]/55 bg-[#1E1B18]/85 px-3.5 py-1 text-xs font-semibold text-[#FAF6F0] backdrop-blur-sm">
-                        {active.badgeText}
-                      </span>
-                      <span
-                        lang="sa"
-                        className="hidden font-serif text-xs font-medium italic text-[#E8C973] sm:inline"
-                      >
-                        {ACHARYA_PROFILE.salutation}
-                      </span>
-                    </div>
                   </div>
                 </div>
               </div>

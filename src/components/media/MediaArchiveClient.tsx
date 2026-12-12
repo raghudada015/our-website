@@ -2,11 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { EditorialPhotoFrame } from "@/components/ui/EditorialPhotoFrame";
-import {
-  MobileCarouselDots,
-  SacredTabPill,
-  useSnapCarousel,
-} from "@/components/ui/MotionPrimitives";
+import { SacredTabPill } from "@/components/ui/MotionPrimitives";
+import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
 import { MEDIA_ASSETS } from "@/lib/mediaAssets";
 import { ACHARYA_PROFILE, MEDIA_ITEMS_SEED } from "@/lib/mockData";
 import type { MediaCategory, MediaItem, MediaPlatform } from "@/lib/types";
@@ -17,16 +14,16 @@ type PlatformFilter = "all" | MediaPlatform;
 const CATEGORY_TABS: ReadonlyArray<{ id: CategoryFilter; label: string }> = [
   { id: "all", label: "All Media" },
   { id: "Pooja & Yagya", label: "Pooja & Yagya" },
-  { id: "Gau Seva", label: "Gau Seva (ગૌ સેવા)" },
+  { id: "Gau Seva", label: "Gau Seva" },
   { id: "Bhagwat Katha", label: "Bhagwat Katha" },
   { id: "Astrology Insight", label: "Astrology Insights" },
   { id: "Viral Reel", label: "Viral Reels" },
 ];
 
 const PLATFORM_PILLS: ReadonlyArray<{ id: PlatformFilter; label: string }> = [
-  { id: "all", label: "All Platforms" },
-  { id: "instagram", label: "Instagram" },
+  { id: "all", label: "All" },
   { id: "youtube", label: "YouTube" },
+  { id: "instagram", label: "Instagram" },
   { id: "facebook", label: "Facebook" },
 ];
 
@@ -69,9 +66,14 @@ export function MediaArchiveClient() {
     });
   }, [categoryFilter, platformFilter]);
 
-  const { trackRef, activeIndex, onScroll, scrollToIndex } = useSnapCarousel(
-    filteredItems.length
-  );
+  const getCategoryCount = (cat: CategoryFilter) => {
+    const pool =
+      platformFilter === "all"
+        ? MEDIA_ITEMS_SEED
+        : MEDIA_ITEMS_SEED.filter((item) => item.platform === platformFilter);
+    if (cat === "all") return pool.length;
+    return pool.filter((item) => item.category === cat).length;
+  };
 
   const resetFilters = () => {
     setCategoryFilter("all");
@@ -193,82 +195,99 @@ export function MediaArchiveClient() {
           </article>
         ) : null}
 
-        {/* Interactive Filter Bar */}
-        <div className="mt-10 space-y-4">
-          {/* Category Tabs */}
-          <div className="-mx-4 overflow-x-auto px-4 pr-8 no-scrollbar mobile-tab-fade sm:mx-0 sm:px-0 sm:pr-0">
-            <div
-              role="group"
-              aria-label="Filter archive by category"
-              className="inline-flex min-w-full flex-nowrap items-center gap-2.5 pb-1 sm:flex-wrap"
-            >
-              {CATEGORY_TABS.map((tab) => {
-                const isActive = categoryFilter === tab.id;
-                return (
-                  <SacredTabPill
-                    key={tab.id}
-                    layoutId="media-archive-category-pill"
-                    role="button"
-                    isActive={isActive}
-                    onClick={() => setCategoryFilter(tab.id)}
-                    activeBgClassName="border border-kumkum bg-kumkum shadow-[var(--shadow-subtle)]"
-                    inactiveClassName="border border-border-subtle bg-ivory text-ink hover:border-marigold"
-                    activeTextClassName="text-ivory"
-                    className="min-h-[42px] shrink-0 px-5 py-2 text-sm font-semibold"
-                  >
-                    {tab.label}
-                  </SacredTabPill>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Platform Pills & Live Count */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {/* Sticky Multi-Filter Bar */}
+        <div className="sticky top-16 z-30 -mx-4 mt-8 border-y border-[var(--gold-hairline)] bg-[#FAF6F0]/95 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 md:top-[69px] lg:-mx-8 lg:px-8">
+          <div className="space-y-2.5">
+            {/* Category Pills */}
             <div className="-mx-4 overflow-x-auto px-4 pr-8 no-scrollbar mobile-tab-fade sm:mx-0 sm:px-0 sm:pr-0">
               <div
                 role="group"
-                aria-label="Filter archive by platform"
-                className="inline-flex flex-nowrap items-center gap-2 pb-1 sm:flex-wrap"
+                aria-label="Filter archive by category"
+                className="inline-flex min-w-full flex-nowrap items-center gap-2 pb-0.5 sm:flex-wrap"
               >
-                {PLATFORM_PILLS.map((pill) => {
-                  const isActive = platformFilter === pill.id;
+                {CATEGORY_TABS.map((tab) => {
+                  const isActive = categoryFilter === tab.id;
                   return (
                     <SacredTabPill
-                      key={pill.id}
-                      layoutId="media-archive-platform-pill"
+                      key={tab.id}
+                      layoutId="media-archive-category-pill"
                       role="button"
                       isActive={isActive}
-                      onClick={() => setPlatformFilter(pill.id)}
-                      activeBgClassName="border border-marigold bg-ivory shadow-[var(--shadow-subtle)]"
-                      inactiveClassName="border border-border-subtle bg-ivory/60 text-umber hover:border-marigold hover:text-ink"
-                      activeTextClassName="text-kumkum"
-                      className="min-h-[42px] shrink-0 px-4 py-1.5 text-xs font-semibold"
+                      onClick={() => setCategoryFilter(tab.id)}
+                      activeBgClassName="border border-kumkum bg-kumkum shadow-[var(--shadow-subtle)]"
+                      inactiveClassName="border border-[#C59B27]/35 bg-ivory text-ink hover:border-marigold"
+                      activeTextClassName="text-ivory"
+                      className="min-h-[40px] shrink-0 px-3.5 py-1.5 text-xs font-semibold sm:px-4 sm:text-sm"
                     >
-                      {pill.label}
+                      <span className="whitespace-nowrap">{tab.label}</span>
+                      <span
+                        className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
+                          isActive
+                            ? "bg-ivory/20 text-ivory"
+                            : "bg-parchment text-umber"
+                        }`}
+                      >
+                        {getCategoryCount(tab.id)}
+                      </span>
                     </SacredTabPill>
                   );
                 })}
               </div>
             </div>
 
-            <p className="text-xs font-semibold text-umber sm:text-sm">
-              Showing{" "}
-              <strong className="text-ink">{filteredItems.length}</strong>{" "}
-              {filteredItems.length === 1 ? "discourse" : "discourses"}
-            </p>
+            {/* Platform Filter Pills & Live Count */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="-mx-4 overflow-x-auto px-4 pr-8 no-scrollbar mobile-tab-fade sm:mx-0 sm:px-0 sm:pr-0">
+                <div
+                  role="group"
+                  aria-label="Filter archive by platform"
+                  className="inline-flex flex-nowrap items-center gap-1.5 sm:flex-wrap"
+                >
+                  {PLATFORM_PILLS.map((pill) => {
+                    const isActive = platformFilter === pill.id;
+                    return (
+                      <SacredTabPill
+                        key={pill.id}
+                        layoutId="media-archive-platform-pill"
+                        role="button"
+                        isActive={isActive}
+                        onClick={() => setPlatformFilter(pill.id)}
+                        activeBgClassName="border border-marigold bg-ivory shadow-[var(--shadow-subtle)]"
+                        inactiveClassName="border border-border-subtle bg-parchment/60 text-umber hover:border-marigold hover:text-ink"
+                        activeTextClassName="text-kumkum"
+                        className="min-h-[36px] shrink-0 px-3 py-1 text-xs font-semibold"
+                      >
+                        {pill.id !== "all" ? (
+                          <SocialBrandIcon
+                            platform={pill.id}
+                            className="mr-1.5 h-3.5 w-3.5 shrink-0"
+                          />
+                        ) : null}
+                        <span>{pill.label}</span>
+                      </SacredTabPill>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <p className="text-xs font-semibold tabular-nums text-umber sm:text-sm">
+                Showing{" "}
+                <strong className="text-ink">{filteredItems.length}</strong>{" "}
+                {filteredItems.length === 1 ? "video" : "videos"}
+              </p>
+            </div>
           </div>
         </div>
 
-        {/* Responsive Archive Grid */}
+        {/* Responsive 2-Column Mobile / 4-Column Desktop Video Grid */}
         {filteredItems.length === 0 ? (
           <div className="mt-8 rounded-2xl border border-border-subtle bg-ivory p-8 text-center">
             <p className="font-display text-2xl font-semibold text-ink">
-              No matching discourses found
+              No matching videos found
             </p>
             <p className="mt-2 text-sm text-umber">
               Try clearing the active category or platform filter to view all{" "}
-              {MEDIA_ITEMS_SEED.length} archived discourses and reels.
+              {MEDIA_ITEMS_SEED.length} archived videos and reels.
             </p>
             <button
               type="button"
@@ -279,142 +298,155 @@ export function MediaArchiveClient() {
             </button>
           </div>
         ) : (
-          <div className="mt-8">
-            <div
-              ref={trackRef}
-              onScroll={onScroll}
-              className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 no-scrollbar md:mx-0 md:grid md:grid-cols-2 md:gap-6 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-3"
-            >
-              {filteredItems.map((item) => (
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
+            {filteredItems.map((item) => {
+              const handleThumbnailActivate = () => {
+                if (item.youtubeVideoId) {
+                  setPlayingItem(item);
+                } else {
+                  window.open(item.externalUrl, "_blank", "noopener,noreferrer");
+                }
+              };
+
+              return (
                 <article
                   key={item.id}
-                  className="group flex w-[82vw] max-w-[320px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-border-subtle bg-ivory p-5 transition-colors hover:border-marigold/80 md:w-auto md:max-w-none md:shrink"
+                  className="group flex flex-col justify-between rounded-2xl border border-[#C59B27]/30 bg-ivory p-3 shadow-[var(--shadow-subtle)] transition-all hover:-translate-y-0.5 hover:border-[#C59B27]/80 hover:shadow-[var(--shadow-card)] sm:p-4"
                 >
-                <div>
-                  {/* Aspect-Aware Editorial Preview Frame */}
-                  <div className="relative flex aspect-[16/10] flex-col justify-between overflow-hidden rounded-xl border border-marigold/35 bg-ink p-4 text-ivory">
-                    {item.youtubeVideoId ? (
-                      <>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={`https://i.ytimg.com/vi/${item.youtubeVideoId}/hqdefault.jpg`}
-                          alt={item.title}
-                          loading="lazy"
-                          className="absolute inset-0 h-full w-full object-cover"
-                        />
-                        <div
-                          aria-hidden="true"
-                          className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/30 to-ink/35"
-                        />
-                      </>
-                    ) : (
-                      <>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={
-                            item.category === "Pooja & Yagya"
-                              ? "/images/vedic-pooja.jpg"
-                              : item.category === "Astrology Insight"
-                                ? "/images/online-guidance.jpg"
-                                : "/images/katha-stage.jpg"
-                          }
-                          alt={item.title}
-                          loading="lazy"
-                          className="absolute inset-0 h-full w-full object-cover"
-                        />
-                        <div
-                          aria-hidden="true"
-                          className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/30 to-ink/35"
-                        />
-                      </>
-                    )}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-2 z-10 rounded-lg border border-marigold/20"
-                    />
+                  <div>
+                    {/* Clickable Thumbnail Preview Frame */}
+                    <button
+                      type="button"
+                      onClick={handleThumbnailActivate}
+                      aria-label={
+                        item.youtubeVideoId
+                          ? `Play ${item.title}`
+                          : `Open ${item.title} on ${PLATFORM_NAMES[item.platform]}`
+                      }
+                      className="relative flex aspect-[16/10] w-full cursor-pointer flex-col justify-between overflow-hidden rounded-xl border border-marigold/35 bg-ink p-2.5 text-left text-ivory focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kumkum sm:p-3"
+                    >
+                      {item.youtubeVideoId ? (
+                        <>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={`https://i.ytimg.com/vi/${item.youtubeVideoId}/hqdefault.jpg`}
+                            alt={item.title}
+                            loading="lazy"
+                            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/25 to-ink/35"
+                          />
+                        </>
+                      ) : (
+                        <>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={
+                              item.category === "Pooja & Yagya"
+                                ? "/images/vedic-pooja.jpg"
+                                : item.category === "Astrology Insight"
+                                  ? "/images/online-guidance.jpg"
+                                  : "/images/katha-stage.jpg"
+                            }
+                            alt={item.title}
+                            loading="lazy"
+                            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/25 to-ink/35"
+                          />
+                        </>
+                      )}
 
-                    <div className="relative z-10 flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center rounded-full border border-marigold/45 bg-ink/85 px-2.5 py-0.5 text-[11px] font-semibold text-ivory">
-                        {PLATFORM_NAMES[item.platform]}
-                      </span>
-                      <span className="text-[10px] font-medium uppercase tracking-wider text-parchment/80">
-                        {item.aspect === "vertical" ? "9:16 Reel" : "16:9 Katha"}
-                      </span>
-                    </div>
-
-                    <div className="relative z-10 my-auto flex flex-col items-center justify-center text-center">
-                      <span
+                      <div
                         aria-hidden="true"
-                        className="flex h-11 w-11 items-center justify-center rounded-full border border-marigold bg-ivory/10 text-ivory transition-transform group-hover:scale-105 group-hover:bg-marigold group-hover:text-ink"
-                      >
-                        <svg
-                          viewBox="0 0 24 24"
-                          fill="currentColor"
-                          className="ml-0.5 h-5 w-5"
+                        className="pointer-events-none absolute inset-1.5 z-10 rounded-lg border border-marigold/25"
+                      />
+
+                      <div className="relative z-10 flex items-center justify-between gap-1.5">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-marigold/45 bg-ink/85 px-2 py-0.5 text-[9px] font-semibold text-ivory sm:text-[10px]">
+                          <SocialBrandIcon
+                            platform={item.platform}
+                            className="h-3 w-3 shrink-0"
+                          />
+                          <span className="hidden sm:inline">
+                            {PLATFORM_NAMES[item.platform]}
+                          </span>
+                        </span>
+                        <span className="rounded-full bg-ink/70 px-2 py-0.5 text-[9px] font-medium uppercase tracking-wider text-parchment/90 sm:text-[10px]">
+                          {item.aspect === "vertical" ? "9:16" : "16:9"}
+                        </span>
+                      </div>
+
+                      <div className="relative z-10 my-auto flex items-center justify-center">
+                        <span
+                          aria-hidden="true"
+                          className="flex h-10 w-10 items-center justify-center rounded-full border border-marigold bg-ink/55 text-ivory transition-transform group-hover:scale-110 group-hover:bg-kumkum sm:h-11 sm:w-11"
                         >
-                          <path d="M8 6.5V17.5L17.5 12L8 6.5Z" />
-                        </svg>
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            className="ml-0.5 h-4 w-4 sm:h-5 sm:w-5"
+                          >
+                            <path d="M8 6.5V17.5L17.5 12L8 6.5Z" />
+                          </svg>
+                        </span>
+                      </div>
+
+                      <p className="relative z-10 truncate text-[10px] text-parchment/90">
+                        {item.thumbnailHint}
+                      </p>
+                    </button>
+
+                    {/* Category + Title + Excerpt */}
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-kumkum">
+                        {item.category}
+                      </span>
+                      <span className="hidden text-[10px] font-medium tabular-nums text-umber sm:inline">
+                        {item.durationOrViews}
                       </span>
                     </div>
 
-                    <p className="relative z-10 truncate text-[11px] text-parchment/85">
-                      {item.thumbnailHint}
+                    <h3 className="mt-1.5 line-clamp-2 font-display text-base font-semibold leading-snug text-ink sm:text-lg">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 hidden line-clamp-2 text-xs leading-relaxed text-umber sm:block">
+                      {item.excerpt}
                     </p>
                   </div>
 
-                  {/* Category + Title + Excerpt */}
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-kumkum">
-                      {item.category}
-                    </span>
-                    <span className="text-[11px] font-medium text-umber">
-                      {item.durationOrViews}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-2 font-display text-xl font-semibold leading-snug text-ink">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-umber">
-                    {item.excerpt}
-                  </p>
-                </div>
-
-                <div className="mt-5 flex items-center gap-2 border-t border-border-subtle pt-4">
-                  {item.youtubeVideoId ? (
-                    <button
-                      type="button"
-                      onClick={() => setPlayingItem(item)}
-                      className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-kumkum bg-kumkum px-4 py-2 text-xs font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover sm:text-sm"
+                  <div className="mt-3.5 flex flex-col gap-1.5 border-t border-border-subtle pt-3 sm:flex-row sm:items-center sm:gap-2">
+                    {item.youtubeVideoId ? (
+                      <button
+                        type="button"
+                        onClick={() => setPlayingItem(item)}
+                        className="inline-flex min-h-[38px] w-full flex-1 cursor-pointer items-center justify-center gap-1 rounded-full border border-kumkum bg-kumkum px-3 py-1.5 text-[11px] font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover sm:min-h-[40px] sm:text-xs"
+                      >
+                        <span>Play</span>
+                        <span aria-hidden="true">▶</span>
+                      </button>
+                    ) : null}
+                    <a
+                      href={item.externalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[38px] w-full flex-1 items-center justify-center gap-1 rounded-full border border-border-strong bg-parchment/60 px-3 py-1.5 text-[11px] font-semibold text-ink transition-colors hover:border-marigold hover:bg-parchment hover:text-kumkum sm:min-h-[40px] sm:text-xs"
                     >
-                      <span>Play Video</span>
-                      <span aria-hidden="true">▶</span>
-                    </button>
-                  ) : null}
-                  <a
-                    href={item.externalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full border border-border-strong bg-parchment/60 px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold hover:bg-parchment hover:text-kumkum sm:text-sm"
-                  >
-                    <span>
-                      {item.youtubeVideoId
-                        ? "YouTube"
-                        : `Watch on ${PLATFORM_NAMES[item.platform]}`}
-                    </span>
-                    <span aria-hidden="true">↗</span>
-                  </a>
-                </div>
-              </article>
-              ))}
-            </div>
-
-            <MobileCarouselDots
-              count={filteredItems.length}
-              activeIndex={activeIndex}
-              onSelectIndex={scrollToIndex}
-              label="Media archive carousel indicator"
-            />
+                      <span>
+                        {item.youtubeVideoId
+                          ? "YouTube"
+                          : PLATFORM_NAMES[item.platform]}
+                      </span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </div>

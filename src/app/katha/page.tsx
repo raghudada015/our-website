@@ -3,6 +3,11 @@ import Link from "next/link";
 import { BhagwatKathaSection } from "@/components/services/BhagwatKathaSection";
 import { EditorialPaperGrain } from "@/components/ui/EditorialBackground";
 import { EditorialPhotoFrame } from "@/components/ui/EditorialPhotoFrame";
+import {
+  BhagwatVyaspeethArtwork,
+  KundliChartArtwork,
+  VedicHavanArtwork,
+} from "@/components/ui/SacredIllustrations";
 import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
 import { MEDIA_ASSETS } from "@/lib/mediaAssets";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
@@ -10,29 +15,55 @@ import { ACHARYA_PROFILE } from "@/lib/mockData";
 export const metadata: Metadata = {
   title: "Shrimad Bhagwat Katha & Satsang | Pujya Shree Raghu Dada",
   description:
-    "Invite Youngster Bhagwatacharya Pujya Shree Raghu Dada for 7-Day Shrimad Bhagwat Saptah, Ram Katha, or NRI Satsang gatherings across India and worldwide.",
+    "Invite Youngster Bhagwatacharya Pujya Shree Raghu Dada for 7-Day Bhagwat Saptah, 3–5 Day Ram / Shiv Katha, or Overseas NRI Satsang Tours.",
 };
 
 const KATHA_HIGHLIGHTS = [
   {
-    eyebrow: "Yuvakathakar Voice",
-    title: "Youth-Relatable & Shastra-Rooted",
+    id: "saptah",
+    eyebrow: "Complete Saptah Yagna",
+    title: "7-Day Bhagwat Saptah",
     summary:
-      "Narration that bridges timeless Shrimad Bhagwat prasangs with calm clarity for youth, families, and elders alike.",
+      "Daily Vyaspeeth narration, Pothi Yatra, Janmotsav, Govardhan Leela & Rukmini Vivah uniting elders and youth in shared Bhakti.",
   },
   {
-    eyebrow: "Global Satsang Reach",
-    title: "India & Overseas Community Tours",
+    id: "series",
+    eyebrow: "Focused Katha Parayan",
+    title: "3–5 Day Ram / Shiv Katha",
     summary:
-      "Seven-day Saptahs and 3–5 day spiritual conventions across Gujarat, India, UK, USA, Canada, and East Africa.",
+      "Inspiring multi-day Ram Katha, Shiv Mahapuran & Nani Bai Ro Mayro discourses crafted for temple utsavs and family milestones.",
   },
   {
-    eyebrow: "Sacred Samagri & Desk",
-    title: "Complete Pothi & Mandap Planning",
+    id: "nri",
+    eyebrow: "Global Samaj Gatherings",
+    title: "Overseas NRI Satsang Tours",
     summary:
-      "Guided Muhurat dates, Pothi Yatra protocols, musician coordination, and Gau Seva sankalp from start to Purnahuti.",
+      "Sacred Bhajan Sandhya and Gujarati, Hindi & English satsang evenings for temples and parivars in the USA, UK, Canada, UAE & Australia.",
   },
 ] as const;
+
+function renderHighlightEmblem(id: (typeof KATHA_HIGHLIGHTS)[number]["id"]) {
+  switch (id) {
+    case "saptah":
+      return (
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#C59B27]/45 bg-[#FAF6F0] p-1">
+          <BhagwatVyaspeethArtwork className="h-full w-full" />
+        </div>
+      );
+    case "series":
+      return (
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/45 bg-[#FAF6F0]">
+          <VedicHavanArtwork className="h-8 w-8" />
+        </div>
+      );
+    case "nri":
+      return (
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/45 bg-[#FAF6F0]">
+          <KundliChartArtwork className="h-8 w-8" />
+        </div>
+      );
+  }
+}
 
 export default function KathaPage() {
   return (
@@ -46,26 +77,30 @@ export default function KathaPage() {
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-            {/* Left Copy Column */}
+            {/* Left Copy Column: Yuvakathakar Vision */}
             <div className="lg:col-span-6">
-              <p className="inline-flex items-center gap-2 rounded-full border border-gold/35 bg-parchment px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-sindoor">
-                <span>Radhe Radhe • Bhagwat Vyaspeeth</span>
+              <p
+                style={{ fontFamily: "var(--font-ceremonial)" }}
+                className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-parchment px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-sindoor"
+              >
+                <span>Yuvakathakar • Bhagwat Vyaspeeth</span>
               </p>
 
               <h1
                 id="katha-hero-heading"
                 className="mt-4 font-display text-4xl font-semibold leading-[1.08] tracking-tight text-ink sm:text-5xl"
               >
-                Shrimad Bhagwat Katha &amp; Devotional Satsang
+                Connecting Elders &amp; Youth to Shrimad Bhagwatam
               </h1>
 
               <p className="mt-4 max-w-xl text-base leading-relaxed text-umber md:text-lg">
-                Experience transformative seven-day Saptah Gyan Yagna led by{" "}
+                Rooted in the sacred Dwarkadhish parampara of{" "}
                 <strong className="font-semibold text-ink">
-                  Pujya Shree Raghu Dada
-                </strong>{" "}
-                — carrying forward the sacred Dwarkadhish parampara of{" "}
-                {ACHARYA_PROFILE.lineage} for families in India and worldwide.
+                  {ACHARYA_PROFILE.lineage}
+                </strong>
+                , Pujya Shree Raghu Dada brings classical scripture alive with
+                devotional warmth for elders and relatable dharma clarity for
+                the next generation.
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3.5">
@@ -73,7 +108,7 @@ export default function KathaPage() {
                   href="/contact?intent=katha"
                   className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-sindoor px-6 py-3 text-sm font-semibold text-ivory shadow-sm transition-colors hover:bg-ink"
                 >
-                  <span>Invite for Katha Dates</span>
+                  <span>Request Katha Dates</span>
                   <span aria-hidden="true">→</span>
                 </Link>
                 <Link
@@ -85,7 +120,7 @@ export default function KathaPage() {
                 </Link>
               </div>
 
-              <div className="mt-8 grid grid-cols-3 gap-4 border-t border-gold/25 pt-6">
+              <div className="mt-8 grid grid-cols-3 gap-4 border-t border-gold/25 pt-6 tabular-nums">
                 <div>
                   <p className="font-display text-2xl font-semibold text-ink">
                     7-Day
@@ -96,7 +131,7 @@ export default function KathaPage() {
                   <p className="font-display text-2xl font-semibold text-ink">
                     315+
                   </p>
-                  <p className="text-xs text-umber">Discourse Videos</p>
+                  <p className="text-xs text-umber">Katha Discourses</p>
                 </div>
                 <div>
                   <p className="font-display text-2xl font-semibold text-ink">
@@ -146,7 +181,7 @@ export default function KathaPage() {
                   >
                     <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-sindoor">
                       <SocialBrandIcon platform="youtube" className="h-4 w-4" />
-                      <span>Official Channel</span>
+                      <span>Vyaspeeth Live</span>
                     </span>
                     <span className="mt-2 font-display text-lg font-semibold leading-snug text-ink">
                       {ACHARYA_PROFILE.socials.youtubeHandle}
@@ -164,18 +199,21 @@ export default function KathaPage() {
           <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-3">
             {KATHA_HIGHLIGHTS.map((item) => (
               <div
-                key={item.title}
-                className="rounded-2xl border border-gold/25 bg-sandstone/50 p-5"
+                key={item.id}
+                className="flex items-start gap-3.5 rounded-2xl border border-gold/30 bg-sandstone/55 p-5 transition-colors hover:border-gold/70 hover:bg-parchment/80"
               >
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-sindoor">
-                  {item.eyebrow}
-                </p>
-                <h2 className="mt-1.5 font-display text-xl font-semibold text-ink">
-                  {item.title}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-umber">
-                  {item.summary}
-                </p>
+                {renderHighlightEmblem(item.id)}
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-sindoor">
+                    {item.eyebrow}
+                  </p>
+                  <h2 className="mt-1 font-display text-xl font-semibold text-ink">
+                    {item.title}
+                  </h2>
+                  <p className="mt-1.5 text-xs leading-relaxed text-umber sm:text-sm">
+                    {item.summary}
+                  </p>
+                </div>
               </div>
             ))}
           </div>

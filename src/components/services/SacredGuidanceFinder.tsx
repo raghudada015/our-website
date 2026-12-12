@@ -6,6 +6,14 @@ import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
 import { Reveal } from "@/components/ui/MotionPrimitives";
 import {
+  BhagwatVyaspeethArtwork,
+  HastrekhaPalmArtwork,
+  KundliChartArtwork,
+  MarriageMilanArtwork,
+  VastuMandalaArtwork,
+  VedicHavanArtwork,
+} from "@/components/ui/SacredIllustrations";
+import {
   formatServicePriceLabel,
   getConsultationSessionLabel,
   isFixedSlotService,
@@ -27,7 +35,30 @@ import type {
   Service,
 } from "@/lib/types";
 
-type GuidanceNeedId = "kundli" | "vastu" | "pooja" | "katha";
+type GuidanceNeedId =
+  | "career"
+  | "marriage"
+  | "vastu"
+  | "palmistry"
+  | "pooja"
+  | "katha";
+
+function renderNeedArtwork(id: GuidanceNeedId, sizeClass = "h-7 w-7") {
+  switch (id) {
+    case "career":
+      return <KundliChartArtwork className={sizeClass} />;
+    case "marriage":
+      return <MarriageMilanArtwork className={sizeClass} />;
+    case "vastu":
+      return <VastuMandalaArtwork className={sizeClass} />;
+    case "palmistry":
+      return <HastrekhaPalmArtwork className={sizeClass} />;
+    case "pooja":
+      return <VedicHavanArtwork className={sizeClass} />;
+    case "katha":
+      return <BhagwatVyaspeethArtwork className={sizeClass} />;
+  }
+}
 
 interface GuidanceCopy {
   eyebrow: string;
@@ -114,63 +145,109 @@ const FINDER_COPY: Record<DevotionalLocale, GuidanceCopy> = {
 const NEED_OPTIONS: Array<{
   id: GuidanceNeedId;
   trackType: "fixed" | "inquiry";
+  targetSlug?: string;
+  fallbackCategory?: "vedic_astrology" | "muhurat_vastu";
+  shortTag: string;
   title: Record<DevotionalLocale, string>;
   summary: Record<DevotionalLocale, string>;
 }> = [
   {
-    id: "kundli",
+    id: "career",
     trackType: "fixed",
+    targetSlug: "career-business-financial-muhurat",
+    fallbackCategory: "vedic_astrology",
+    shortTag: "Kundli • Dasha",
     title: {
-      en: "Birth Chart & Life Guidance",
-      gu: "જન્મકુંડળી અને જીવન માર્ગદર્શન",
-      hi: "जन्म कुंडली एवं जीवन मार्गदर्शन",
+      en: "Career & Business",
+      gu: "કારકિર્દી અને વ્યવસાય",
+      hi: "करियर एवं व्यवसाय",
     },
     summary: {
-      en: "Janam Kundli reading, marriage compatibility, career decisions, and planetary dasha clarity.",
-      gu: "જન્મકુંડળી વિશ્લેષણ, વિવાહ મેળાપક, કારકિર્દી અને ગ્રહ દશા માર્ગદર્શન.",
-      hi: "जन्मपत्रिका विश्लेषण, विवाह मिलान, करियर एवं ग्रह दशा स्पष्टता।",
+      en: "Dasha timing, job or venture transitions, and Shubh Muhurat.",
+      gu: "દશા સમય, નોકરી-વ્યવસાય ફેરફાર અને શુભ મુહૂર્ત.",
+      hi: "दशा समय, कार्य-व्यवसाय निर्णय एवं शुभ मुहूर्त।",
+    },
+  },
+  {
+    id: "marriage",
+    trackType: "fixed",
+    targetSlug: "marriage-compatibility-kundli-milan-vivah-muhurat",
+    fallbackCategory: "vedic_astrology",
+    shortTag: "Ashtakoot Milan",
+    title: {
+      en: "Marriage & Kundli Milan",
+      gu: "વિવાહ અને કુંડળી મિલાન",
+      hi: "विवाह एवं कुंडली मिलान",
+    },
+    summary: {
+      en: "Ashtakoot Guna Milan, Navamsha harmony & Vivah Muhurat.",
+      gu: "અષ્ટકૂટ ગુણ મિલાન, નવાંશ સમન્વય અને વિવાહ મુહૂર્ત.",
+      hi: "अष्टकूट गुण मिलान, नवांश एवं विवाह मुहूर्त।",
     },
   },
   {
     id: "vastu",
     trackType: "fixed",
+    targetSlug: "home-commercial-vastu-shastra-consultation",
+    fallbackCategory: "muhurat_vastu",
+    shortTag: "Zero Demolition",
     title: {
-      en: "Home & Office Vastu",
-      gu: "ઘર અને ઓફિસ વાસ્તુ",
-      hi: "गृह एवं कार्यालय वास्तु",
+      en: "New Home / Vastu",
+      gu: "નવું ઘર / વાસ્તુ શાસ્ત્ર",
+      hi: "नया घर / वास्तु शास्त्र",
     },
     summary: {
-      en: "Directional floor-plan review, practical non-structural remedies, and Muhurat alignment.",
-      gu: "નકશા મુજબ દિશા વિશ્લેષણ, સરળ વાસ્તુ ઉપાય અને શુભ મુહૂર્ત પરામર્શ.",
-      hi: "मानचित्र दिशा समीक्षा, सरल वास्तु सुधार एवं शुभ मुहूर्त परामर्श।",
+      en: "Floor-plan directional energy alignment for home & office.",
+      gu: "ઘર કે ઓફિસના નકશાની દિશા અને ઉર્જા સંતુલન.",
+      hi: "घर व कार्यालय मानचित्र की दिशा एवं ऊर्जा संतुलन।",
+    },
+  },
+  {
+    id: "palmistry",
+    trackType: "fixed",
+    targetSlug: "palmistry-hastrekha-consultation",
+    fallbackCategory: "vedic_astrology",
+    shortTag: "Hastrekha",
+    title: {
+      en: "No Exact Birth Time (Palmistry)",
+      gu: "જન્મ સમય વિના (હસ્તરેખા)",
+      hi: "बिना जन्म समय (हस्तरेखा)",
+    },
+    summary: {
+      en: "Sacred palm line & mount reading when birth details are unavailable.",
+      gu: "જન્મ સમય ન હોય ત્યારે હાથની રેખાઓ દ્વારા માર્ગદર્શન.",
+      hi: "जन्म समय न होने पर हस्तरेखा द्वारा सटीक मार्गदर्शन।",
     },
   },
   {
     id: "pooja",
     trackType: "inquiry",
+    targetSlug: "live-nri-epooja-sankalp-vidhi",
+    shortTag: "HD Live / On-Site",
     title: {
-      en: "Pooja & Live NRI E-Pooja",
-      gu: "પૂજા અને લાઇવ NRI ઈ-પૂજા",
-      hi: "पूजा एवं लाइव NRI ई-पूजा",
+      en: "Family Pooja / Live E-Pooja",
+      gu: "પરિવાર પૂજા / લાઇવ ઈ-પૂજા",
+      hi: "परिवार पूजा / लाइव ई-पूजा",
     },
     summary: {
-      en: "Rudrabhishek, Griha Pravesh, Vastu Shanti, or Satyanarayan Puja — in person or via live video.",
-      gu: "રુદ્રાભિષેક, ગૃહપ્રવેશ, વાસ્તુ શાંતિ કે સત્યનારાયણ પૂજા — પ્રત્યક્ષ અથવા લાઇવ વીડિયોથી.",
-      hi: "रुद्राभिषेक, गृहप्रवेश, वास्तु शांति या सत्यनारायण पूजा — प्रत्यक्ष या लाइव वीडियो द्वारा।",
+      en: "Gotra-Nakshatra Sankalp Vidhi in India or live over video.",
+      gu: "ગોત્ર-નક્ષત્ર સંકલ્પ સાથે ઘરે કે વિદેશમાં લાઇવ પૂજા.",
+      hi: "गोत्र-नक्षत्र संकल्प सहित प्रत्यक्ष या लाइव वीडियो पूजा।",
     },
   },
   {
     id: "katha",
     trackType: "inquiry",
+    shortTag: "7-Day Saptah",
     title: {
-      en: "Host a Shrimad Bhagwat Katha",
+      en: "Host Bhagwat Katha",
       gu: "શ્રીમદ્ ભાગવત કથા આયોજન",
       hi: "श्रीमद्भागवत कथा आयोजन",
     },
     summary: {
-      en: "7-day Shrimad Bhagwat Saptah, Nani Bai Ro Mayro, or devotional Satsang with committee support.",
-      gu: "સપ્તાહ જ્ઞાનયજ્ઞ, નાની બાઈ રો માયરો અથવા સત્સંગ આયોજન માટે સમિતિ સંપર્ક.",
-      hi: "सप्तदिवसीय श्रीमद्भागवत सप्ताह, नानी बाई रो मायरो अथवा सत्संग निमंत्रण।",
+      en: "Organize a 7-day Bhagwat Saptah or satsang for your parivar.",
+      gu: "પરિવાર કે સમાજ માટે ૭ દિવસીય ભાગવત સપ્તાહ આયોજન.",
+      hi: "परिवार या समाज हेतु सप्तदिवसीय भागवत कथा आयोजन।",
     },
   },
 ];
@@ -247,7 +324,7 @@ export function SacredGuidanceFinder() {
   } = useAppStore();
   const { timeZone, clientSessionTimestamp } = usePreferences();
 
-  const [selectedNeed, setSelectedNeed] = useState<GuidanceNeedId>("kundli");
+  const [selectedNeed, setSelectedNeed] = useState<GuidanceNeedId>("career");
 
   const copy = FINDER_COPY[locale] ?? FINDER_COPY.en;
   const activeTimeZone = timeZone || ANCHOR_TIMEZONE;
@@ -256,23 +333,31 @@ export function SacredGuidanceFinder() {
     ? new Date(clientSessionTimestamp)
     : new Date("2026-12-10T04:00:00Z");
 
-  const isConsultationTrack =
-    selectedNeed === "kundli" || selectedNeed === "vastu";
+  const activeOption =
+    NEED_OPTIONS.find((item) => item.id === selectedNeed) ?? NEED_OPTIONS[0];
+  const isConsultationTrack = activeOption.trackType === "fixed";
 
   const matchedService: Service | null = isConsultationTrack
     ? services.find(
         (item) =>
           item.isActive &&
           isFixedSlotService(item) &&
-          item.category ===
-            (selectedNeed === "kundli" ? "vedic_astrology" : "muhurat_vastu")
+          item.slug === activeOption.targetSlug
+      ) ??
+      services.find(
+        (item) =>
+          item.isActive &&
+          isFixedSlotService(item) &&
+          item.category === activeOption.fallbackCategory
       ) ??
       services.find((item) => item.isActive && isFixedSlotService(item)) ??
       null
-    : null;
+    : services.find(
+        (item) => item.isActive && item.slug === activeOption.targetSlug
+      ) ?? null;
 
   const earliestSlot =
-    matchedService !== null
+    isConsultationTrack && matchedService !== null
       ? findEarliestOpenSlot({
           service: matchedService,
           visitorTimeZone: activeTimeZone,
@@ -312,18 +397,14 @@ export function SacredGuidanceFinder() {
           </p>
         </div>
 
-      {/* Step 1: Four Need Cards */}
+      {/* Step 1: Six Visual Goal Chips */}
       <div className="mt-6">
         <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-umber">
           {copy.stepOneLabel}
         </p>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
           {NEED_OPTIONS.map((option) => {
             const isSelected = selectedNeed === option.id;
-            const badgeText =
-              option.trackType === "fixed"
-                ? copy.fixedBadge
-                : copy.inquiryBadge;
 
             return (
               <button
@@ -331,31 +412,43 @@ export function SacredGuidanceFinder() {
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => setSelectedNeed(option.id)}
-                className={`flex min-h-[56px] w-full flex-col justify-between rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kumkum/40 ${
+                className={`group flex min-h-[104px] w-full cursor-pointer flex-col justify-between rounded-2xl border p-3.5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kumkum/40 sm:p-4 ${
                   isSelected
-                    ? "border-marigold bg-ivory"
-                    : "border-border-subtle bg-ivory/75 hover:border-marigold/70 hover:bg-ivory"
+                    ? "border-[#9E3B24] bg-ivory shadow-[var(--shadow-subtle)] ring-1 ring-[#C59B27]/45"
+                    : "border-[#C59B27]/30 bg-ivory/80 hover:border-[#C59B27]/75 hover:bg-ivory"
                 }`}
               >
-                <div>
+                <div className="flex items-start justify-between gap-2">
                   <span
-                    className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+                      isSelected
+                        ? "border-[#C59B27]/55 bg-[#F1E8DC]"
+                        : "border-border-subtle bg-parchment/70 group-hover:border-[#C59B27]/45"
+                    }`}
+                  >
+                    {renderNeedArtwork(option.id, "h-7 w-7")}
+                  </span>
+                  <span
+                    className={`inline-block rounded-full border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] sm:text-[10px] ${
                       option.trackType === "fixed"
-                        ? "border-marigold/40 bg-parchment text-kumkum"
+                        ? "border-[#C59B27]/45 bg-parchment text-kumkum"
                         : "border-border-subtle bg-parchment/70 text-umber"
                     }`}
                   >
-                    {badgeText}
+                    {option.shortTag}
                   </span>
+                </div>
+
+                <div className="mt-3">
                   <p
-                    className={`mt-2.5 font-display text-base font-semibold text-ink ${scriptLeading}`}
+                    className={`font-display text-sm font-semibold text-ink sm:text-base ${scriptLeading}`}
                   >
                     {option.title[locale] ?? option.title.en}
                   </p>
+                  <p className="mt-1 hidden text-xs leading-relaxed text-umber line-clamp-2 sm:block">
+                    {option.summary[locale] ?? option.summary.en}
+                  </p>
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-umber">
-                  {option.summary[locale] ?? option.summary.en}
-                </p>
               </button>
             );
           })}
@@ -369,30 +462,36 @@ export function SacredGuidanceFinder() {
         </p>
 
         {isConsultationTrack && matchedService ? (
-          <div className="rounded-xl border border-marigold/60 bg-ivory p-5 sm:p-6">
+          <div className="rounded-2xl border border-[#C59B27]/55 bg-ivory p-5 sm:p-6">
             <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
               <div className="min-w-0 flex-1 space-y-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center rounded-full border border-marigold/50 bg-parchment px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-kumkum">
-                    {copy.fixedBadge}
+                <div className="flex items-center gap-3">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/45 bg-[#F1E8DC]">
+                    {renderNeedArtwork(selectedNeed, "h-8 w-8")}
                   </span>
-                  {matchedService.sanskritSubtitle ? (
-                    <span className="text-xs font-medium text-umber">
-                      {matchedService.sanskritSubtitle}
-                    </span>
-                  ) : null}
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center rounded-full border border-marigold/50 bg-parchment px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-kumkum">
+                        {copy.fixedBadge}
+                      </span>
+                      {matchedService.sanskritSubtitle ? (
+                        <span className="text-xs font-medium text-umber">
+                          {matchedService.sanskritSubtitle}
+                        </span>
+                      ) : null}
+                    </div>
+                    <h3 className="mt-1 font-display text-xl font-semibold text-ink sm:text-2xl">
+                      {matchedService.title}
+                    </h3>
+                  </div>
                 </div>
 
-                <h3 className="font-display text-xl font-semibold text-ink sm:text-2xl">
-                  {matchedService.title}
-                </h3>
-
-                <p className="max-w-2xl text-sm leading-relaxed text-umber">
+                <p className="max-w-2xl text-sm leading-relaxed text-umber line-clamp-2">
                   {matchedService.shortDescription}
                 </p>
 
                 <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-3">
-                  <div className="rounded-lg border border-border-subtle bg-parchment/55 px-3.5 py-2.5">
+                  <div className="rounded-xl border border-border-subtle bg-parchment/55 px-3.5 py-2.5">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-umber">
                       {copy.durationLabel}
                     </p>
@@ -404,7 +503,7 @@ export function SacredGuidanceFinder() {
                     </p>
                   </div>
 
-                  <div className="rounded-lg border border-border-subtle bg-parchment/55 px-3.5 py-2.5">
+                  <div className="rounded-xl border border-border-subtle bg-parchment/55 px-3.5 py-2.5">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-umber">
                       {copy.modeLabel}
                     </p>
@@ -413,23 +512,23 @@ export function SacredGuidanceFinder() {
                     </p>
                   </div>
 
-                  <div className="rounded-lg border border-marigold/50 bg-parchment px-3.5 py-2.5">
+                  <div className="rounded-xl border border-[#C59B27]/50 bg-parchment px-3.5 py-2.5">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-kumkum">
                       {copy.feeLabel}
                     </p>
-                    <p className="mt-0.5 font-display text-lg font-semibold text-kumkum">
+                    <p className="mt-0.5 font-display text-lg font-semibold tabular-nums text-kumkum">
                       {formatServicePriceLabel(matchedService, preferredCurrency)}
                     </p>
                   </div>
                 </div>
 
                 {/* Next Available Slot Strip */}
-                <div className="rounded-lg border border-border-subtle bg-parchment/45 px-4 py-3">
+                <div className="rounded-xl border border-border-subtle bg-parchment/45 px-4 py-3">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-kumkum">
                     {copy.nextSlotLabel}
                   </p>
                   {earliestSlot ? (
-                    <div className="mt-1 flex flex-col gap-0.5 text-xs text-ink sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
+                    <div className="mt-1 flex flex-col gap-0.5 text-xs tabular-nums text-ink sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
                       <span className="font-semibold">
                         {earliestSlot.visitorDateLabel || earliestSlot.clientDate}{" "}
                         • {earliestSlot.clientTimeLabel} ({localTzShort})
@@ -452,14 +551,14 @@ export function SacredGuidanceFinder() {
               {/* Action Column */}
               <div className="flex shrink-0 flex-col gap-2.5 sm:flex-row lg:w-64 lg:flex-col">
                 <Link
-                  href={`/book?service=${matchedService.id}`}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-kumkum px-5 py-3 text-center text-sm font-semibold text-ivory transition-colors hover:bg-kumkum/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kumkum/50"
+                  href={`/book?service=${matchedService.slug}`}
+                  className="inline-flex min-h-[46px] w-full items-center justify-center rounded-full bg-kumkum px-5 py-3 text-center text-sm font-semibold text-ivory transition-colors hover:bg-kumkum-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kumkum/50"
                 >
                   {copy.bookCta}
                 </Link>
                 <Link
                   href={`/services/${matchedService.slug}`}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-border-subtle bg-parchment/70 px-5 py-2.5 text-center text-sm font-medium text-ink transition-colors hover:border-marigold hover:bg-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kumkum/40"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-border-subtle bg-parchment/70 px-5 py-2.5 text-center text-sm font-medium text-ink transition-colors hover:border-marigold hover:bg-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kumkum/40"
                 >
                   {copy.readDetails}
                 </Link>
@@ -467,34 +566,41 @@ export function SacredGuidanceFinder() {
             </div>
           </div>
         ) : (
-          <div className="rounded-xl border border-border-subtle bg-ivory p-5 sm:p-6">
+          <div className="rounded-2xl border border-[#C59B27]/45 bg-ivory p-5 sm:p-6">
             <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
               <div className="min-w-0 flex-1 space-y-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center rounded-full border border-border-subtle bg-parchment px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-umber">
-                    {copy.dakshinaPolicyBadge}
+                <div className="flex items-center gap-3">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/45 bg-[#F1E8DC]">
+                    {renderNeedArtwork(selectedNeed, "h-8 w-8")}
                   </span>
-                  <span className="text-xs font-medium text-kumkum">
-                    {selectedNeed === "katha"
-                      ? "Vyaspeeth & Samiti Planning"
-                      : "India In-Person & Live NRI E-Pooja"}
-                  </span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center rounded-full border border-border-subtle bg-parchment px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-umber">
+                        {copy.dakshinaPolicyBadge}
+                      </span>
+                      <span className="text-xs font-medium text-kumkum">
+                        {selectedNeed === "katha"
+                          ? "Vyaspeeth & Samiti Planning"
+                          : "India In-Person & Live NRI E-Pooja"}
+                      </span>
+                    </div>
+                    <h3 className="mt-1 font-display text-xl font-semibold text-ink sm:text-2xl">
+                      {selectedNeed === "katha"
+                        ? "Shrimad Bhagwat Katha, Nani Bai Ro Mayro & Sacred Utsavs"
+                        : matchedService?.title ??
+                          "Vedic Pooja, Rudrabhishek, Vastu Shanti & Live NRI E-Pooja"}
+                    </h3>
+                  </div>
                 </div>
 
-                <h3 className="font-display text-xl font-semibold text-ink sm:text-2xl">
-                  {selectedNeed === "katha"
-                    ? "Shrimad Bhagwat Katha, Nani Bai Ro Mayro & Sacred Utsavs"
-                    : "Vedic Pooja, Rudrabhishek, Vastu Shanti & Live NRI E-Pooja"}
-                </h3>
-
-                <div className="rounded-lg border border-marigold/45 bg-parchment/75 px-4 py-3">
+                <div className="rounded-xl border border-marigold/45 bg-parchment/75 px-4 py-3">
                   <p className="text-sm font-semibold text-kumkum">
                     {copy.dakshinaPolicyTitle}
                   </p>
-                  <p className="mt-1 text-xs leading-relaxed text-umber sm:text-sm">
+                  <p className="mt-1 text-xs leading-relaxed text-umber line-clamp-2 sm:text-sm">
                     {selectedNeed === "katha"
-                      ? "There is no fixed online ticket or fee. Share your preferred month, city, and organizing committee details so Pujya Shree Raghu Dada's Katha desk can coordinate auspicious dates, Vyaspeeth arrangements, and community Satsang logistics personally."
-                      : "Pooja & E-Pooja ceremonies never carry fixed online pricing. Families in India or abroad (US, UK, Canada, UAE, Australia) connect directly with the desk to finalize Panchang Muhurat, Gotra Sankalpam, live video participation, Samagri checklist, and respectful Dakshina."}
+                      ? "Share your preferred month, city, and committee details so Pujya Shree Raghu Dada's desk coordinates auspicious dates and Vyaspeeth planning directly."
+                      : "Families in India or abroad connect directly with the Seva Desk to finalize Panchang Muhurat, Gotra Sankalp, live video link, Samagri, and respectful Dakshina."}
                   </p>
                 </div>
               </div>
@@ -503,22 +609,24 @@ export function SacredGuidanceFinder() {
                 <Link
                   href={`/contact?intent=${
                     selectedNeed === "katha" ? "katha" : "pooja"
-                  }`}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-kumkum px-5 py-3 text-center text-sm font-semibold text-ivory transition-colors hover:bg-kumkum/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kumkum/50"
+                  }${matchedService ? `&service=${matchedService.slug}` : ""}`}
+                  className="inline-flex min-h-[46px] w-full items-center justify-center rounded-full bg-kumkum px-5 py-3 text-center text-sm font-semibold text-ivory transition-colors hover:bg-kumkum-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kumkum/50"
                 >
                   {copy.inquireCta}
                 </Link>
                 <Link
                   href={
-                    selectedNeed === "katha"
-                      ? "/services#bhagwat-katha"
-                      : "/services#pooja-epooja"
+                    matchedService
+                      ? `/services/${matchedService.slug}`
+                      : selectedNeed === "katha"
+                        ? "/services#bhagwat-katha"
+                        : "/services#pooja-epooja"
                   }
-                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-border-subtle bg-parchment/70 px-5 py-2.5 text-center text-sm font-medium text-ink transition-colors hover:border-marigold hover:bg-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kumkum/40"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-border-subtle bg-parchment/70 px-5 py-2.5 text-center text-sm font-medium text-ink transition-colors hover:border-marigold hover:bg-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kumkum/40"
                 >
                   {selectedNeed === "katha"
                     ? "Explore Katha Overview"
-                    : "Explore Pooja Vidhis"}
+                    : "View Pooja Details"}
                 </Link>
               </div>
             </div>

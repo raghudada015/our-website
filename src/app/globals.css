@@ -71,7 +71,8 @@
   }
 
   h1,
-  h2 {
+  h2,
+  h3 {
     letter-spacing: var(--tracking-editorial, -0.018em);
     text-wrap: balance;
   }
@@ -127,6 +128,27 @@
 
   .tabular-sacred {
     font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .surface-glass {
+    background-color: var(--surface-glass, rgba(250, 246, 240, 0.88));
+    backdrop-filter: blur(10px);
+  }
+
+  .gold-hairline-divider {
+    height: 1px;
+    width: 100%;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--gold-hairline, rgba(197, 155, 39, 0.35)) 18%,
+      var(--gold-hairline, rgba(197, 155, 39, 0.35)) 82%,
+      transparent 100%
+    );
+  }
+
+  .gold-hairline-border {
+    border-color: var(--gold-hairline, rgba(197, 155, 39, 0.35));
   }
 
   .no-scrollbar {

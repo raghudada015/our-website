@@ -5,11 +5,30 @@ import { useMemo } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
 import {
+  HastrekhaPalmArtwork,
+  KundliChartArtwork,
+  MarriageMilanArtwork,
+  VastuMandalaArtwork,
+} from "@/components/ui/SacredIllustrations";
+import {
   formatServicePriceLabel,
   getConsultationSessionLabel,
   isFixedSlotService,
 } from "@/lib/currency";
 import type { DeliveryMode, Service } from "@/lib/types";
+
+function renderBookingArtwork(service: Service) {
+  if (service.category === "muhurat_vastu" || service.slug.includes("vastu")) {
+    return <VastuMandalaArtwork className="h-8 w-8" />;
+  }
+  if (service.slug.includes("marriage") || service.slug.includes("milan")) {
+    return <MarriageMilanArtwork className="h-8 w-8" />;
+  }
+  if (service.slug.includes("palm") || service.slug.includes("hastrekha")) {
+    return <HastrekhaPalmArtwork className="h-8 w-8" />;
+  }
+  return <KundliChartArtwork className="h-8 w-8" />;
+}
 
 interface StepServiceSelectProps {
   selectedServiceId: string;
@@ -57,7 +76,12 @@ export function StepServiceSelect({
     preferredCurrency: currency,
     setPreferredCurrency: setCurrency,
   } = useAppStore();
-  const { timezoneShort } = usePreferences();
+  const { timezoneShort, setCurrency: setPrefCurrency } = usePreferences();
+
+  const handleCurrencyPick = (nextCurrency: "INR" | "USD" | "GBP") => {
+    setCurrency(nextCurrency);
+    setPrefCurrency(nextCurrency);
+  };
 
   const fixedSlotServices = useMemo(
     () =>
@@ -125,9 +149,9 @@ export function StepServiceSelect({
         >
           <button
             type="button"
-            onClick={() => setCurrency("INR")}
+            onClick={() => handleCurrencyPick("INR")}
             aria-pressed={currency === "INR"}
-            className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+            className={`min-h-[42px] cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
               currency === "INR"
                 ? "bg-kumkum text-ivory"
                 : "text-umber hover:text-ink"
@@ -137,9 +161,9 @@ export function StepServiceSelect({
           </button>
           <button
             type="button"
-            onClick={() => setCurrency("USD")}
+            onClick={() => handleCurrencyPick("USD")}
             aria-pressed={currency === "USD"}
-            className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+            className={`min-h-[42px] cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
               currency === "USD"
                 ? "bg-kumkum text-ivory"
                 : "text-umber hover:text-ink"
@@ -149,9 +173,9 @@ export function StepServiceSelect({
           </button>
           <button
             type="button"
-            onClick={() => setCurrency("GBP")}
+            onClick={() => handleCurrencyPick("GBP")}
             aria-pressed={currency === "GBP"}
-            className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+            className={`min-h-[42px] cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
               currency === "GBP"
                 ? "bg-kumkum text-ivory"
                 : "text-umber hover:text-ink"
@@ -185,36 +209,41 @@ export function StepServiceSelect({
                 role="radio"
                 aria-checked={isSelected}
                 onClick={() => onSelectService(service)}
-                className={`flex min-h-[88px] w-full flex-col justify-between gap-3 rounded-2xl border p-5 text-left transition-colors sm:flex-row sm:items-center sm:gap-6 ${
+                className={`flex min-h-[88px] w-full cursor-pointer flex-col justify-between gap-3 rounded-2xl border p-4 text-left transition-all sm:flex-row sm:items-center sm:gap-5 sm:p-5 ${
                   isSelected
-                    ? "border-kumkum bg-ivory ring-1 ring-kumkum/20"
-                    : "border-border-subtle bg-parchment/45 hover:border-marigold/80 hover:bg-ivory/75"
+                    ? "border-kumkum bg-ivory shadow-[var(--shadow-subtle)] ring-1 ring-[#C59B27]/50"
+                    : "border-[#C59B27]/30 bg-parchment/45 hover:border-marigold/80 hover:bg-ivory/80"
                 }`}
               >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center rounded-full border border-border-subtle bg-parchment px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-kumkum">
-                      {categoryLabel}
-                    </span>
-                    <span className="text-xs font-medium text-umber">
-                      {getConsultationSessionLabel(service, currency)}
-                    </span>
-                  </div>
+                <div className="flex min-w-0 flex-1 items-start gap-3.5">
+                  <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/45 bg-[#F1E8DC]">
+                    {renderBookingArtwork(service)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center rounded-full border border-border-subtle bg-parchment px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-kumkum">
+                        {categoryLabel}
+                      </span>
+                      <span className="text-xs font-medium text-umber">
+                        {getConsultationSessionLabel(service, currency)}
+                      </span>
+                    </div>
 
-                  <h3 className="mt-2 font-display text-xl font-semibold leading-snug text-ink sm:text-2xl">
-                    {service.title}
-                  </h3>
-                  <p className="mt-1 line-clamp-1 text-sm text-umber">
-                    {service.shortDescription}
-                  </p>
+                    <h3 className="mt-1.5 font-display text-lg font-semibold leading-snug text-ink sm:text-xl">
+                      {service.title}
+                    </h3>
+                    <p className="mt-1 line-clamp-1 text-xs text-umber sm:text-sm">
+                      {service.shortDescription}
+                    </p>
+                  </div>
                 </div>
 
                 <div className="flex shrink-0 items-center justify-between gap-4 border-t border-border-subtle pt-3 sm:justify-end sm:border-t-0 sm:pt-0">
                   <div className="sm:text-right">
-                    <p className="text-[11px] font-medium uppercase tracking-wider text-umber">
+                    <p className="text-[10px] font-medium uppercase tracking-wider text-umber">
                       Fee
                     </p>
-                    <p className="font-display text-2xl font-semibold leading-none text-kumkum">
+                    <p className="font-display text-2xl font-semibold leading-none tabular-nums text-kumkum">
                       {priceFormatted}
                     </p>
                   </div>

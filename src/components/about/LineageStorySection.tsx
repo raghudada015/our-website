@@ -1,199 +1,146 @@
+"use client";
+
+import { EditorialBackground } from "@/components/ui/EditorialBackground";
+import { Reveal, SpotlightCard } from "@/components/ui/MotionPrimitives";
+import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
 
-const PROOF_ITEMS = [
+const LINEAGE_MILESTONES = [
   {
-    label: "Sacred Base & Yatra",
-    value: "Surat, Gujarat • Serving Global Devotees",
+    number: "01",
+    eyebrow: "Roots & Samskar",
+    title: "Vedic Samskar & Katha Upbringing under Pujya Shree Harshad Dada",
+    summary:
+      "Steeped from childhood in Shrimad Bhagwat Mahapuran, Sanskrit shlokas, Jyotish Shastra, and pure Vaishnav ritual vidhi in Surat, Gujarat.",
+    highlight: "Bhagwat Parampara • Valam & Shree Sanatan TV Heritage",
   },
   {
-    label: "Katha Heritage",
-    value: "Vrindavan • Haridwar • Gujarat & TV Broadcasts",
+    number: "02",
+    eyebrow: "Sacred Vyaspeeth",
+    title: "Yuvakathakar Discourses across Vrindavan, Haridwar & Gujarat",
+    summary:
+      "Connecting modern youth and multi-generation families through Govardhan Leela, Sakubai no Prasanga, Satyanarayan Katha, and Bhakt Charitra.",
+    highlight: "Vrindavan • Haridwar • Surat • Live Digital Broadcasts",
   },
   {
-    label: "Discourses & Seva",
-    value: "315+ Videos, Bhakt Charitra & Gau Seva",
+    number: "03",
+    eyebrow: "Worldwide Seva",
+    title: "Global Jyotish, Vastu & Live NRI E-Pooja Seva",
+    summary:
+      "Serving devotees across India, USA, UK, Canada, UAE, Australia, and New Zealand alongside compassionate Gau Seva (ગૌ સેવા).",
+    highlight: "1-on-1 Kundli & Vastu • Live HD Sankalp • Gau Seva",
   },
 ] as const;
 
 export function LineageStorySection() {
   return (
-    <section
-      aria-labelledby="lineage-story-heading"
-      className="-mt-px border-y border-border-subtle bg-parchment py-16 md:py-24"
-    >
-      <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-14 lg:px-8">
-        {/* Left Sticky-Friendly Sidebar */}
-        <div className="lg:sticky lg:top-24 lg:col-span-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-marigold">
-            The Parampara
-          </p>
-          <h2
-            id="lineage-story-heading"
-            className="mt-2.5 font-display text-3xl font-semibold leading-tight tracking-tight text-ink md:text-4xl"
-          >
-            Rooted in Devotion, Guided by Shastra
-          </h2>
-
-          {/* Framed Sanskrit Pull-Quote Card */}
-          <div className="mt-6 rounded-2xl border border-border-subtle bg-ivory p-6">
-            <p
-              lang="sa"
-              className="font-display text-xl font-semibold leading-snug text-kumkum"
+    <section aria-labelledby="lineage-story-heading">
+      <EditorialBackground
+        variant="sandstone-process"
+        showSwissGrid
+        className="border-b border-[var(--gold-hairline)] py-16 md:py-22"
+      >
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-14 lg:px-8">
+          {/* Left Sticky Sidebar */}
+          <Reveal className="lg:sticky lg:top-24 lg:col-span-4">
+            <p className="font-ceremonial-eyebrow text-xs font-bold text-[#9E3B24]">
+              The Parampara
+            </p>
+            <h2
+              id="lineage-story-heading"
+              className="text-sacred-gradient mt-2 font-display text-3xl font-semibold leading-tight tracking-tight md:text-4xl"
             >
-              {ACHARYA_PROFILE.mantra}
-            </p>
-            <div
-              aria-hidden="true"
-              className="my-3.5 h-px w-12 bg-marigold/70"
-            />
-            <p className="text-xs leading-relaxed text-umber sm:text-sm">
-              Devotion to Shri Radha-Krishna and Shri Dwarkadhish forms the
-              quiet anchor behind every Katha, Kundli reading, and sacred
-              Sankalp.
-            </p>
-          </div>
-        </div>
+              Rooted in Devotion, Guided by Shastra
+            </h2>
 
-        {/* Right Editorial Narrative */}
-        <div className="lg:col-span-8">
-          <div className="space-y-6 text-sm leading-relaxed text-umber sm:text-base">
-            <div>
-              <h3 className="font-display text-xl font-semibold text-ink sm:text-2xl">
-                Upbringing &amp; Lineage
-              </h3>
-              <p className="mt-2">
-                Based in{" "}
-                <strong className="font-semibold text-ink">
-                  Surat, Gujarat
-                </strong>{" "}
-                and raised within the Vaishnav and Vedic Katha parampara of his
-                father, revered Bhagwatacharya{" "}
-                <strong className="font-semibold text-ink">
-                  Pujya Shree Harshad Dada
-                </strong>{" "}
-                (whose Kathas have graced Vrindavan, Haridwar, and devotional
-                broadcasts on Valam TV and Shree Sanatan TV), Pujya Shree Raghu
-                Dada was immersed early in Shrimad Bhagwat Mahapuran, Sanskrit
-                shlokas, Jyotish Shastra, and traditional ritual vidhi.
+            {/* Framed Sanskrit Mantra Card */}
+            <div className="mt-6 rounded-2xl border border-[#C59B27]/45 bg-[#FAF6F0]/92 p-6 shadow-[var(--shadow-subtle)]">
+              <p
+                lang="sa"
+                className="font-display text-xl font-semibold leading-snug text-[#9E3B24]"
+              >
+                {ACHARYA_PROFILE.mantra}
               </p>
-            </div>
+              <div className="gold-hairline-divider my-3.5" aria-hidden="true" />
+              <p className="text-xs leading-relaxed text-[#5C534A] sm:text-sm">
+                Devotion to Shri Radha-Krishna and Shri Dwarkadhish anchors
+                every Katha narration, Kundli reading, and family Sankalp.
+              </p>
 
-            <div>
-              <h3 className="font-display text-xl font-semibold text-ink sm:text-2xl">
-                A Yuvakathakar Bridging Dharma &amp; Modern Youth
-              </h3>
-              <p className="mt-2">
-                Known lovingly among young devotees and elders alike as a{" "}
-                <span className="italic text-ink">
-                  Youngster Bhagwatacharya (Yuvakathakar)
-                </span>
-                , his discourses weave eternal{" "}
-                <strong className="font-semibold text-ink">
-                  Bhakt Charitra
-                </strong>{" "}
-                stories—including <em>Sakubai no Prasanga</em>,{" "}
-                <em>Govardhan Leela</em>, and <em>Satyanarayan Katha</em>—into
-                practical strength for modern careers and family harmony across{" "}
+              <div className="mt-5 flex flex-wrap gap-2">
                 <a
                   href={ACHARYA_PROFILE.socials.youtube}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium text-kumkum underline decoration-marigold/60 underline-offset-4 hover:text-kumkum-hover"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#CEBFA8] bg-[#F1E8DC] px-3 py-1 text-xs font-semibold text-[#1E1B18] transition-colors hover:border-[#C59B27]"
                 >
-                  {ACHARYA_PROFILE.socials.youtubeHandle}
-                </a>{" "}
-                and{" "}
+                  <SocialBrandIcon platform="youtube" className="h-3.5 w-3.5" />
+                  <span>{ACHARYA_PROFILE.socials.youtubeHandle}</span>
+                </a>
                 <a
                   href={ACHARYA_PROFILE.socials.instagram}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium text-kumkum underline decoration-marigold/60 underline-offset-4 hover:text-kumkum-hover"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#CEBFA8] bg-[#F1E8DC] px-3 py-1 text-xs font-semibold text-[#1E1B18] transition-colors hover:border-[#C59B27]"
                 >
-                  {ACHARYA_PROFILE.socials.instagramHandle}
+                  <SocialBrandIcon platform="instagram" className="h-3.5 w-3.5" />
+                  <span>{ACHARYA_PROFILE.socials.instagramHandle}</span>
                 </a>
-                .
-              </p>
+              </div>
             </div>
+          </Reveal>
 
-            <div>
-              <h3 className="font-display text-xl font-semibold text-ink sm:text-2xl">
-                Serving India, NRI Families &amp; Gau Seva
-              </h3>
-              <p className="mt-2">
-                Today, families across India as well as the USA, UK, Canada,
-                UAE, Australia, and New Zealand connect with his desk for
-                Janma Kundli, Vastu, and Hastrekha clarity, Live NRI E-Poojas
-                and Aushadhi Yagyas, and compassionate{" "}
-                <strong className="font-semibold text-ink">
-                  Gau Seva (ગૌ સેવા વોહી પ્રભુ સેવા)
-                </strong>
-                .
-              </p>
-            </div>
-          </div>
+          {/* Right: 3-Milestone Visual Lineage Timeline */}
+          <div className="lg:col-span-8">
+            <div className="relative space-y-5 pl-6 sm:pl-9">
+              {/* Vertical Gold Hairline Spine */}
+              <span
+                aria-hidden="true"
+                className="absolute bottom-6 left-2.5 top-6 w-px bg-gradient-to-b from-[#C59B27]/80 via-[#9E3B24]/45 to-[#C59B27]/75 sm:left-3.5"
+              />
 
-          {/* Visual Parampara Milestones Timeline */}
-          <div className="mt-10 rounded-2xl border border-[#C59B27]/35 bg-ivory p-5 sm:p-6">
-            <p
-              style={{ fontFamily: "var(--font-ceremonial)" }}
-              className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#9E3B24]"
-            >
-              Sacred Journey Timeline
-            </p>
-            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {[
-                {
-                  stage: "01 • Gurukul & Roots",
-                  title: "Bhagwat Parampara",
-                  detail:
-                    "Immersed early in Sanskrit, Shrimad Bhagwat Mahapuran, and Jyotish beneath Pujya Shree Harshad Dada.",
-                },
-                {
-                  stage: "02 • Vyaspeeth Voice",
-                  title: "Yuvakathakar Ministry",
-                  detail:
-                    "Delivering seven-day Kathas and Bhakt Charitra series resonating with youth and elders from Surat to Vrindavan.",
-                },
-                {
-                  stage: "03 • Global Guidance",
-                  title: "Digital & Ritual Seva",
-                  detail:
-                    "Serving families in India, USA, UK, Canada, UAE & Australia through Kundli readings, Live E-Pooja, and Gau Seva.",
-                },
-              ].map((step) => (
-                <div
-                  key={step.stage}
-                  className="rounded-xl border border-border-subtle bg-parchment/60 p-4"
-                >
-                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-marigold">
-                    {step.stage}
-                  </p>
-                  <h4 className="mt-1 font-display text-lg font-semibold text-ink">
-                    {step.title}
-                  </h4>
-                  <p className="mt-1 text-xs leading-relaxed text-umber">
-                    {step.detail}
-                  </p>
-                </div>
+              {LINEAGE_MILESTONES.map((step, index) => (
+                <Reveal key={step.number} delay={index * 0.06} className="relative">
+                  {/* Timeline Node Marker */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-6 top-6 flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#C59B27] bg-[#FAF6F0] sm:-left-9 sm:h-7 sm:w-7"
+                  >
+                    <span className="h-2 w-2 rounded-full bg-[#9E3B24]" />
+                  </span>
+
+                  <SpotlightCard className="rounded-2xl border border-[#C59B27]/35 bg-[#FAF6F0]/92 p-6 shadow-[var(--shadow-subtle)] transition-colors hover:border-[#C59B27]/80 sm:p-7">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-ceremonial-eyebrow text-[11px] font-bold text-[#9E3B24]">
+                        {step.eyebrow}
+                      </span>
+                      <span
+                        style={{ fontFamily: "var(--font-ceremonial)" }}
+                        className="rounded-full border border-[#C59B27]/45 bg-[#F1E8DC] px-3 py-0.5 text-xs font-bold tabular-nums text-[#9E3B24]"
+                      >
+                        Stage {step.number}
+                      </span>
+                    </div>
+
+                    <h3 className="mt-3 font-display text-2xl font-semibold leading-snug text-[#1E1B18]">
+                      {step.title}
+                    </h3>
+
+                    <p className="mt-2 text-sm leading-relaxed text-[#5C534A] sm:text-base">
+                      {step.summary}
+                    </p>
+
+                    <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#E2D6C5] bg-[#FDFBF7] px-3 py-1 text-xs font-semibold text-[#1E1B18]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#C59B27]" aria-hidden="true" />
+                      <span>{step.highlight}</span>
+                    </p>
+                  </SpotlightCard>
+                </Reveal>
               ))}
             </div>
           </div>
-
-          {/* 3-Stat Quiet Proof Strip */}
-          <div className="mt-8 grid grid-cols-1 gap-5 border-t border-border-subtle pt-6 sm:grid-cols-3">
-            {PROOF_ITEMS.map((item) => (
-              <div key={item.label}>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-marigold">
-                  {item.label}
-                </p>
-                <p className="mt-1 font-serif text-base font-semibold leading-snug text-ink">
-                  {item.value}
-                </p>
-              </div>
-            ))}
-          </div>
         </div>
-      </div>
+      </EditorialBackground>
     </section>
   );
 }

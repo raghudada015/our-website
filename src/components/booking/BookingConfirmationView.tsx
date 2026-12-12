@@ -134,7 +134,26 @@ export function BookingConfirmationView({
       `Name: ${booking.clientNameSnapshot}`,
     ].join("\n")
   );
-  const whatsappHref = `${ACHARYA_PROFILE.whatsappUrl}?text=${whatsappConfirmText}`;
+  const whatsappDeskHref = `${ACHARYA_PROFILE.whatsappUrl}?text=${whatsappConfirmText}`;
+  const shareVoucherWhatsappHref = `https://wa.me/?text=${encodeURIComponent(
+    [
+      `Radhe Radhe — Sacred Consultation Voucher (${booking.bookingReference})`,
+      `Offering: ${resolvedServiceTitle}`,
+      `Date & Time: ${clientDateLabel}, ${clientTimeLabel}${
+        showDualTime ? ` (${istTimeLabel})` : ""
+      }`,
+      `Track Booking: ${
+        typeof window !== "undefined"
+          ? `${window.location.origin}${canonicalTrackPath}`
+          : canonicalTrackPath
+      }`,
+    ].join("\n")
+  )}`;
+
+  const isInPerson =
+    booking.deliveryMode === "in_person_temple" ||
+    booking.deliveryMode === "in_person_residence";
+  const isAudioCall = booking.deliveryMode === "online_audio";
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
@@ -196,6 +215,65 @@ export function BookingConfirmationView({
         </button>
       </div>
 
+      {/* Google Meet / Call Joining Instructions */}
+      <section
+        aria-labelledby="join-instructions-heading"
+        className="no-print rounded-2xl border border-[#C59B27]/45 bg-[#FAF6F0] p-6"
+      >
+        <p
+          style={{ fontFamily: "var(--font-ceremonial)" }}
+          className="text-[11px] font-bold uppercase tracking-[0.18em] text-marigold"
+        >
+          {isInPerson
+            ? "In-Person Visit Instructions"
+            : isAudioCall
+              ? "Voice Call Instructions"
+              : "Google Meet & Video Call Instructions"}
+        </p>
+        <h2
+          id="join-instructions-heading"
+          className="mt-1 font-display text-2xl font-semibold text-ink"
+        >
+          How to Join Your Consultation
+        </h2>
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-border-subtle bg-[#F1E8DC]/60 p-3.5">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-kumkum">
+              01 • 15 Mins Prior
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-umber">
+              {isInPerson
+                ? "Arrive 10 minutes ahead at our Adajan, Surat consultation desk with your RD reference."
+                : "Your private Google Meet link & WhatsApp reminder arrive 15 minutes before start time."}
+            </p>
+          </div>
+          <div className="rounded-xl border border-border-subtle bg-[#F1E8DC]/60 p-3.5">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-kumkum">
+              02 • Direct Session
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-umber">
+              {isInPerson
+                ? "Have printed birth charts or property floor plans ready for review."
+                : isAudioCall
+                  ? `Expect a call or WhatsApp Audio ring at ${booking.clientPhoneSnapshot}.`
+                  : "Join Google Meet via one tap from phone or laptop in a quiet room."}
+            </p>
+          </div>
+          <div className="rounded-xl border border-border-subtle bg-[#F1E8DC]/60 p-3.5">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-kumkum">
+              03 • Desk Support
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-umber">
+              Share floor plans, palm photos, or rescheduling requests via{" "}
+              <strong className="font-semibold text-ink">
+                {ACHARYA_PROFILE.kathaContactDisplay}
+              </strong>
+              .
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* Interactive Pre-Session Preparation Checklist */}
       <SessionPrepCard
         bookingRef={booking.bookingReference}
@@ -224,7 +302,7 @@ export function BookingConfirmationView({
               className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-marigold"
             />
             <span>
-              Your video link and session reminder will be shared to{" "}
+              Your Google Meet / video link and reminder will be shared to{" "}
               <strong className="font-medium text-ink">
                 {booking.clientPhoneSnapshot}
               </strong>{" "}
@@ -258,14 +336,24 @@ export function BookingConfirmationView({
           </li>
         </ul>
 
-        <div className="mt-6">
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <a
-            href={whatsappHref}
+            href={whatsappDeskHref}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-full border border-kumkum bg-kumkum px-6 py-3 text-sm font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover sm:w-auto"
           >
-            <span>Send Confirmation on WhatsApp Desk</span>
+            <span>Message Seva Desk on WhatsApp</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+
+          <a
+            href={shareVoucherWhatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-full border border-[#C59B27]/55 bg-ivory px-6 py-3 text-sm font-semibold text-kumkum transition-colors hover:border-kumkum hover:bg-parchment sm:w-auto"
+          >
+            <span>Share Voucher on WhatsApp</span>
             <span aria-hidden="true">↗</span>
           </a>
         </div>

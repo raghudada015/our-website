@@ -15,13 +15,13 @@ export function NavbarBrandLockup({
     <Link
       href="/"
       onClick={onNavigate}
-      className="group flex shrink-0 items-center gap-2.5 focus-visible:rounded-md"
+      className="group flex min-w-0 items-center gap-2 focus-visible:rounded-md sm:gap-2.5"
     >
       <span
         aria-hidden="true"
-        className="flex h-10 w-10 items-center justify-center rounded-full border border-marigold/60 bg-parchment text-kumkum shadow-[var(--shadow-subtle)] transition-colors group-hover:border-marigold group-hover:bg-kumkum group-hover:text-ivory"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-marigold/60 bg-parchment text-kumkum shadow-[var(--shadow-subtle)] transition-colors group-hover:border-marigold group-hover:bg-kumkum group-hover:text-ivory sm:h-10 sm:w-10"
       >
-        <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
+        <svg viewBox="0 0 24 24" fill="none" className="h-4.5 w-4.5 sm:h-5 sm:w-5">
           <path
             d="M12 3.5C10.2 6.4 9.5 9.1 9.5 11.4C9.5 13.7 10.6 15.5 12 16.5C13.4 15.5 14.5 13.7 14.5 11.4C14.5 9.1 13.8 6.4 12 3.5Z"
             stroke="currentColor"
@@ -37,8 +37,8 @@ export function NavbarBrandLockup({
           <circle cx="12" cy="19.8" r="1.1" fill="#C59B27" />
         </svg>
       </span>
-      <span className="flex flex-col">
-        <span className="font-serif text-base font-semibold leading-snug tracking-tight text-ink sm:text-lg xl:text-xl">
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate font-serif text-[15px] font-semibold leading-tight tracking-tight text-ink sm:text-lg xl:text-xl">
           {honorificName}
         </span>
         <span className="hidden text-[11px] font-medium leading-snug tracking-wide text-umber xl:block">

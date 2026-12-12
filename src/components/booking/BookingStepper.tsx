@@ -1,7 +1,7 @@
 "use client";
 
 import { useAppStore } from "@/components/layout/AppStoreProvider";
-import { SACRED_COPY } from "@/lib/i18n";
+import { usePreferences } from "@/components/layout/PreferencesProvider";
 
 export type BookingStepNumber = 1 | 2 | 3 | 4;
 
@@ -18,97 +18,135 @@ interface BookingStepperProps {
   onStepSelect?: (step: BookingStepNumber) => void;
 }
 
+const BOOKING_STEPS: readonly StepDef[] = [
+  {
+    number: 1,
+    shortCode: "1",
+    title: "1. Service",
+    mobileTitle: "Service",
+  },
+  {
+    number: 2,
+    shortCode: "2",
+    title: "2. Date & Time",
+    mobileTitle: "Date & Time",
+  },
+  {
+    number: 3,
+    shortCode: "3",
+    title: "3. Birth / Vastu Details",
+    mobileTitle: "Birth / Vastu Details",
+  },
+  {
+    number: 4,
+    shortCode: "4",
+    title: "4. Confirm",
+    mobileTitle: "Confirm",
+  },
+];
+
 export function BookingStepper({
   currentStep,
   maxReachedStep,
   onStepSelect,
 }: BookingStepperProps) {
-  const { locale } = useAppStore();
-  const stepTitles = SACRED_COPY[locale].bookPage.steps;
-  const bookingSteps: readonly StepDef[] = [
-    {
-      number: 1,
-      shortCode: "01",
-      title: stepTitles[0],
-      mobileTitle: stepTitles[0],
-    },
-    {
-      number: 2,
-      shortCode: "02",
-      title: stepTitles[1],
-      mobileTitle: stepTitles[1],
-    },
-    {
-      number: 3,
-      shortCode: "03",
-      title: stepTitles[2],
-      mobileTitle: stepTitles[2],
-    },
-    {
-      number: 4,
-      shortCode: "04",
-      title: stepTitles[3],
-      mobileTitle: stepTitles[3],
-    },
-  ];
+  const { preferredCurrency } = useAppStore();
+  const { timezoneShort } = usePreferences();
 
   const activeStepDef =
-    bookingSteps.find((item) => item.number === currentStep) ??
-    bookingSteps[0];
+    BOOKING_STEPS.find((item) => item.number === currentStep) ??
+    BOOKING_STEPS[0];
+
+  const currencyChip =
+    preferredCurrency === "INR"
+      ? "INR ₹"
+      : preferredCurrency === "GBP"
+        ? "GBP £"
+        : "USD $";
+
+  const progressPct = (currentStep / BOOKING_STEPS.length) * 100;
 
   return (
-    <nav aria-label="Booking progress">
-      {/* Mobile Compact Progress Header (< md) */}
-      <div className="rounded-2xl border border-border-subtle bg-parchment/85 p-4 md:hidden">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-kumkum">
-            Step {currentStep} of 4 — {activeStepDef.mobileTitle}
-          </p>
-          <span className="font-display text-sm font-semibold text-umber">
-            {currentStep}/4
+    <nav
+      aria-label="Booking progress"
+      className="sticky top-16 z-30 -mx-4 border-y border-[var(--gold-hairline)] bg-[#FAF6F0]/95 px-4 py-3 backdrop-blur-md sm:mx-0 sm:rounded-2xl sm:border sm:bg-[#F1E8DC]/85 sm:p-4 md:top-[69px]"
+    >
+      {/* Top Status Strip: Step + Live Currency & Timezone Badge */}
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-2">
+          <span className="font-semibold uppercase tracking-[0.14em] text-kumkum">
+            Step {currentStep} of 4
           </span>
+          <span className="text-umber md:hidden">• {activeStepDef.mobileTitle}</span>
         </div>
 
-        <div className="mt-3 grid grid-cols-4 gap-2">
-          {bookingSteps.map((item) => {
-            const isCompleted = item.number < currentStep;
-            const isCurrent = item.number === currentStep;
-            const isClickable =
-              Boolean(onStepSelect) &&
-              (isCompleted || item.number <= maxReachedStep) &&
-              item.number !== currentStep;
-
-            return (
-              <button
-                key={item.number}
-                type="button"
-                disabled={!isClickable}
-                onClick={() => isClickable && onStepSelect?.(item.number)}
-                aria-current={isCurrent ? "step" : undefined}
-                aria-label={`Step ${item.number}: ${item.title}`}
-                className={`flex min-h-[44px] items-center justify-center gap-1 rounded-xl border px-2 text-xs font-semibold transition-colors ${
-                  isCurrent
-                    ? "border-kumkum bg-kumkum text-ivory"
-                    : isCompleted
-                      ? "border-marigold bg-ivory text-kumkum hover:bg-parchment"
-                      : "border-border-subtle bg-ivory/60 text-umber/75"
-                }`}
-              >
-                <span>{item.shortCode}</span>
-                {isCompleted ? (
-                  <span aria-hidden="true" className="text-marigold">
-                    ✓
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
+        <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#C59B27]/40 bg-ivory px-2.5 py-1 text-[11px] font-medium tabular-nums text-ink">
+          <span className="font-semibold text-kumkum">{currencyChip}</span>
+          <span aria-hidden="true" className="text-[#C59B27]">
+            •
+          </span>
+          <span>
+            Your Local Time: <strong>{timezoneShort}</strong>
+          </span>
+          <span aria-hidden="true" className="hidden text-[#C59B27] sm:inline">
+            •
+          </span>
+          <span className="hidden text-umber sm:inline">Anchor: IST</span>
         </div>
       </div>
 
-      {/* Desktop 4-Column Hairline Stepper (md+) */}
-      <ol className="hidden rounded-2xl border border-border-subtle bg-parchment/75 p-4 md:grid md:grid-cols-4 md:gap-4">
-        {bookingSteps.map((item, index) => {
+      {/* Slim Continuous Gold Progress Hairline */}
+      <div
+        aria-hidden="true"
+        className="mb-3 h-1 w-full overflow-hidden rounded-full bg-border-subtle md:hidden"
+      >
+        <div
+          className="h-full rounded-full bg-kumkum transition-[width] duration-300"
+          style={{ width: `${progressPct}%` }}
+        />
+      </div>
+
+      {/* Mobile 4-Tile Compact Selector (< md) */}
+      <div className="grid grid-cols-4 gap-1.5 md:hidden">
+        {BOOKING_STEPS.map((item) => {
+          const isCompleted = item.number < currentStep;
+          const isCurrent = item.number === currentStep;
+          const isClickable =
+            Boolean(onStepSelect) &&
+            (isCompleted || item.number <= maxReachedStep) &&
+            item.number !== currentStep;
+
+          return (
+            <button
+              key={item.number}
+              type="button"
+              disabled={!isClickable}
+              onClick={() => isClickable && onStepSelect?.(item.number)}
+              aria-current={isCurrent ? "step" : undefined}
+              aria-label={item.title}
+              className={`flex min-h-[38px] items-center justify-center gap-1 rounded-xl border px-1.5 text-[11px] font-semibold transition-colors ${
+                isCurrent
+                  ? "border-kumkum bg-kumkum text-ivory"
+                  : isCompleted
+                    ? "border-[#C59B27]/65 bg-ivory text-kumkum hover:bg-parchment"
+                    : "border-border-subtle bg-ivory/65 text-umber/75"
+              }`}
+            >
+              <span>{item.shortCode}.</span>
+              <span className="truncate">{item.mobileTitle.split(" ")[0]}</span>
+              {isCompleted ? (
+                <span aria-hidden="true" className="text-marigold">
+                  ✓
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Desktop 4-Step Hairline Bar (md+) */}
+      <ol className="hidden md:grid md:grid-cols-4 md:gap-3">
+        {BOOKING_STEPS.map((item, index) => {
           const isCompleted = item.number < currentStep;
           const isCurrent = item.number === currentStep;
           const isClickable =
@@ -123,17 +161,17 @@ export function BookingStepper({
                 disabled={!isClickable}
                 onClick={() => isClickable && onStepSelect?.(item.number)}
                 aria-current={isCurrent ? "step" : undefined}
-                className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors ${
+                className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors ${
                   isCurrent
-                    ? "bg-ivory border border-kumkum/45"
+                    ? "border border-kumkum/45 bg-ivory shadow-xs"
                     : isClickable
-                      ? "hover:bg-ivory/70"
+                      ? "cursor-pointer hover:bg-ivory/75"
                       : ""
                 }`}
               >
                 <span
                   aria-hidden="true"
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold transition-colors ${
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold tabular-nums transition-colors ${
                     isCurrent
                       ? "border-kumkum bg-kumkum text-ivory"
                       : isCompleted
@@ -156,28 +194,23 @@ export function BookingStepper({
                   )}
                 </span>
 
-                <span className="min-w-0">
-                  <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-umber">
-                    Step {item.shortCode}
-                  </span>
-                  <span
-                    className={`block truncate font-serif text-base font-semibold ${
-                      isCurrent
-                        ? "text-kumkum"
-                        : isCompleted
-                          ? "text-ink"
-                          : "text-umber"
-                    }`}
-                  >
-                    {item.title}
-                  </span>
+                <span
+                  className={`block truncate font-serif text-sm font-semibold ${
+                    isCurrent
+                      ? "text-kumkum"
+                      : isCompleted
+                        ? "text-ink"
+                        : "text-umber"
+                  }`}
+                >
+                  {item.title}
                 </span>
               </button>
 
-              {index < bookingSteps.length - 1 ? (
+              {index < BOOKING_STEPS.length - 1 ? (
                 <span
                   aria-hidden="true"
-                  className="ml-2 hidden h-px w-4 shrink-0 bg-border-subtle lg:block"
+                  className="ml-1 hidden h-px w-3 shrink-0 bg-[#C59B27]/45 lg:block"
                 />
               ) : null}
             </li>

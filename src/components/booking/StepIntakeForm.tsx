@@ -364,7 +364,7 @@ export function StepIntakeForm({
         </p>
 
         {savedBannerName ? (
-          <div className="mt-4 flex items-center justify-between gap-3 border border-border-subtle bg-[#F3ECE1] px-4 py-3 text-xs text-umber">
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-[#C59B27]/40 bg-[#F3ECE1] px-4 py-3 text-xs text-umber">
             <span>
               Saved details for{" "}
               <strong className="font-semibold text-ink">
@@ -375,7 +375,7 @@ export function StepIntakeForm({
             <button
               type="button"
               onClick={handleClearSavedProfile}
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center border border-border-strong bg-ivory px-3 text-xs font-semibold text-ink transition-colors hover:border-kumkum hover:text-kumkum"
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-strong bg-ivory px-3.5 text-xs font-semibold text-ink transition-colors hover:border-kumkum hover:text-kumkum"
             >
               Clear
             </button>
@@ -831,7 +831,7 @@ export function StepIntakeForm({
                 htmlFor="intake-timeOfBirth"
                 className="block text-sm font-semibold text-ink"
               >
-                Exact Time of Birth{" "}
+                Exact Birth Time{" "}
                 {!intakeData.isBirthTimeUnknown ? (
                   <span className="text-kumkum">*</span>
                 ) : null}
@@ -889,7 +889,10 @@ export function StepIntakeForm({
                 htmlFor="intake-placeOfBirth"
                 className="block text-sm font-semibold text-ink"
               >
-                Place of Birth (City, State &amp; Country){" "}
+                Birth City{" "}
+                <span className="text-xs font-normal text-umber">
+                  (City, State &amp; Country)
+                </span>{" "}
                 <span className="text-kumkum">*</span>
               </label>
               <input
@@ -1023,15 +1026,15 @@ export function StepIntakeForm({
                 htmlFor="intake-astrologyQuestions"
                 className="block text-sm font-semibold text-ink"
               >
-                Specific Questions / Life Areas to Focus On{" "}
+                Up to 3 Questions{" "}
                 <span className="text-xs font-normal text-umber">
-                  (Optional)
+                  (Optional — career, marriage, health, peace)
                 </span>
               </label>
               <textarea
                 id="intake-astrologyQuestions"
                 rows={3}
-                placeholder="E.g., Career transition in 2027, business timing, marriage, or peace at home..."
+                placeholder="Share up to 3 focused questions for your session..."
                 value={intakeData.astrologyQuestions}
                 onChange={(e) =>
                   updateField("astrologyQuestions", e.target.value)
@@ -1053,7 +1056,7 @@ export function StepIntakeForm({
       </div>
 
       {/* Opt-In Device Autofill */}
-      <label className="flex min-h-[44px] cursor-pointer items-center gap-3 border border-border-subtle bg-[#FAF6F0] px-4 py-2.5 text-sm text-ink">
+      <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-[#C59B27]/35 bg-[#FAF6F0] px-4 py-2.5 text-sm text-ink">
         <input
           type="checkbox"
           checked={rememberOnDevice}

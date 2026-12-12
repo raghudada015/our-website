@@ -382,7 +382,7 @@ export function StepDateTimeSelect({
             onChange={(event) => {
               setTimeZone(event.target.value);
             }}
-            className="min-h-[46px] w-full rounded-xl border border-border-strong bg-ivory px-3.5 py-2 text-base font-medium text-ink focus:border-kumkum focus:outline-none sm:text-sm"
+            className="min-h-[46px] w-full rounded-xl border border-border-strong bg-ivory px-3.5 py-2 text-base font-medium text-ink focus:border-kumkum focus:outline-none"
           >
             {timezoneOptions.map((option) => (
               <option key={option.iana} value={option.iana}>
@@ -402,7 +402,7 @@ export function StepDateTimeSelect({
           <span className="text-xs text-umber">Next 14 days (IST schedule)</span>
         </div>
 
-        <div className="mt-3 overflow-x-auto pb-2">
+        <div className="-mx-4 mt-3 overflow-x-auto px-4 pr-8 pb-2 no-scrollbar mobile-tab-fade sm:mx-0 sm:px-0 sm:pr-0">
           <div
             role="radiogroup"
             aria-label="Available consultation dates"
@@ -579,15 +579,15 @@ export function StepDateTimeSelect({
                               onSelectSlot(slot);
                             }
                           }}
-                          className={`flex min-h-[56px] flex-col items-center justify-center rounded-xl border px-3 py-2.5 text-center transition-colors ${
+                          className={`flex min-h-[60px] cursor-pointer flex-col items-center justify-center rounded-xl border px-3 py-2.5 text-center transition-all ${
                             !slot.isAvailable
                               ? "cursor-not-allowed border-border-subtle bg-parchment/70 text-umber/70"
                               : isSelected
-                                ? "border-kumkum bg-kumkum text-ivory ring-2 ring-marigold/65"
-                                : "border-border-subtle bg-ivory text-ink hover:border-marigold"
+                                ? "border-kumkum bg-kumkum text-ivory shadow-xs ring-2 ring-[#C59B27]/70"
+                                : "border-[#C59B27]/35 bg-ivory text-ink hover:border-marigold"
                           }`}
                         >
-                          <span className="text-sm font-semibold">
+                          <span className="text-sm font-semibold tabular-nums">
                             {visitorStart}
                           </span>
 
@@ -595,15 +595,15 @@ export function StepDateTimeSelect({
                             <span className="mt-0.5 text-[11px] font-medium text-umber">
                               Booked
                             </span>
-                          ) : !slot.isSameZone ? (
+                          ) : (
                             <span
-                              className={`mt-0.5 text-[11px] ${
+                              className={`mt-0.5 text-[11px] tabular-nums ${
                                 isSelected ? "text-ivory/85" : "text-umber"
                               }`}
                             >
-                              {istStart}
+                              {slot.isSameZone ? "IST Confirmed" : istStart}
                             </span>
-                          ) : null}
+                          )}
                         </button>
                       );
                     })}

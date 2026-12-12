@@ -49,8 +49,8 @@ export function FinalCtaSection() {
                 </div>
 
                 <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#5C534A] sm:text-base">
-                  Schedule an India (₹501) or Overseas / NRI (~$25 / ~£20)
-                  reading online, or connect directly with our desk on
+                  Schedule your private Vedic consultation online from anywhere
+                  in the world, or connect directly with our Seva Desk on
                   WhatsApp.
                 </p>
 
@@ -60,7 +60,7 @@ export function FinalCtaSection() {
                       href="/book"
                       className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-[#9E3B24] bg-[#9E3B24] px-8 py-3 text-sm font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-all hover:-translate-y-0.5 hover:border-[#C59B27] hover:bg-[#822E1A] sm:w-auto"
                     >
-                      <span>Book Appointment</span>
+                      <span>Book Consultation</span>
                       <span aria-hidden="true">→</span>
                     </Link>
                   </MagneticGoldButton>
@@ -69,11 +69,11 @@ export function FinalCtaSection() {
                     href={ACHARYA_PROFILE.whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-[#CEBFA8] bg-[#EFE5D6] px-7 py-3 text-sm font-semibold text-[#1E1B18] transition-all hover:-translate-y-0.5 hover:border-[#C59B27] hover:bg-[#E8DAC6] sm:w-auto"
+                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-[#CEBFA8] bg-[#EFE5D6] px-7 py-3 text-sm font-semibold tabular-nums text-[#1E1B18] transition-all hover:-translate-y-0.5 hover:border-[#C59B27] hover:bg-[#E8DAC6] sm:w-auto"
                   >
                     <SocialBrandIcon platform="whatsapp" className="h-4 w-4 shrink-0" />
                     <span>
-                      WhatsApp Desk ({ACHARYA_PROFILE.kathaContactDisplay})
+                      WhatsApp Seva Desk ({ACHARYA_PROFILE.kathaContactDisplay})
                     </span>
                   </a>
                 </div>

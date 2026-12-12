@@ -41,8 +41,11 @@ export function ContactDeskInfo() {
   return (
     <aside aria-label="Official desk contact information" className="space-y-6">
       {/* Official Katha & Pooja Desk Card */}
-      <div className="rounded-2xl border border-border-subtle bg-parchment p-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-marigold">
+      <div className="rounded-2xl border border-[#C59B27]/35 bg-parchment p-6 shadow-[var(--shadow-subtle)]">
+        <p
+          style={{ fontFamily: "var(--font-ceremonial)" }}
+          className="text-xs font-bold uppercase tracking-[0.18em] text-marigold"
+        >
           Radhe Radhe • Direct Desk
         </p>
         <h2 className="mt-2 font-display text-2xl font-semibold text-ink">
@@ -57,7 +60,7 @@ export function ContactDeskInfo() {
             <div className="mt-2 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
               <a
                 href={`tel:${ACHARYA_PROFILE.kathaContactE164}`}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-border-strong bg-ivory px-4 py-2 text-sm font-semibold text-kumkum transition-colors hover:border-marigold"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-border-strong bg-ivory px-4 py-2 text-sm font-semibold tabular-nums text-kumkum transition-colors hover:border-marigold"
               >
                 Call {ACHARYA_PROFILE.kathaContactDisplay}
               </a>
@@ -79,7 +82,7 @@ export function ContactDeskInfo() {
             <p className="text-xs font-semibold uppercase tracking-wider text-umber">
               Desk Hours
             </p>
-            <p className="mt-1 font-semibold text-ink">
+            <p className="mt-1 font-semibold tabular-nums text-ink">
               Mon – Sun • 9:00 AM – 8:00 PM IST
             </p>
             <p className="mt-1.5 text-xs leading-relaxed text-umber">
@@ -140,7 +143,7 @@ export function ContactDeskInfo() {
       </div>
 
       {/* Instant Astrology / Vastu Shortcut Card */}
-      <div className="rounded-2xl border border-border-subtle bg-ivory p-5">
+      <div className="rounded-2xl border border-[#C59B27]/40 bg-ivory p-5">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-marigold">
           Instant Fixed-Slot Booking
         </p>
@@ -148,8 +151,8 @@ export function ContactDeskInfo() {
           Looking for a 1-on-1 Kundli or Vastu reading?
         </p>
         <p className="mt-1 text-xs leading-relaxed text-umber sm:text-sm">
-          Astrology, Kundli Milan, Career Muhurat, and Vastu consultations have
-          fixed slots and instant online booking in INR &amp; USD.
+          Astrology, Kundli Milan, Palmistry, and Vastu consultations have fixed
+          slots and instant online booking in INR, USD &amp; GBP.
         </p>
         <Link
           href="/book"

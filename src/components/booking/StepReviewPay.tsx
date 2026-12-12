@@ -92,7 +92,12 @@ export function StepReviewPay({
     preferredCurrency: currency,
     setPreferredCurrency: setCurrency,
   } = useAppStore();
-  const { timeZone } = usePreferences();
+  const { timeZone, setCurrency: setPrefCurrency } = usePreferences();
+
+  const handleCurrencyChange = (nextCurrency: "INR" | "USD" | "GBP") => {
+    setCurrency(nextCurrency);
+    setPrefCurrency(nextCurrency);
+  };
 
   const [inrMethod, setInrMethod] = useState<"upi" | "card">("upi");
   const [usdMethod, setUsdMethod] = useState<"card" | "apple_pay">("card");
@@ -453,22 +458,46 @@ export function StepReviewPay({
             <p className="mt-0.5 text-xs text-umber sm:text-sm">
               Active currency:{" "}
               <strong className="font-semibold text-ink">
-                {currency === "INR" ? "INR (₹)" : "USD ($)"}
+                {currency === "INR"
+                  ? "INR (₹)"
+                  : currency === "GBP"
+                    ? "GBP (£)"
+                    : "USD ($)"}
               </strong>{" "}
               • Fee:{" "}
-              <strong className="font-semibold text-kumkum">
+              <strong className="font-semibold tabular-nums text-kumkum">
                 {formattedFee}
               </strong>
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setCurrency(currency === "INR" ? "USD" : "INR")}
-            className="inline-flex min-h-[44px] self-start items-center justify-center rounded-full border border-border-strong bg-ivory px-4 py-1.5 text-xs font-semibold text-kumkum transition-colors hover:border-marigold sm:self-auto"
+          <div
+            role="group"
+            aria-label="Checkout currency"
+            className="inline-flex self-start rounded-full border border-[#C59B27]/45 bg-ivory p-0.5 sm:self-auto"
           >
-            Switch to {currency === "INR" ? "USD ($)" : "INR (₹)"}
-          </button>
+            {(
+              [
+                { code: "INR", label: "₹ INR" },
+                { code: "USD", label: "$ USD" },
+                { code: "GBP", label: "£ GBP" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.code}
+                type="button"
+                onClick={() => handleCurrencyChange(opt.code)}
+                aria-pressed={currency === opt.code}
+                className={`min-h-[38px] cursor-pointer rounded-full px-3 text-xs font-semibold tabular-nums transition-colors ${
+                  currency === opt.code
+                    ? "bg-kumkum text-ivory"
+                    : "text-ink hover:text-kumkum"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div

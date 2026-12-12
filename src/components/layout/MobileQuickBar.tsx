@@ -3,43 +3,42 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
-
-const WHATSAPP_DESK_URL = "https://wa.me/916355580770";
+import { ACHARYA_PROFILE } from "@/lib/mockData";
 
 export function MobileQuickBar() {
   const pathname = usePathname();
 
-  // Hide bottom sticky quick bar on /book checkout & offering detail pages
-  // so it never covers sticky Pay / Confirm or mobile offering CTA buttons.
+  // Hide on /book checkout, /services/[slug] detail pages, and /admin
+  // so sticky checkout or admin controls are never covered.
   const isBookingCheckout =
     pathname === "/book" || (pathname?.startsWith("/book/") ?? false);
   const isServiceDetail =
     Boolean(pathname?.startsWith("/services/")) && pathname !== "/services";
+  const isAdminRoute =
+    pathname === "/admin" || (pathname?.startsWith("/admin/") ?? false);
 
-  if (isBookingCheckout || isServiceDetail) {
+  if (isBookingCheckout || isServiceDetail || isAdminRoute) {
     return null;
   }
 
-  const isKathaRoute = pathname === "/katha" || (pathname?.startsWith("/katha/") ?? false);
-  const primaryHref = isKathaRoute ? "/contact?intent=katha" : "/book";
-  const primaryLabel = isKathaRoute ? "Invite for Katha" : "Book Slot";
+  const isServicesIndex = pathname === "/services";
 
   return (
     <div
       role="region"
-      aria-label="Quick booking and WhatsApp actions"
-      className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-[#C59B27]/35 bg-ivory/95 px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-8px_rgba(35,27,21,0.12)] backdrop-blur-md md:hidden"
+      aria-label="Mobile quick dock navigation"
+      className="no-print pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pt-1 pb-[max(0.625rem,env(safe-area-inset-bottom))] md:hidden"
     >
-      <div className="mx-auto grid max-w-md grid-cols-2 gap-2.5">
+      <div className="pointer-events-auto mx-auto grid max-w-md grid-cols-3 gap-1.5 rounded-2xl border border-[#C59B27]/45 bg-[#FAF6F0]/92 p-1.5 shadow-[var(--shadow-elevated)] backdrop-blur-md">
         <Link
-          href={primaryHref}
-          className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-full border border-kumkum bg-kumkum px-3.5 py-2 text-sm font-semibold text-ivory shadow-[var(--shadow-subtle)] transition-colors hover:border-marigold hover:bg-kumkum-hover"
+          href="/book"
+          className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl border border-[#9E3B24] bg-[#9E3B24] px-2.5 py-2 text-xs font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-colors hover:bg-[#822E1A]"
         >
           <svg
             aria-hidden="true"
             viewBox="0 0 20 20"
             fill="none"
-            className="h-4 w-4 text-marigold"
+            className="h-4 w-4 shrink-0 text-[#E5C158]"
           >
             <rect
               x="3"
@@ -57,17 +56,49 @@ export function MobileQuickBar() {
               strokeLinecap="round"
             />
           </svg>
-          <span>{primaryLabel}</span>
+          <span className="truncate">Book Slot</span>
+        </Link>
+
+        <Link
+          href="/services"
+          className={`inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-colors ${
+            isServicesIndex
+              ? "border-[#C59B27] bg-parchment text-kumkum"
+              : "border-[#C59B27]/35 bg-parchment/85 text-ink hover:border-[#C59B27]"
+          }`}
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 20 20"
+            fill="none"
+            className="h-4 w-4 shrink-0 text-kumkum"
+          >
+            <rect
+              x="3"
+              y="3"
+              width="14"
+              height="14"
+              rx="2"
+              stroke="currentColor"
+              strokeWidth="1.4"
+            />
+            <polygon
+              points="10,3 17,10 10,17 3,10"
+              stroke="#C59B27"
+              strokeWidth="1.3"
+            />
+          </svg>
+          <span className="truncate">Services</span>
         </Link>
 
         <a
-          href={WHATSAPP_DESK_URL}
+          href={ACHARYA_PROFILE.whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-full border border-border-strong bg-parchment px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:border-marigold"
+          className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-ivory px-2.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-[#C59B27]"
         >
           <SocialBrandIcon platform="whatsapp" className="h-4 w-4 shrink-0" />
-          <span>WhatsApp Desk</span>
+          <span className="truncate">WhatsApp</span>
         </a>
       </div>
     </div>

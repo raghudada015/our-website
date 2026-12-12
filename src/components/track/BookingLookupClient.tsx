@@ -128,6 +128,17 @@ function ConfirmedReschedulePanel({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen]);
+
   const scheduledStartMs = Date.parse(booking.slot.startTimeUtc);
   const currentTimeMs = clientSessionTimestamp ?? nowDate.getTime();
   const meetsTwelveHourRule =
@@ -258,7 +269,7 @@ function ConfirmedReschedulePanel({
 
   return (
     <div className="no-print space-y-4">
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-border-subtle bg-parchment/70 p-5 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#C59B27]/35 bg-parchment/75 p-5 sm:flex-row sm:items-center">
         <p className="text-xs leading-relaxed text-umber sm:text-sm">
           Need to adjust this slot? Confirmed consultations can request a time
           change online at least 12 hours before the scheduled IST start time.
@@ -266,20 +277,21 @@ function ConfirmedReschedulePanel({
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <button
             type="button"
+            aria-haspopup="dialog"
             aria-expanded={isOpen}
             onClick={() => {
-              setIsOpen((prev) => !prev);
+              setIsOpen(true);
               setSubmitError(null);
             }}
-            className="inline-flex min-h-[44px] shrink-0 items-center justify-center border border-border-strong bg-ivory px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-kumkum hover:text-kumkum sm:text-sm"
+            className="inline-flex min-h-[46px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-kumkum bg-kumkum px-5 py-2 text-xs font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover sm:text-sm"
           >
-            {isOpen ? "Close Picker" : "Request Time Change"}
+            Request Time Change
           </button>
           <a
             href={whatsappRescheduleUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 border border-kumkum/45 bg-ivory px-4 py-2 text-xs font-semibold text-kumkum transition-colors hover:border-kumkum hover:bg-parchment sm:text-sm"
+            className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-kumkum/45 bg-ivory px-4 py-2 text-xs font-semibold text-kumkum transition-colors hover:border-kumkum hover:bg-parchment sm:text-sm"
           >
             <span>WhatsApp Desk</span>
             <span aria-hidden="true">↗</span>
@@ -288,124 +300,171 @@ function ConfirmedReschedulePanel({
       </div>
 
       {isOpen ? (
-        <div className="space-y-4 border border-border-subtle bg-[#F3ECE1] p-5">
-          {!meetsTwelveHourRule ? (
-            <div
-              role="alert"
-              className="border border-kumkum/45 bg-ivory px-4 py-3 text-xs leading-relaxed text-kumkum sm:text-sm"
-            >
-              This consultation is within 12 hours of its scheduled IST time.
-              For urgent changes, please reach our desk directly on WhatsApp (
-              {ACHARYA_PROFILE.kathaContactDisplay}).
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reschedule-modal-heading"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/75 p-4 backdrop-blur-sm"
+          onClick={() => setIsOpen(false)}
+        >
+          <div
+            className="relative max-h-[85dvh] w-full max-w-xl overflow-y-auto rounded-3xl border border-[#C59B27]/60 bg-[#FAF6F0] p-5 shadow-[var(--shadow-elevated)] sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-border-subtle pb-4">
+              <div>
+                <p
+                  style={{ fontFamily: "var(--font-ceremonial)" }}
+                  className="text-[11px] font-bold uppercase tracking-[0.18em] text-marigold"
+                >
+                  Reschedule Consultation
+                </p>
+                <h3
+                  id="reschedule-modal-heading"
+                  className="mt-1 font-display text-2xl font-semibold text-ink"
+                >
+                  Choose a New Date &amp; Time
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                aria-label="Close reschedule modal"
+                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-parchment text-xl font-semibold text-ink transition-colors hover:border-kumkum hover:text-kumkum"
+              >
+                ×
+              </button>
             </div>
-          ) : null}
 
-          <div>
-            <label
-              htmlFor="reschedule-date-picker"
-              className="block text-sm font-semibold text-ink"
-            >
-              Preferred New Date (IST Schedule)
-            </label>
-            <input
-              id="reschedule-date-picker"
-              type="date"
-              min={todayIstISO}
-              value={targetDateISO}
-              onChange={(event) => {
-                setTargetDateISO(event.target.value);
-                setSelectedStartIST("");
-                setSubmitError(null);
-              }}
-              className="mt-1.5 min-h-[44px] w-full border border-border-strong bg-ivory px-3.5 py-2 text-base text-ink focus:border-kumkum focus:outline-none sm:max-w-xs"
-            />
-          </div>
+            <div className="mt-4 space-y-4">
+              {!meetsTwelveHourRule ? (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-kumkum/45 bg-[#F1E8DC] px-4 py-3 text-xs leading-relaxed text-kumkum sm:text-sm"
+                >
+                  This consultation is within 12 hours of its scheduled IST time.
+                  For urgent changes, please reach our desk directly on WhatsApp (
+                  {ACHARYA_PROFILE.kathaContactDisplay}).
+                </div>
+              ) : null}
 
-          <div className="space-y-2">
-            <p className="text-sm font-semibold text-ink">
-              Available Open Slots
-            </p>
-            {openSlots.length === 0 ? (
-              <p className="border border-border-subtle bg-ivory px-4 py-3 text-xs text-umber sm:text-sm">
-                {slotResult?.unavailableReason ||
-                  "No open slots found for this date. Please select another date."}
-              </p>
-            ) : (
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {openSlots.map((slot) => {
-                  const slotTime = slot.startTimeIST ?? "";
-                  const isSelected = selectedStartIST === slotTime;
-                  return (
-                    <button
-                      key={slot.slotId}
-                      type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => {
-                        setSelectedStartIST(slotTime);
-                        setSubmitError(null);
-                      }}
-                      className={`flex min-h-[44px] flex-col items-start justify-center border px-3.5 py-2 text-left transition-colors ${
-                        isSelected
-                          ? "border-kumkum bg-kumkum text-ivory"
-                          : "border-border-strong bg-ivory text-ink hover:border-marigold"
-                      }`}
-                    >
-                      <span className="text-xs font-semibold sm:text-sm">
-                        {slot.anchorTimeLabel}
-                      </span>
-                      {!slot.isSameZone ? (
-                        <span
-                          className={`text-[11px] ${
-                            isSelected ? "text-ivory/85" : "text-umber"
+              <div>
+                <label
+                  htmlFor="reschedule-date-picker"
+                  className="block text-sm font-semibold text-ink"
+                >
+                  Preferred New Date (IST Schedule)
+                </label>
+                <input
+                  id="reschedule-date-picker"
+                  type="date"
+                  min={todayIstISO}
+                  value={targetDateISO}
+                  onChange={(event) => {
+                    setTargetDateISO(event.target.value);
+                    setSelectedStartIST("");
+                    setSubmitError(null);
+                  }}
+                  className="mt-1.5 min-h-[48px] w-full rounded-xl border border-border-strong bg-ivory px-3.5 py-2 text-base text-ink focus:border-kumkum focus:outline-none sm:max-w-xs"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-sm font-semibold text-ink">
+                  Available Open Slots
+                </p>
+                {openSlots.length === 0 ? (
+                  <p className="rounded-xl border border-border-subtle bg-[#F1E8DC] px-4 py-3 text-xs text-umber sm:text-sm">
+                    {slotResult?.unavailableReason ||
+                      "No open slots found for this date. Please select another date."}
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {openSlots.map((slot) => {
+                      const slotTime = slot.startTimeIST ?? "";
+                      const isSelected = selectedStartIST === slotTime;
+                      return (
+                        <button
+                          key={slot.slotId}
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => {
+                            setSelectedStartIST(slotTime);
+                            setSubmitError(null);
+                          }}
+                          className={`flex min-h-[50px] cursor-pointer flex-col items-start justify-center rounded-xl border px-3.5 py-2 text-left transition-colors ${
+                            isSelected
+                              ? "border-kumkum bg-kumkum text-ivory"
+                              : "border-[#C59B27]/40 bg-ivory text-ink hover:border-marigold"
                           }`}
                         >
-                          Local: {slot.clientTimeLabel}
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
+                          <span className="text-xs font-semibold tabular-nums sm:text-sm">
+                            {slot.anchorTimeLabel}
+                          </span>
+                          {!slot.isSameZone ? (
+                            <span
+                              className={`text-[11px] tabular-nums ${
+                                isSelected ? "text-ivory/85" : "text-umber"
+                              }`}
+                            >
+                              Local: {slot.clientTimeLabel}
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
 
-          <div>
-            <label
-              htmlFor="reschedule-reason-input"
-              className="block text-sm font-semibold text-ink"
-            >
-              Reason / Note for Desk (Optional)
-            </label>
-            <input
-              id="reschedule-reason-input"
-              type="text"
-              maxLength={240}
-              value={reasonDraft}
-              onChange={(event) => setReasonDraft(event.target.value)}
-              placeholder="e.g., Family schedule conflict in EST timezone"
-              className="mt-1.5 min-h-[44px] w-full border border-border-strong bg-ivory px-3.5 py-2 text-base text-ink placeholder:text-umber/60 focus:border-kumkum focus:outline-none"
-            />
-          </div>
+              <div>
+                <label
+                  htmlFor="reschedule-reason-input"
+                  className="block text-sm font-semibold text-ink"
+                >
+                  Reason / Note for Desk (Optional)
+                </label>
+                <input
+                  id="reschedule-reason-input"
+                  type="text"
+                  maxLength={240}
+                  value={reasonDraft}
+                  onChange={(event) => setReasonDraft(event.target.value)}
+                  placeholder="e.g., Family schedule conflict in EST timezone"
+                  className="mt-1.5 min-h-[48px] w-full rounded-xl border border-border-strong bg-ivory px-3.5 py-2 text-base text-ink placeholder:text-umber/60 focus:border-kumkum focus:outline-none"
+                />
+              </div>
 
-          {submitError ? (
-            <div
-              role="alert"
-              className="border border-kumkum/45 bg-ivory px-4 py-3 text-xs font-medium text-kumkum sm:text-sm"
-            >
-              {submitError}
+              {submitError ? (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-kumkum/45 bg-parchment px-4 py-3 text-xs font-medium text-kumkum sm:text-sm"
+                >
+                  {submitError}
+                </div>
+              ) : null}
+
+              <div className="flex flex-col-reverse gap-2.5 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  onClick={() => setIsOpen(false)}
+                  className="inline-flex min-h-[46px] cursor-pointer items-center justify-center rounded-full border border-border-strong bg-ivory px-5 py-2 text-sm font-semibold text-ink hover:border-marigold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isSubmitting || !meetsTwelveHourRule}
+                  onClick={() => void handleSubmitReschedule()}
+                  className="inline-flex min-h-[48px] cursor-pointer items-center justify-center rounded-full border border-kumkum bg-kumkum px-6 py-2.5 text-sm font-semibold text-ivory transition-colors hover:bg-kumkum-hover disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isSubmitting
+                    ? "Submitting Request..."
+                    : "Submit Reschedule Request →"}
+                </button>
+              </div>
             </div>
-          ) : null}
-
-          <button
-            type="button"
-            disabled={isSubmitting || !meetsTwelveHourRule}
-            onClick={() => void handleSubmitReschedule()}
-            className="inline-flex min-h-[48px] w-full items-center justify-center border border-kumkum bg-kumkum px-6 py-3 text-sm font-semibold text-ivory transition-colors hover:bg-[#611515] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-          >
-            {isSubmitting
-              ? "Submitting Request..."
-              : "Submit Reschedule Request →"}
-          </button>
+          </div>
         </div>
       ) : null}
     </div>
@@ -720,13 +779,14 @@ export function BookingLookupClient() {
               <input
                 id="lookup-ref"
                 type="text"
+                autoCapitalize="characters"
                 value={referenceId}
                 onChange={(e) => {
                   setReferenceId(e.target.value);
                   if (errorMsg) setErrorMsg(null);
                 }}
-                placeholder="e.g., RD-2026-1041 or INQ-2026-301"
-                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-border-strong bg-ivory px-4 py-2.5 text-base text-ink placeholder:text-umber/60 focus:border-kumkum focus:outline-none"
+                placeholder="RD-2026-1041 or INQ-2026-301"
+                className="mt-1.5 min-h-[52px] w-full rounded-xl border border-border-strong bg-ivory px-4 py-3 font-mono text-base font-medium uppercase tracking-wide text-ink placeholder:font-sans placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-umber/60 focus:border-kumkum focus:outline-none"
               />
             </div>
 
@@ -746,8 +806,8 @@ export function BookingLookupClient() {
                   setContactIdentifier(e.target.value);
                   if (errorMsg) setErrorMsg(null);
                 }}
-                placeholder="e.g., devotee@email.com or +91 98765 43210"
-                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-border-strong bg-ivory px-4 py-2.5 text-base text-ink placeholder:text-umber/60 focus:border-kumkum focus:outline-none"
+                placeholder="devotee@email.com or +91 98765 43210"
+                className="mt-1.5 min-h-[52px] w-full rounded-xl border border-border-strong bg-ivory px-4 py-3 text-base text-ink placeholder:text-umber/60 focus:border-kumkum focus:outline-none"
               />
             </div>
           </div>
@@ -829,6 +889,36 @@ export function BookingLookupClient() {
 
             return (
               <div className="space-y-5">
+                {/* Clear Record Status Banner */}
+                <div className="no-print flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#C59B27]/45 bg-[#F1E8DC] px-4 py-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-mono text-sm font-bold text-kumkum">
+                      {b.bookingReference}
+                    </span>
+                    <span className="text-xs text-umber">• {b.clientNameSnapshot}</span>
+                  </div>
+                  <span
+                    className={`inline-flex items-center rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] ${
+                      b.status === "confirmed" || b.status === "completed"
+                        ? "border border-[#C59B27] bg-kumkum text-ivory"
+                        : b.status === "rescheduled" ||
+                            b.status === "pending_confirmation"
+                          ? "border border-[#C59B27]/60 bg-ivory text-kumkum"
+                          : "border border-border-strong bg-parchment text-umber"
+                    }`}
+                  >
+                    {b.status === "confirmed"
+                      ? "Confirmed Slot"
+                      : b.status === "rescheduled"
+                        ? "Rescheduled"
+                        : b.status === "pending_confirmation"
+                          ? "Pending Desk Review"
+                          : b.status === "completed"
+                            ? "Completed"
+                            : "Cancelled"}
+                  </span>
+                </div>
+
                 <SacredVoucherCard
                   kind="booking"
                   booking={b}
@@ -841,7 +931,7 @@ export function BookingLookupClient() {
                 {guidanceSummary ? (
                   <section
                     aria-labelledby="post-session-guidance-heading"
-                    className="space-y-2.5 border border-[#C88A2B] bg-[#FAF6F0] p-5 md:p-6"
+                    className="space-y-2.5 rounded-2xl border border-[#C88A2B] bg-[#FAF6F0] p-5 md:p-6"
                   >
                     <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C88A2B]">
                       POST-SESSION GUIDANCE &amp; REMEDIES
@@ -860,28 +950,28 @@ export function BookingLookupClient() {
 
                 {isConfirmedOnlineConsultation ? (
                   hasValidMeetingUrl ? (
-                    <div className="no-print flex flex-col gap-3 border border-[#C88A2B] bg-[#F3ECE1] p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="no-print flex flex-col gap-3 rounded-2xl border border-[#C59B27] bg-[#F1E8DC] p-5 shadow-[var(--shadow-subtle)] sm:flex-row sm:items-center sm:justify-between">
                       <div className="min-w-0 space-y-1">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7A1C1C]">
-                          Online Video Room Ready
+                        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-kumkum">
+                          Google Meet / Video Room Ready
                         </p>
                         <p className="text-sm text-[#231B15]">
-                          Join 5 minutes before your scheduled slot using the
-                          private consultation room below.
+                          Join 5 minutes before your scheduled slot using your
+                          private consultation link below.
                         </p>
                       </div>
                       <a
                         href={activeMeetingUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-[44px] shrink-0 items-center justify-center border border-[#7A1C1C] bg-[#7A1C1C] px-5 py-2.5 text-sm font-semibold text-[#FAF6F0] transition-colors hover:bg-[#611515]"
+                        className="inline-flex min-h-[46px] shrink-0 items-center justify-center rounded-full border border-kumkum bg-kumkum px-6 py-2.5 text-sm font-semibold text-ivory transition-colors hover:bg-kumkum-hover"
                       >
-                        Join Video Consultation ↗
+                        Join Google Meet ↗
                       </a>
                     </div>
                   ) : (
-                    <div className="no-print border border-border-subtle bg-[#F3ECE1] px-4 py-3 text-sm text-[#5C4E44]">
-                      Your private Zoom / Google Meet link will be shared by the
+                    <div className="no-print rounded-2xl border border-[#C59B27]/40 bg-[#F3ECE1] px-4 py-3.5 text-sm text-[#5C4E44]">
+                      Your private Google Meet / Video link will be shared by the
                       desk 1–2 hours before the session via WhatsApp &amp; Email.
                     </div>
                   )

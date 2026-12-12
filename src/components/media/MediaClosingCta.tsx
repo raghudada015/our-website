@@ -5,12 +5,15 @@ export function MediaClosingCta() {
   return (
     <section
       aria-labelledby="media-cta-heading"
-      className="bg-ivory py-16 md:py-20"
+      className="bg-ivory py-14 md:py-20"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-2xl bg-kumkum p-2.5 text-ivory sm:p-3.5">
-          <div className="rounded-xl border border-marigold/40 px-5 py-10 text-center sm:px-10 sm:py-12 md:px-14">
-            <p className="font-serif text-xs font-semibold uppercase tracking-[0.22em] text-marigold sm:text-sm">
+        <div className="rounded-3xl bg-kumkum p-2.5 text-ivory sm:p-3.5">
+          <div className="rounded-2xl border border-marigold/45 px-5 py-10 text-center sm:px-10 sm:py-12 md:px-14">
+            <p
+              style={{ fontFamily: "var(--font-ceremonial)" }}
+              className="text-xs font-bold uppercase tracking-[0.22em] text-marigold sm:text-sm"
+            >
               {ACHARYA_PROFILE.salutation}
             </p>
 
@@ -21,13 +24,12 @@ export function MediaClosingCta() {
               Bring This Sacred Wisdom to Your Family or Community
             </h2>
 
-            <p className="mx-auto mt-3.5 max-w-2xl text-sm leading-relaxed text-ivory/85 sm:text-base">
-              Schedule a fixed-slot Astrology or Vastu consultation online, or
-              invite Pujya Shree Raghu Dada for a 7-day Shrimad Bhagwat Katha or
-              community Satsang.
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-ivory/85 sm:text-base">
+              Book a 1-on-1 Kundli or Vastu session online, or invite Pujya Shree
+              Raghu Dada for a 7-day Shrimad Bhagwat Katha or Satsang.
             </p>
 
-            <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
+            <div className="mt-7 flex flex-col items-center justify-center gap-3.5 sm:flex-row">
               <Link
                 href="/book"
                 className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-ivory bg-ivory px-7 py-3 text-sm font-semibold text-kumkum transition-colors hover:border-marigold hover:bg-parchment sm:w-auto"

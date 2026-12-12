@@ -9,6 +9,14 @@ import {
   useSnapCarousel,
 } from "@/components/ui/MotionPrimitives";
 import {
+  BhagwatVyaspeethArtwork,
+  HastrekhaPalmArtwork,
+  KundliChartArtwork,
+  MarriageMilanArtwork,
+  VastuMandalaArtwork,
+  VedicHavanArtwork,
+} from "@/components/ui/SacredIllustrations";
+import {
   formatServicePriceLabel,
   getConsultationSessionLabel,
   isFixedSlotService,
@@ -24,6 +32,45 @@ import {
 } from "@/lib/timezone";
 import type { DeliveryMode, Service } from "@/lib/types";
 import { MobileServiceStickyBar } from "./MobileServiceStickyBar";
+
+function renderServiceArtwork(service: Service) {
+  if (service.category === "bhagwat_katha" || service.slug.includes("katha")) {
+    return <BhagwatVyaspeethArtwork className="h-10 w-10" />;
+  }
+  if (service.kind === "pooja_vidhi" || service.slug.includes("pooja")) {
+    return <VedicHavanArtwork className="h-10 w-10" />;
+  }
+  if (service.category === "muhurat_vastu" || service.slug.includes("vastu")) {
+    return <VastuMandalaArtwork className="h-10 w-10" />;
+  }
+  if (service.slug.includes("marriage") || service.slug.includes("milan")) {
+    return <MarriageMilanArtwork className="h-10 w-10" />;
+  }
+  if (service.slug.includes("palm") || service.slug.includes("hastrekha")) {
+    return <HastrekhaPalmArtwork className="h-10 w-10" />;
+  }
+  return <KundliChartArtwork className="h-10 w-10" />;
+}
+
+function SacredCheckIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      className="mt-0.5 h-4 w-4 shrink-0 text-[#9E3B24]"
+      aria-hidden="true"
+    >
+      <circle cx="8" cy="8" r="6.75" stroke="#C59B27" strokeWidth="1.2" />
+      <path
+        d="M5.2 8.2L7.1 10.1L10.9 6.2"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 interface ServiceDetailClientProps {
   initialService: Service;
@@ -131,7 +178,12 @@ export function ServiceDetailClient({
     preferredCurrency,
     setPreferredCurrency,
   } = useAppStore();
-  const { timeZone, clientSessionTimestamp } = usePreferences();
+  const { timeZone, clientSessionTimestamp, setCurrency } = usePreferences();
+
+  const handleCurrencyChange = (nextCurrency: "INR" | "USD" | "GBP") => {
+    setPreferredCurrency(nextCurrency);
+    setCurrency(nextCurrency);
+  };
 
   const liveService = useMemo(
     () =>
@@ -246,14 +298,24 @@ export function ServiceDetailClient({
         {/* 2-Column Editorial Layout */}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left Main Column */}
-          <div className="lg:col-span-7 space-y-8">
+          <div className="lg:col-span-7 space-y-6">
             <header className="space-y-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-marigold">
-                {editorial.sanskritEyebrow}
-              </p>
-              <h1 className="font-display text-3xl font-semibold leading-tight tracking-tight text-ink md:text-5xl">
-                {liveService.title}
-              </h1>
+              <div className="flex items-start gap-4">
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#C59B27]/50 bg-[#F1E8DC] shadow-xs">
+                  {renderServiceArtwork(liveService)}
+                </span>
+                <div>
+                  <p
+                    style={{ fontFamily: "var(--font-ceremonial)" }}
+                    className="text-xs font-bold uppercase tracking-[0.2em] text-marigold"
+                  >
+                    {editorial.sanskritEyebrow}
+                  </p>
+                  <h1 className="mt-1 font-display text-3xl font-semibold leading-tight tracking-tight text-ink md:text-4xl lg:text-5xl">
+                    {liveService.title}
+                  </h1>
+                </div>
+              </div>
               {liveService.sanskritSubtitle ? (
                 <p lang="sa" className="font-serif text-base text-kumkum/90">
                   {liveService.sanskritSubtitle}
@@ -264,10 +326,10 @@ export function ServiceDetailClient({
               </p>
             </header>
 
-            {/* Framed What Is Covered Card */}
+            {/* What Is Covered Card */}
             <section
               aria-labelledby="what-is-covered-heading"
-              className="border border-border-subtle bg-[#FAF6F0] p-6 space-y-3"
+              className="space-y-3 rounded-2xl border border-[#C59B27]/35 bg-[#FAF6F0] p-6"
             >
               <h2
                 id="what-is-covered-heading"
@@ -275,66 +337,108 @@ export function ServiceDetailClient({
               >
                 What Is Covered in This Guidance
               </h2>
-              <ul className="space-y-3 pt-1">
+              <ul className="space-y-2.5 pt-1">
                 {editorial.whatIsCovered.map((point) => (
                   <li
                     key={point}
-                    className="flex items-start gap-3 text-sm leading-relaxed text-ink/90 sm:text-base"
+                    className="flex items-start gap-2.5 text-sm leading-relaxed text-ink/90 sm:text-base"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-marigold"
-                    />
+                    <SacredCheckIcon />
                     <span>{point}</span>
                   </li>
                 ))}
               </ul>
             </section>
 
-            {/* Framed 3-Step Unfolding Progression */}
+            {/* Visual 3-Step Strip: How Your Session Works */}
             <section
               aria-labelledby="how-it-unfolds-heading"
-              className="border border-border-subtle bg-[#F3ECE1] p-6 space-y-4"
+              className="space-y-4 rounded-2xl border border-[#C59B27]/35 bg-[#F1E8DC]/75 p-6"
             >
               <h2
                 id="how-it-unfolds-heading"
                 className="font-display text-2xl font-semibold text-ink"
               >
                 {isFixedSlot
-                  ? "How the Session Unfolds"
-                  : "How the Sacred Arrangement Unfolds"}
+                  ? "How Your Session Works"
+                  : "How the Sacred Arrangement Works"}
               </h2>
-              <ol className="space-y-4">
+              <ol className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
                 {editorial.howItWorks.map((item) => (
                   <li
                     key={item.step}
-                    className="flex items-start gap-3.5 border-t border-border-subtle pt-4 first:border-t-0 first:pt-0"
+                    className="flex flex-col rounded-xl border border-border-subtle bg-ivory p-4"
                   >
-                    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-border-strong bg-ivory font-display text-xs font-semibold text-kumkum">
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#C59B27]/50 bg-[#F1E8DC] font-display text-xs font-semibold tabular-nums text-kumkum">
                       {item.step}
                     </span>
-                    <div className="space-y-1">
-                      <h3 className="text-sm font-semibold text-ink sm:text-base">
-                        {item.title}
-                      </h3>
-                      <p className="text-sm leading-relaxed text-umber">
-                        {item.detail}
-                      </p>
-                    </div>
+                    <h3 className="mt-3 text-sm font-semibold leading-snug text-ink">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-umber">
+                      {item.detail}
+                    </p>
                   </li>
                 ))}
               </ol>
             </section>
 
+            {/* Session Preparation Checklist Card */}
+            <section
+              aria-labelledby="session-prep-heading"
+              className="space-y-3 rounded-2xl border border-[#C59B27]/45 bg-[#FAF6F0] p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2
+                  id="session-prep-heading"
+                  className="font-display text-2xl font-semibold text-ink"
+                >
+                  {isFixedSlot
+                    ? "Session Preparation Checklist"
+                    : "Ceremony Preparation Checklist"}
+                </h2>
+                <span className="rounded-full border border-[#C59B27]/40 bg-[#F1E8DC] px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-kumkum">
+                  Keep Ready
+                </span>
+              </div>
+              <ul className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
+                {(liveService.preparationNotes &&
+                liveService.preparationNotes.length > 0
+                  ? liveService.preparationNotes
+                  : isFixedSlot
+                    ? [
+                        "Share accurate birth details (or clear palm photos for Hastrekha)",
+                        "Keep 1–2 focused life or family questions ready",
+                        "Join from a quiet space 5 minutes ahead of your slot",
+                        "Preferred language: English, Gujarati, or Hindi",
+                      ]
+                    : [
+                        "Family head & members' names with Gotra",
+                        "Preferred Tithi, Nakshatra window, or upcoming celebration date",
+                        "City / venue address or overseas timezone for live video",
+                        "Any family Kuldevi / Ishta Devata traditions to honor",
+                      ]
+                ).map((prep) => (
+                  <li
+                    key={prep}
+                    className="flex items-start gap-2.5 rounded-xl border border-border-subtle bg-[#F1E8DC]/45 px-3.5 py-2.5 text-xs leading-relaxed text-ink/90 sm:text-sm"
+                  >
+                    <SacredCheckIcon />
+                    <span>{prep}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
             {/* Quiet Devotional Assurance Note */}
-            <div className="border-l-2 border-marigold bg-parchment/50 px-5 py-4 text-sm leading-relaxed text-umber">
+            <div className="rounded-r-xl border-l-2 border-marigold bg-parchment/50 px-5 py-4 text-sm leading-relaxed text-umber">
               {editorial.devoteeNote}
             </div>
           </div>
 
           {/* Right Sticky Action Plaque */}
           <aside className="lg:col-span-5">
-            <div className="border border-border-subtle bg-[#F3ECE1] p-6 space-y-5 lg:sticky lg:top-24">
+            <div className="space-y-5 rounded-2xl border border-[#C59B27]/45 bg-[#F1E8DC]/85 p-6 shadow-[var(--shadow-card)] lg:sticky lg:top-24">
               {isFixedSlot ? (
                 <>
                   {/* Currency Switcher Pill */}
@@ -345,53 +449,53 @@ export function ServiceDetailClient({
                     <div
                       role="group"
                       aria-label="Consultation fee currency"
-                      className="inline-flex border border-border-strong bg-ivory p-0.5"
+                      className="inline-flex rounded-full border border-[#C59B27]/45 bg-ivory p-0.5"
                     >
                       <button
                         type="button"
-                        onClick={() => setPreferredCurrency("INR")}
+                        onClick={() => handleCurrencyChange("INR")}
                         aria-pressed={preferredCurrency === "INR"}
-                        className={`min-h-[44px] px-3 text-xs font-semibold transition-colors ${
+                        className={`min-h-[38px] cursor-pointer rounded-full px-3 text-xs font-semibold tabular-nums transition-colors ${
                           preferredCurrency === "INR"
                             ? "bg-kumkum text-ivory"
                             : "text-ink hover:text-kumkum"
                         }`}
                       >
-                        INR ₹
+                        ₹ INR
                       </button>
                       <button
                         type="button"
-                        onClick={() => setPreferredCurrency("USD")}
+                        onClick={() => handleCurrencyChange("USD")}
                         aria-pressed={preferredCurrency === "USD"}
-                        className={`min-h-[44px] px-3 text-xs font-semibold transition-colors ${
+                        className={`min-h-[38px] cursor-pointer rounded-full px-3 text-xs font-semibold tabular-nums transition-colors ${
                           preferredCurrency === "USD"
                             ? "bg-kumkum text-ivory"
                             : "text-ink hover:text-kumkum"
                         }`}
                       >
-                        USD $
+                        $ USD
                       </button>
                       <button
                         type="button"
-                        onClick={() => setPreferredCurrency("GBP")}
+                        onClick={() => handleCurrencyChange("GBP")}
                         aria-pressed={preferredCurrency === "GBP"}
-                        className={`min-h-[44px] px-3 text-xs font-semibold transition-colors ${
+                        className={`min-h-[38px] cursor-pointer rounded-full px-3 text-xs font-semibold tabular-nums transition-colors ${
                           preferredCurrency === "GBP"
                             ? "bg-kumkum text-ivory"
                             : "text-ink hover:text-kumkum"
                         }`}
                       >
-                        GBP £
+                        £ GBP
                       </button>
                     </div>
                   </div>
 
                   {/* Fee & Track Label */}
                   <div className="space-y-2">
-                    <p className="font-display text-3xl font-semibold text-kumkum sm:text-4xl">
+                    <p className="font-display text-3xl font-semibold tabular-nums text-kumkum sm:text-4xl">
                       {primaryPrice}
                     </p>
-                    <p className="text-xs font-medium text-umber sm:text-sm">
+                    <p className="text-xs font-medium tabular-nums text-umber sm:text-sm">
                       or {alternatePrice} •{" "}
                       {getConsultationSessionLabel(
                         liveService,
@@ -403,7 +507,7 @@ export function ServiceDetailClient({
                       {modeLabels.map((label) => (
                         <span
                           key={label}
-                          className="border border-border-subtle bg-ivory px-3 py-1 text-xs font-medium text-ink"
+                          className="rounded-full border border-border-subtle bg-ivory px-3 py-1 text-xs font-medium text-ink"
                         >
                           {label}
                         </span>
@@ -412,22 +516,22 @@ export function ServiceDetailClient({
                   </div>
 
                   {/* Live Next Open Consultation Slot */}
-                  <div className="border border-border-subtle bg-ivory p-4 space-y-1">
+                  <div className="space-y-1 rounded-xl border border-[#C59B27]/35 bg-ivory p-4">
                     <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-marigold">
                       Next Open Consultation Slot
                     </p>
                     {nextOpenSlot ? (
                       <>
                         {nextOpenSlot.localLabel ? (
-                          <p className="text-sm font-semibold text-ink">
+                          <p className="text-sm font-semibold tabular-nums text-ink">
                             {nextOpenSlot.localLabel}
                           </p>
                         ) : null}
                         <p
                           className={
                             nextOpenSlot.localLabel
-                              ? "text-xs text-umber"
-                              : "text-sm font-semibold text-ink"
+                              ? "text-xs tabular-nums text-umber"
+                              : "text-sm font-semibold tabular-nums text-ink"
                           }
                         >
                           {nextOpenSlot.istLabel}
@@ -442,15 +546,15 @@ export function ServiceDetailClient({
                   </div>
 
                   {!liveService.isActive ? (
-                    <p className="border border-kumkum/35 bg-ivory px-3.5 py-2.5 text-xs font-medium text-kumkum">
+                    <p className="rounded-xl border border-kumkum/35 bg-ivory px-3.5 py-2.5 text-xs font-medium text-kumkum">
                       This offering is currently paused by the desk. Contact us
                       on WhatsApp for assistance.
                     </p>
                   ) : null}
 
                   <Link
-                    href={`/book?service=${liveService.id}`}
-                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 border border-kumkum bg-kumkum px-6 py-3 text-sm font-semibold text-ivory transition-colors hover:bg-[#611515]"
+                    href={`/book?service=${liveService.slug}`}
+                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-kumkum bg-kumkum px-6 py-3 text-sm font-semibold text-ivory transition-colors hover:bg-kumkum-hover"
                   >
                     <span>Proceed to Slot Booking</span>
                     <span aria-hidden="true">→</span>
@@ -459,7 +563,7 @@ export function ServiceDetailClient({
               ) : (
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-4">
-                    <span className="border border-marigold/60 bg-ivory px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-kumkum">
+                    <span className="rounded-full border border-marigold/60 bg-ivory px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-kumkum">
                       Personalized Muhurat &amp; Samagri
                     </span>
                   </div>
@@ -479,7 +583,7 @@ export function ServiceDetailClient({
                       {modeLabels.map((label) => (
                         <span
                           key={label}
-                          className="border border-border-subtle bg-ivory px-3 py-1 text-xs font-medium text-ink"
+                          className="rounded-full border border-border-subtle bg-ivory px-3 py-1 text-xs font-medium text-ink"
                         >
                           {label}
                         </span>
@@ -489,9 +593,9 @@ export function ServiceDetailClient({
 
                   <Link
                     href={`/contact?intent=${inquiryIntent}&service=${encodeURIComponent(
-                      liveService.title
+                      liveService.slug
                     )}`}
-                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 border border-kumkum bg-kumkum px-6 py-3 text-sm font-semibold text-ivory transition-colors hover:bg-[#611515]"
+                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-kumkum bg-kumkum px-6 py-3 text-sm font-semibold text-ivory transition-colors hover:bg-kumkum-hover"
                   >
                     <span>Connect to Inquire</span>
                     <span aria-hidden="true">→</span>
@@ -503,7 +607,7 @@ export function ServiceDetailClient({
                 href={shareWhatsAppUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 border border-border-strong bg-ivory px-4 py-2.5 text-xs font-semibold text-ink transition-colors hover:border-marigold sm:text-sm"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border border-border-strong bg-ivory px-4 py-2.5 text-xs font-semibold text-ink transition-colors hover:border-marigold sm:text-sm"
               >
                 <span>Share Offering on WhatsApp</span>
                 <span aria-hidden="true">↗</span>

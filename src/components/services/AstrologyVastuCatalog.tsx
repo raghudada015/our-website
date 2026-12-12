@@ -5,6 +5,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
 import {
+  HastrekhaPalmArtwork,
+  KundliChartArtwork,
+  MarriageMilanArtwork,
+  VastuMandalaArtwork,
+} from "@/components/ui/SacredIllustrations";
+import {
   formatServicePriceLabel,
   getConsultationSessionLabel,
   isFixedSlotService,
@@ -18,6 +24,39 @@ import {
   istDateTimeToUtc,
 } from "@/lib/timezone";
 import type { Service } from "@/lib/types";
+
+function renderConsultationArtwork(service: Service) {
+  if (service.category === "muhurat_vastu" || service.slug.includes("vastu")) {
+    return <VastuMandalaArtwork className="h-9 w-9" />;
+  }
+  if (service.slug.includes("marriage") || service.slug.includes("milan")) {
+    return <MarriageMilanArtwork className="h-9 w-9" />;
+  }
+  if (service.slug.includes("palm") || service.slug.includes("hastrekha")) {
+    return <HastrekhaPalmArtwork className="h-9 w-9" />;
+  }
+  return <KundliChartArtwork className="h-9 w-9" />;
+}
+
+function SacredCheckIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      className="mt-0.5 h-4 w-4 shrink-0 text-[#9E3B24]"
+      aria-hidden="true"
+    >
+      <circle cx="8" cy="8" r="6.75" stroke="#C59B27" strokeWidth="1.2" />
+      <path
+        d="M5.2 8.2L7.1 10.1L10.9 6.2"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 function formatShortClock(utcIso: string, tz: string): string {
   const d = new Date(utcIso);
@@ -200,92 +239,91 @@ export function AstrologyVastuCatalog({
               service,
               preferredCurrency
             );
-            const alternateFormatted = formatServicePriceLabel(
-              service,
-              alternateCurrency
-            );
             const nextSlotLabel = nextOpenSlotByServiceId.get(service.id);
             const sessionLabel = getConsultationSessionLabel(
               service,
               preferredCurrency
             );
-            const checklistItems = [
-              ...service.highlights,
-              ...(service.preparationNotes ?? []),
-            ].slice(0, 4);
+            const altPrice = formatServicePriceLabel(service, alternateCurrency);
+            const checklistItems = service.highlights.slice(0, 3);
 
             return (
               <article
                 key={service.id}
-                className="group relative flex flex-col rounded-2xl border border-border-subtle bg-ivory p-6 transition-colors hover:border-marigold/80 md:p-8"
+                className="group relative flex flex-col rounded-2xl border border-[#C59B27]/35 bg-ivory p-6 shadow-[var(--shadow-subtle)] transition-all hover:-translate-y-0.5 hover:border-[#C59B27]/80 hover:shadow-[var(--shadow-card)] md:p-7"
               >
-                {/* Subtle top marigold hairline accent on hover */}
+                {/* Top marigold hairline accent */}
                 <span
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-x-8 top-0 h-[2px] rounded-full bg-marigold opacity-0 transition-opacity group-hover:opacity-100"
                 />
 
-                {/* Card Header: Tags + Live Price & Duration */}
-                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border-subtle pb-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center rounded-full border border-border-subtle bg-parchment px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-kumkum">
-                      {categoryTag}
+                {/* Card Header: Sacred Emblem + Badges + Live Price */}
+                <div className="flex items-start justify-between gap-4 border-b border-border-subtle pb-4">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/45 bg-[#F1E8DC]">
+                      {renderConsultationArtwork(service)}
                     </span>
-                    <span className="inline-flex items-center rounded-full border border-marigold/40 bg-parchment/50 px-3 py-0.5 text-[11px] font-medium text-umber">
-                      {getDeliveryLabel(service)}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex items-center rounded-full border border-border-subtle bg-parchment px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-kumkum">
+                        {categoryTag}
+                      </span>
+                      <span className="inline-flex items-center rounded-full border border-[#C59B27]/40 bg-parchment/50 px-2.5 py-0.5 text-[10px] font-medium text-umber">
+                        {getDeliveryLabel(service)}
+                      </span>
+                      <span className="inline-flex items-center rounded-full border border-border-subtle bg-ivory px-2.5 py-0.5 text-[10px] font-medium text-umber">
+                        {sessionLabel}
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="text-right">
-                    <p className="font-display text-2xl font-semibold leading-none text-kumkum sm:text-3xl">
+                  <div className="shrink-0 text-right">
+                    <p className="font-display text-2xl font-semibold leading-none tabular-nums text-kumkum sm:text-3xl">
                       {priceFormatted}
                     </p>
-                    <p className="mt-1 text-[11px] font-medium text-umber">
+                    <p className="mt-1 text-[10px] font-medium tabular-nums text-umber">
                       {preferredCurrency === "INR"
-                        ? `${sessionLabel} • NRI ${alternateFormatted}`
-                        : `${sessionLabel} • India ${alternateFormatted}`}
+                        ? `NRI ${altPrice}`
+                        : `India ${altPrice}`}
                     </p>
                   </div>
                 </div>
 
-                {/* Title & Description */}
-                <h3 className="mt-5 font-display text-2xl font-semibold leading-snug text-ink sm:text-[26px]">
+                {/* Title & Concise 2-Line Description */}
+                <h3 className="mt-4 font-display text-2xl font-semibold leading-snug text-ink sm:text-[26px]">
                   {service.title}
                 </h3>
                 {service.sanskritSubtitle ? (
                   <p
                     lang="sa"
-                    className="mt-1 font-serif text-sm text-umber/90"
+                    className="mt-0.5 font-serif text-xs text-kumkum/90 sm:text-sm"
                   >
                     {service.sanskritSubtitle}
                   </p>
                 ) : null}
-                <p className="mt-3 text-sm leading-relaxed text-umber sm:text-[15px]">
-                  {service.fullDescription}
+                <p className="mt-2.5 text-sm leading-relaxed text-umber line-clamp-2 sm:text-[15px]">
+                  {service.shortDescription || service.fullDescription}
                 </p>
 
-                {/* Next Open Slot Badge */}
+                {/* Next Open Slot Pill */}
                 {nextSlotLabel ? (
-                  <div className="mt-4 bg-[#F3ECE1] border border-border-subtle px-3 py-1.5 text-xs text-umber">
-                    <span className="font-medium text-ink">{nextSlotLabel}</span>
+                  <div className="mt-4 rounded-xl border border-[#C59B27]/30 bg-[#F3ECE1]/85 px-3.5 py-2 text-xs tabular-nums text-umber">
+                    <span className="font-semibold text-ink">{nextSlotLabel}</span>
                   </div>
                 ) : null}
 
-                {/* What You Receive / Prepare Checklist */}
-                <div className="mt-5 rounded-xl border border-border-subtle bg-parchment/50 p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-kumkum">
-                    What You Receive &amp; Prepare
+                {/* What's Included (3 Checkmarks) */}
+                <div className="mt-4 rounded-xl border border-border-subtle bg-parchment/45 p-4">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-kumkum">
+                    What&apos;s Included
                   </p>
                   <ul className="mt-2.5 space-y-2">
                     {checklistItems.map((item) => (
                       <li
                         key={item}
-                        className="flex items-start gap-2.5 text-xs leading-relaxed text-ink/90 sm:text-sm"
+                        className="flex items-start gap-2 text-xs leading-relaxed text-ink/90 sm:text-sm"
                       >
-                        <span
-                          aria-hidden="true"
-                          className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-marigold"
-                        />
+                        <SacredCheckIcon />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -293,17 +331,17 @@ export function AstrologyVastuCatalog({
                 </div>
 
                 {/* Full-Width Mobile-First CTA */}
-                <div className="mt-auto space-y-2.5 pt-6">
+                <div className="mt-auto space-y-2 pt-5">
                   <Link
                     href={`/book?service=${service.slug}`}
-                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-kumkum bg-kumkum px-6 py-3 text-sm font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover"
+                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-kumkum bg-kumkum px-6 py-2.5 text-sm font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover"
                   >
-                    <span>Book Fixed Slot</span>
+                    <span>Book Slot</span>
                     <span aria-hidden="true">→</span>
                   </Link>
                   <Link
                     href={`/services/${service.slug}`}
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 border border-border-subtle bg-transparent px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold hover:bg-parchment/60 sm:text-sm"
+                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full border border-border-subtle bg-transparent px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold hover:bg-parchment/60 sm:text-sm"
                   >
                     <span>View Offering Details</span>
                     <span aria-hidden="true">→</span>
@@ -389,10 +427,10 @@ export function AstrologyVastuCatalog({
           onClick={() => setPlayingYagya(false)}
         >
           <div
-            className="relative w-full max-w-md overflow-hidden rounded-3xl border border-marigold/60 bg-ivory p-4 shadow-[var(--shadow-elevated)]"
+            className="relative flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-marigold/60 bg-ivory p-4 shadow-[var(--shadow-elevated)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-3 flex items-start justify-between gap-3">
+            <div className="mb-3 flex shrink-0 items-start justify-between gap-3">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-kumkum">
                   Kundli &amp; Yagya Remedy
@@ -405,12 +443,12 @@ export function AstrologyVastuCatalog({
                 type="button"
                 onClick={() => setPlayingYagya(false)}
                 aria-label="Close video player"
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-parchment text-lg font-semibold text-ink hover:border-kumkum hover:text-kumkum"
+                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-parchment text-lg font-semibold text-ink hover:border-kumkum hover:text-kumkum"
               >
                 ×
               </button>
             </div>
-            <div className="aspect-[9/16] w-full overflow-hidden rounded-2xl bg-ink">
+            <div className="aspect-[9/16] min-h-0 flex-1 overflow-hidden rounded-2xl bg-ink">
               <iframe
                 src="https://www.youtube.com/embed/wVgN7TJ-tks?autoplay=1"
                 title="Vedic Astrology Puja & Aushadhi Yagya Vidhi"

@@ -8,11 +8,32 @@ import {
   MobileCarouselDots,
   useSnapCarousel,
 } from "@/components/ui/MotionPrimitives";
+import { VedicHavanArtwork } from "@/components/ui/SacredIllustrations";
 import { isInquiryService } from "@/lib/currency";
 import { SACRED_COPY } from "@/lib/i18n";
 import { MEDIA_ASSETS } from "@/lib/mediaAssets";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
 import type { Service } from "@/lib/types";
+
+function SacredCheckIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      className="mt-0.5 h-4 w-4 shrink-0 text-[#9E3B24]"
+      aria-hidden="true"
+    >
+      <circle cx="8" cy="8" r="6.75" stroke="#C59B27" strokeWidth="1.2" />
+      <path
+        d="M5.2 8.2L7.1 10.1L10.9 6.2"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 function getPoojaDeliveryBadge(service: Service): string {
   if (service.category === "online_pooja") {
@@ -131,11 +152,21 @@ export function PoojaCatalogSection() {
 
                 <div>
                   {/* Top Metadata Row */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center rounded-full border border-border-subtle bg-ivory px-2.5 py-0.5 text-[11px] font-semibold text-kumkum">
-                      {getPoojaDeliveryBadge(service)}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-marigold/45 bg-ivory px-2.5 py-0.5 text-[11px] font-medium text-umber">
+                  <div className="flex items-start justify-between gap-3 border-b border-border-subtle pb-4">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/45 bg-[#FAF6F0]">
+                        <VedicHavanArtwork className="h-8 w-8" />
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center rounded-full border border-border-subtle bg-ivory px-2.5 py-0.5 text-[10px] font-semibold text-kumkum">
+                          {getPoojaDeliveryBadge(service)}
+                        </span>
+                        <span className="inline-flex items-center rounded-full border border-border-subtle bg-ivory/75 px-2.5 py-0.5 text-[10px] font-medium text-umber">
+                          {service.durationMinutes} Min Vidhi
+                        </span>
+                      </div>
+                    </div>
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-marigold/45 bg-ivory px-2.5 py-1 text-[10px] font-semibold text-kumkum">
                       <span
                         aria-hidden="true"
                         className="h-1.5 w-1.5 rounded-full bg-marigold"
@@ -144,44 +175,46 @@ export function PoojaCatalogSection() {
                     </span>
                   </div>
 
-                  {/* Title & Description */}
+                  {/* Title & Concise 2-Line Description */}
                   <h3 className="mt-4 font-display text-2xl font-semibold leading-snug text-ink">
                     {service.title}
                   </h3>
                   {service.sanskritSubtitle ? (
                     <p
                       lang="sa"
-                      className="mt-1 font-serif text-xs text-umber/90 sm:text-sm"
+                      className="mt-0.5 font-serif text-xs text-kumkum/90 sm:text-sm"
                     >
                       {service.sanskritSubtitle}
                     </p>
                   ) : null}
-                  <p className="mt-2.5 text-sm leading-relaxed text-umber">
+                  <p className="mt-2 text-sm leading-relaxed text-umber line-clamp-2">
                     {service.shortDescription}
                   </p>
 
-                  {/* Ritual Highlights List */}
-                  <ul className="mt-5 space-y-2 border-t border-border-subtle pt-4">
-                    {service.highlights.slice(0, 3).map((highlight) => (
-                      <li
-                        key={highlight}
-                        className="flex items-start gap-2.5 text-xs leading-relaxed text-ink/90 sm:text-sm"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-marigold"
-                        />
-                        <span>{highlight}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  {/* What's Included (3 Checkmarks) */}
+                  <div className="mt-4 rounded-xl border border-border-subtle bg-ivory/70 p-3.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-kumkum">
+                      What&apos;s Included
+                    </p>
+                    <ul className="mt-2 space-y-2">
+                      {service.highlights.slice(0, 3).map((highlight) => (
+                        <li
+                          key={highlight}
+                          className="flex items-start gap-2 text-xs leading-relaxed text-ink/90 sm:text-sm"
+                        >
+                          <SacredCheckIcon />
+                          <span>{highlight}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
 
                 {/* Mobile-First Dual Action Footer */}
-                <div className="mt-6 flex flex-col gap-2.5 border-t border-border-subtle pt-5">
+                <div className="mt-5 flex flex-col gap-2 border-t border-border-subtle pt-4">
                   <Link
                     href={`/contact?intent=pooja&service=${service.slug}`}
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border border-kumkum bg-ivory px-4 py-2.5 text-sm font-semibold text-kumkum transition-colors hover:border-marigold hover:bg-parchment"
+                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-full border border-kumkum bg-kumkum px-4 py-2.5 text-sm font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover"
                   >
                     <span>Connect to Inquire</span>
                     <span aria-hidden="true">→</span>
@@ -191,7 +224,7 @@ export function PoojaCatalogSection() {
                     href={whatsappHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border border-border-subtle bg-transparent px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold hover:bg-ivory/75 sm:text-sm"
+                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full border border-border-subtle bg-ivory px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold hover:bg-ivory/90 sm:text-sm"
                   >
                     <span>WhatsApp Desk Directly</span>
                     <span aria-hidden="true">↗</span>
@@ -199,7 +232,7 @@ export function PoojaCatalogSection() {
 
                   <Link
                     href={`/services/${service.slug}`}
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 border border-border-subtle bg-ivory/60 px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold hover:bg-ivory sm:text-sm"
+                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full border border-border-subtle bg-transparent px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold hover:bg-ivory/75 sm:text-sm"
                   >
                     <span>View Offering Details</span>
                     <span aria-hidden="true">→</span>

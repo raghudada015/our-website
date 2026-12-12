@@ -2,22 +2,47 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { SacredTabPill } from "@/components/ui/MotionPrimitives";
 import {
   FAQ_CATEGORY_LABELS,
   FAQ_ITEMS,
-  type FaqCategory,
+  type FaqItem,
 } from "@/lib/faqData";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
 
-type FilterCategory = "all" | FaqCategory;
+type FilterCategory =
+  | "all"
+  | "nri"
+  | "astrology_vastu"
+  | "pooja"
+  | "katha";
 
 const FILTER_PILLS: ReadonlyArray<{ id: FilterCategory; label: string }> = [
-  { id: "all", label: "All Topics" },
-  { id: "astrology", label: FAQ_CATEGORY_LABELS.astrology },
-  { id: "vastu", label: FAQ_CATEGORY_LABELS.vastu },
-  { id: "pooja", label: FAQ_CATEGORY_LABELS.pooja },
-  { id: "katha", label: FAQ_CATEGORY_LABELS.katha },
+  { id: "all", label: "All" },
+  { id: "nri", label: "NRI & Timezones" },
+  { id: "astrology_vastu", label: "Astrology & Vastu" },
+  { id: "pooja", label: "Pooja & E-Pooja" },
+  { id: "katha", label: "Bhagwat Katha" },
 ];
+
+function matchesFaqCategory(item: FaqItem, filter: FilterCategory): boolean {
+  switch (filter) {
+    case "all":
+      return true;
+    case "nri":
+      return (
+        item.id.includes("nri") ||
+        `${item.question} ${item.answer}`.toLowerCase().includes("nri") ||
+        `${item.question} ${item.answer}`.toLowerCase().includes("timezone")
+      );
+    case "astrology_vastu":
+      return item.category === "astrology" || item.category === "vastu";
+    case "pooja":
+      return item.category === "pooja";
+    case "katha":
+      return item.category === "katha";
+  }
+}
 
 export function DevoteeFaqClient() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -28,7 +53,7 @@ export function DevoteeFaqClient() {
     const query = searchQuery.trim().toLowerCase();
 
     return FAQ_ITEMS.filter((item) => {
-      if (activeCategory !== "all" && item.category !== activeCategory) {
+      if (!matchesFaqCategory(item, activeCategory)) {
         return false;
       }
 
@@ -41,6 +66,9 @@ export function DevoteeFaqClient() {
       return haystack.includes(query);
     });
   }, [searchQuery, activeCategory]);
+
+  const getPillCount = (filter: FilterCategory) =>
+    FAQ_ITEMS.filter((item) => matchesFaqCategory(item, filter)).length;
 
   const toggleItem = (id: string) => {
     setOpenId((prev) => (prev === id ? null : id));
@@ -74,7 +102,7 @@ export function DevoteeFaqClient() {
           ) : null}
         </div>
 
-        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <div className="-mx-4 overflow-x-auto px-4 pr-8 no-scrollbar mobile-tab-fade sm:mx-0 sm:px-0 sm:pr-0">
           <div
             role="group"
             aria-label="Filter FAQs by topic"
@@ -83,19 +111,28 @@ export function DevoteeFaqClient() {
             {FILTER_PILLS.map((pill) => {
               const active = activeCategory === pill.id;
               return (
-                <button
+                <SacredTabPill
                   key={pill.id}
-                  type="button"
+                  layoutId="faq-category-pill"
+                  role="button"
+                  isActive={active}
                   onClick={() => setActiveCategory(pill.id)}
-                  aria-pressed={active}
-                  className={`inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-full border px-4 py-2 text-xs font-semibold transition-colors sm:text-sm ${
-                    active
-                      ? "border-kumkum bg-kumkum text-ivory"
-                      : "border-border-subtle bg-ivory text-umber hover:border-marigold hover:text-ink"
-                  }`}
+                  activeBgClassName="border border-kumkum bg-kumkum shadow-xs"
+                  inactiveClassName="border border-[#C59B27]/35 bg-ivory text-umber hover:border-marigold hover:text-ink"
+                  activeTextClassName="text-ivory"
+                  className="min-h-[42px] shrink-0 px-4 py-1.5 text-xs font-semibold sm:text-sm"
                 >
-                  {pill.label}
-                </button>
+                  <span className="whitespace-nowrap">{pill.label}</span>
+                  <span
+                    className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
+                      active
+                        ? "bg-ivory/20 text-ivory"
+                        : "bg-parchment text-umber"
+                    }`}
+                  >
+                    {getPillCount(pill.id)}
+                  </span>
+                </SacredTabPill>
               );
             })}
           </div>
