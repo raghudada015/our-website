@@ -47,6 +47,9 @@ export function PublicShell({ children }: { children: ReactNode }) {
     );
   }
 
+  const isBookingCheckout =
+    pathname === "/book" || (pathname?.startsWith("/book/") ?? false);
+
   return (
     <div className="flex min-h-screen flex-col">
       {skipLink}
@@ -55,7 +58,9 @@ export function PublicShell({ children }: { children: ReactNode }) {
       <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
         {children}
       </div>
-      <Footer />
+      <div className={isBookingCheckout ? "" : "pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0"}>
+        <Footer />
+      </div>
       <MobileQuickBar />
     </div>
   );

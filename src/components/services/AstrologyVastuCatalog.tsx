@@ -47,7 +47,13 @@ function getDeliveryLabel(service: Service): string {
   return "In-Person";
 }
 
-export function AstrologyVastuCatalog() {
+export type AstrologyVastuFilter = "all" | "astrology" | "vastu";
+
+export function AstrologyVastuCatalog({
+  categoryFilter = "all",
+}: {
+  categoryFilter?: AstrologyVastuFilter;
+}) {
   const [playingYagya, setPlayingYagya] = useState(false);
 
   useEffect(() => {
@@ -74,9 +80,18 @@ export function AstrologyVastuCatalog() {
   const consultationServices = useMemo(
     () =>
       services
-        .filter((service) => service.isActive && isFixedSlotService(service))
+        .filter((service) => {
+          if (!service.isActive || !isFixedSlotService(service)) return false;
+          if (categoryFilter === "astrology") {
+            return service.category === "vedic_astrology";
+          }
+          if (categoryFilter === "vastu") {
+            return service.category === "muhurat_vastu";
+          }
+          return true;
+        })
         .sort((a, b) => a.sortOrder - b.sortOrder),
-    [services]
+    [categoryFilter, services]
   );
 
   const nextOpenSlotByServiceId = useMemo(() => {
@@ -162,7 +177,11 @@ export function AstrologyVastuCatalog() {
             id="astrology-vastu-heading"
             className="mt-2.5 font-display text-3xl font-semibold leading-snug tracking-tight text-ink md:text-4xl"
           >
-            Vedic Astrology &amp; Vastu Shastra Consultations
+            {categoryFilter === "astrology"
+              ? "Vedic Astrology, Kundli Milan & Palmistry"
+              : categoryFilter === "vastu"
+                ? "Vastu Shastra & Auspicious Muhurat Guidance"
+                : "Vedic Astrology & Vastu Shastra Consultations"}
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-umber sm:text-base">
             Private 1-on-1 sessions via Zoom / WhatsApp Video or in person,

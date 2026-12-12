@@ -116,6 +116,7 @@ export function GsapDepthWatermark({
 export function EditorialBackground({
   variant = "editorial-ivory",
   showSwissGrid = false,
+  ticks = ["0°", "30°", "60°", "90°"],
   backdropSlot,
   children,
   className = "",
@@ -140,24 +141,29 @@ export function EditorialBackground({
   };
 
   const vignetteStyle: Record<EditorialBackgroundVariant, string> = {
-    hero: "radial-gradient(circle at 75% 35%, rgba(232, 185, 100, 0.14), rgba(250, 246, 240, 0) 60%), radial-gradient(ellipse 50% 45% at 10% 80%, rgba(158, 59, 36, 0.045), transparent 65%)",
+    hero: "radial-gradient(circle at 75% 35%, rgba(232, 185, 100, 0.16), rgba(250, 246, 240, 0) 60%), radial-gradient(ellipse 50% 45% at 10% 80%, rgba(158, 59, 36, 0.05), transparent 65%)",
     "kundli-services":
-      "radial-gradient(ellipse 75% 50% at 50% 10%, rgba(232, 185, 100, 0.09), transparent 68%)",
+      "radial-gradient(ellipse 75% 50% at 50% 10%, rgba(232, 185, 100, 0.1), transparent 68%), linear-gradient(180deg, rgba(241, 232, 220, 0.25) 0%, rgba(253, 251, 247, 0) 28%)",
     "sandstone-process":
-      "radial-gradient(ellipse 80% 60% at 50% 50%, rgba(250, 246, 240, 0.45), rgba(241, 232, 220, 0) 72%)",
+      "radial-gradient(ellipse 80% 60% at 50% 50%, rgba(250, 246, 240, 0.5), rgba(241, 232, 220, 0) 74%)",
     "deep-legacy":
-      "radial-gradient(ellipse 58% 60% at 28% 48%, rgba(197, 155, 39, 0.14), rgba(38, 23, 18, 0) 68%), radial-gradient(circle at 82% 72%, rgba(158, 59, 36, 0.22), rgba(38, 23, 18, 0) 58%)",
+      "radial-gradient(ellipse 58% 60% at 28% 48%, rgba(197, 155, 39, 0.16), rgba(38, 23, 18, 0) 68%), radial-gradient(circle at 82% 72%, rgba(158, 59, 36, 0.24), rgba(38, 23, 18, 0) 58%)",
     "testimonials-quote":
-      "radial-gradient(ellipse 70% 55% at 18% 20%, rgba(232, 185, 100, 0.1), transparent 65%), radial-gradient(ellipse 60% 50% at 85% 85%, rgba(158, 59, 36, 0.05), transparent 65%)",
+      "radial-gradient(ellipse 70% 55% at 18% 20%, rgba(232, 185, 100, 0.11), transparent 65%), radial-gradient(ellipse 60% 50% at 85% 85%, rgba(158, 59, 36, 0.055), transparent 65%)",
     "sandalwood-cta":
-      "radial-gradient(ellipse 70% 60% at 50% 40%, rgba(232, 185, 100, 0.13), rgba(250, 246, 240, 0) 70%)",
+      "radial-gradient(ellipse 70% 60% at 50% 40%, rgba(232, 185, 100, 0.14), rgba(250, 246, 240, 0) 70%)",
     "editorial-ivory":
-      "radial-gradient(ellipse 65% 45% at 50% 0%, rgba(232, 185, 100, 0.08), transparent 65%)",
+      "radial-gradient(ellipse 65% 45% at 50% 0%, rgba(232, 185, 100, 0.09), transparent 65%)",
   };
 
   return (
     <div
-      className={`relative overflow-hidden overflow-x-clip ${surfaceStyles[variant]} ${className}`}
+      className={`relative overflow-hidden overflow-x-clip border-[#C59B27]/35 ${surfaceStyles[variant]} ${className}`}
+      style={{
+        boxShadow: isDark
+          ? "inset 0 1px 0 rgba(197, 155, 39, 0.24), inset 0 -1px 0 rgba(197, 155, 39, 0.18)"
+          : "inset 0 1px 0 rgba(197, 155, 39, 0.2), inset 0 -1px 0 rgba(197, 155, 39, 0.14)",
+      }}
     >
       {/* Layer 2: Sunlit / Candlelight Radial Vignette */}
       <div
@@ -166,7 +172,7 @@ export function EditorialBackground({
         style={{ backgroundImage: vignetteStyle[variant] }}
       />
 
-      {/* Layer 3a: Architectural Framing Rails & Subtle Notch Markers */}
+      {/* Layer 3a: Architectural Framing Rails & Low-Opacity Panchang Degree Ticks */}
       {showSwissGrid ? (
         <div
           aria-hidden="true"
@@ -176,26 +182,52 @@ export function EditorialBackground({
             className="h-full w-full border-x"
             style={{
               borderColor: isDark
-                ? "rgba(197, 155, 39, 0.14)"
-                : "rgba(197, 155, 39, 0.14)",
+                ? "rgba(197, 155, 39, 0.22)"
+                : "rgba(197, 155, 39, 0.2)",
             }}
           />
-          <div className="absolute inset-y-12 left-3 hidden flex-col justify-between xl:flex">
-            {[0, 1, 2, 3].map((dot) => (
-              <span
-                key={`l-notch-${dot}`}
-                className="h-px w-2.5"
-                style={{ backgroundColor: "rgba(197, 155, 39, 0.3)" }}
-              />
+          <div className="absolute inset-y-12 left-1 hidden flex-col justify-between xl:flex">
+            {ticks.map((tick, dot) => (
+              <div key={`l-tick-${tick}-${dot}`} className="flex items-center gap-1.5">
+                <span
+                  className="h-px w-3"
+                  style={{
+                    backgroundColor: isDark
+                      ? "rgba(229, 193, 88, 0.35)"
+                      : "rgba(197, 155, 39, 0.38)",
+                  }}
+                />
+                <span
+                  style={{ fontFamily: "var(--font-ceremonial)" }}
+                  className={`text-[9px] font-semibold tracking-[0.14em] tabular-nums ${
+                    isDark ? "text-[#E5C158]/40" : "text-[#9E3B24]/35"
+                  }`}
+                >
+                  {tick}
+                </span>
+              </div>
             ))}
           </div>
-          <div className="absolute inset-y-12 right-3 hidden flex-col justify-between xl:flex">
-            {[0, 1, 2, 3].map((dot) => (
-              <span
-                key={`r-notch-${dot}`}
-                className="h-px w-2.5"
-                style={{ backgroundColor: "rgba(197, 155, 39, 0.3)" }}
-              />
+          <div className="absolute inset-y-12 right-1 hidden flex-col justify-between xl:flex">
+            {ticks.map((tick, dot) => (
+              <div key={`r-tick-${tick}-${dot}`} className="flex items-center gap-1.5">
+                <span
+                  style={{ fontFamily: "var(--font-ceremonial)" }}
+                  className={`text-[9px] font-semibold tracking-[0.14em] tabular-nums ${
+                    isDark ? "text-[#E5C158]/40" : "text-[#9E3B24]/35"
+                  }`}
+                >
+                  {tick}
+                </span>
+                <span
+                  className="h-px w-3"
+                  style={{
+                    backgroundColor: isDark
+                      ? "rgba(229, 193, 88, 0.35)"
+                      : "rgba(197, 155, 39, 0.38)",
+                  }}
+                />
+              </div>
             ))}
           </div>
         </div>

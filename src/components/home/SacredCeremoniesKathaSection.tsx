@@ -4,7 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { EditorialBackground } from "@/components/ui/EditorialBackground";
-import { Reveal, SpotlightCard } from "@/components/ui/MotionPrimitives";
+import {
+  Reveal,
+  SacredTabPill,
+  SpotlightCard,
+} from "@/components/ui/MotionPrimitives";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
 
 type MinistryTabId = "katha" | "epooja" | "yagya" | "gauseva";
@@ -15,7 +19,7 @@ interface MinistryPillar {
   eyebrow: string;
   title: string;
   description: string;
-  highlights: readonly string[];
+  iconPills: readonly { label: string; kind: "clock" | "altar" | "globe" }[];
   imageSrc: string;
   imageAlt: string;
   badgeText: string;
@@ -23,82 +27,107 @@ interface MinistryPillar {
   ctaHref: string;
 }
 
+function PillIcon({ kind }: { kind: "clock" | "altar" | "globe" }) {
+  if (kind === "clock") {
+    return (
+      <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5 shrink-0 text-[#9E3B24]" aria-hidden="true">
+        <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.3" />
+        <path d="M8 4.8V8L10.3 9.4" stroke="#C59B27" strokeWidth="1.3" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (kind === "altar") {
+    return (
+      <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5 shrink-0 text-[#9E3B24]" aria-hidden="true">
+        <path d="M8 2.5C6.8 4.5 6.3 5.8 8 7.5C9.7 5.8 9.2 4.5 8 2.5Z" stroke="#C59B27" strokeWidth="1.3" />
+        <path d="M3.5 9.5H12.5L11.2 12.8H4.8L3.5 9.5Z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5 shrink-0 text-[#9E3B24]" aria-hidden="true">
+      <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M8 2C9.8 4 10.6 6 10.6 8C10.6 10 9.8 12 8 14M8 2C6.2 4 5.4 6 5.4 8C5.4 10 6.2 12 8 14M2.4 8H13.6" stroke="#C59B27" strokeWidth="1.1" />
+    </svg>
+  );
+}
+
 const MINISTRY_PILLARS: readonly MinistryPillar[] = [
   {
     id: "katha",
     tabLabel: "Shrimad Bhagwat Katha",
-    eyebrow: "Vyaspeeth • 7-Day Saptah & Bhakt Charitra",
-    title: "Shrimad Bhagwat Katha & Devotional Discourses",
+    eyebrow: "7-Day Saptah • Bhakt Charitra",
+    title: "Shrimad Bhagwat Katha & Vyaspeeth Satsang",
     description:
-      "Carrying forward the Katha parampara of Pujya Shree Harshad Dada from Surat across India and overseas communities—blending Govardhan Leela, Sakubai no Prasanga, and Satyanarayan Katha for elders and youth alike.",
-    highlights: [
-      "Gujarati, Hindi & English narration",
-      "Youth-connect Yuvakathakar style",
-      "Full Vyaspeeth & Sangeet coordination",
+      "Seven-day narrations weaving Govardhan Leela, Sakubai no Prasanga, and Satyanarayan Katha in an engaging Yuvakathakar voice for families and Samaj communities.",
+    iconPills: [
+      { label: "Gujarati • Hindi • English", kind: "globe" },
+      { label: "7-Day & 3-Day Formats", kind: "clock" },
+      { label: "Complete Sangeet & Pothi", kind: "altar" },
     ],
     imageSrc: "/images/katha-stage.jpg",
     imageAlt:
       "Pujya Shree Raghu Dada narrating Shrimad Bhagwat Katha from the Vyaspeeth",
-    badgeText: "India & Overseas Invitations",
-    ctaLabel: "Inquire for Katha Dates",
+    badgeText: "India & Global Yatra",
+    ctaLabel: "Plan with Seva Desk",
     ctaHref: "/contact?intent=katha",
   },
   {
     id: "epooja",
     tabLabel: "Live NRI E-Pooja",
-    eyebrow: "Global Families • Live HD Video Sankalp",
-    title: "Interactive Live NRI E-Pooja Conducted from India",
+    eyebrow: "HD Video Sankalp • Conducted in India",
+    title: "Interactive Live NRI E-Pooja via Video",
     description:
-      "Families in the USA, UK, Canada, UAE, Australia, and New Zealand join live via Zoom or WhatsApp Video while Pujya Shree Raghu Dada recites every family member's Gotra, Nakshatra, and Sankalp at the sacred altar.",
-    highlights: [
-      "Scheduled in EST / GMT / GST / AEST",
-      "All Vedic Samagri prepared in India",
-      "Step-by-step bilingual mantra clarity",
+      "Families in the USA, UK, Canada, UAE, and Australia join live while Pujya Shree Raghu Dada recites every member's Gotra, Nakshatra, and Sankalp at the sacred altar.",
+    iconPills: [
+      { label: "EST • GMT • GST • AEST", kind: "globe" },
+      { label: "90-Min Live HD Video", kind: "clock" },
+      { label: "Samagri Arranged in India", kind: "altar" },
     ],
     imageSrc: "/images/vedic-pooja.jpg",
     imageAlt:
-      "Sacred Shivling and Kalash altar prepared by Pujya Shree Raghu Dada for Live NRI E-Pooja",
-    badgeText: "Live from Gujarat, India",
-    ctaLabel: "Schedule Live E-Pooja",
+      "Sacred Shivling and Kalash altar arranged for Live NRI E-Pooja Sankalp",
+    badgeText: "Live Over Zoom / WhatsApp",
+    ctaLabel: "Plan with Seva Desk",
     ctaHref: "/contact?intent=pooja&service=live-nri-epooja-sankalp-vidhi",
   },
   {
     id: "yagya",
     tabLabel: "Griha Pravesh & Yagya",
-    eyebrow: "Samskar & Shanti • Zero Superstition",
+    eyebrow: "Panchang Muhurat • Sattvik Vidhi",
     title: "Griha Pravesh, Vastu Shanti & Aushadhi Yagya",
     description:
-      "From new-home Griha Pravesh and Kalash Pujan to planetary Navgraha Havan and sacred herb Aushadhi Yagya, every ritual follows authentic Panchang Muhurat with serene guidance and no unnecessary rituals.",
-    highlights: [
-      "Auspicious Tithi & Muhurat finalized first",
-      "Advance Samagri checklist provided",
-      "Respectful, transparent Dakshina",
+      "New-home Griha Pravesh, Kalash Pujan, Navgraha Shanti, and sacred herb Aushadhi Yagya guided strictly by Shastra without superstition or fear.",
+    iconPills: [
+      { label: "On-Site & Guided Setup", kind: "globe" },
+      { label: "Panchang Muhurat First", kind: "clock" },
+      { label: "Itemized Samagri List", kind: "altar" },
     ],
-    imageSrc: "/images/vedic-pooja.jpg",
+    imageSrc: "/images/online-guidance.jpg",
     imageAlt:
-      "Authentic Vedic Pooja and Yagya arrangement with floral rangoli and Bilva patra",
-    badgeText: "On-Site & Guided Rituals",
-    ctaLabel: "Plan Your Pooja Vidhi",
+      "Vedic astrology charts, brass kalash, and ritual instruments for Yagya and Griha Pravesh",
+    badgeText: "Pure Vedic Tradition",
+    ctaLabel: "Plan with Seva Desk",
     ctaHref: "/contact?intent=pooja&service=griha-pravesh-vastu-shanti",
   },
   {
     id: "gauseva",
     tabLabel: "Gau Seva (ગૌ સેવા)",
     eyebrow: "ગૌ સેવા વોહી પ્રભુ સેવા • Living Dharma",
-    title: "Devoted Gau Seva & Sanatan Sanskar Initiative",
+    title: "Compassionate Gau Seva & Family Sankalp",
     description:
-      "Beyond consultations and stage discourses, Pujya Shree Raghu Dada actively inspires families—especially younger generations—to honor Gaumata through compassionate Gau Seva and mindful charitable giving.",
-    highlights: [
-      "Dedicated Gau Seva media archive",
-      "Family Sankalp & anniversary seva",
-      "Community devotional inspiration",
+      "Honoring Gaumata through dedicated Gau Seva initiatives, inspiring youth and families in India and overseas toward selfless Sanatan Dharma service.",
+    iconPills: [
+      { label: "Surat & Global Support", kind: "globe" },
+      { label: "Birthday & Punyatithi Seva", kind: "clock" },
+      { label: "Direct Cow Care Focus", kind: "altar" },
     ],
-    imageSrc: "/images/katha-lineage.jpg",
+    imageSrc: "/images/katha-spotlight.jpg",
     imageAlt:
-      "Pujya Shree Raghu Dada sharing devotional teachings and Sanatan Dharma values",
+      "Pujya Shree Raghu Dada sharing devotional teachings on Gau Seva and Sanatan Dharma",
     badgeText: "Seva & Sanatan Sanskar",
-    ctaLabel: "Watch Gau Seva Glimpses",
-    ctaHref: "/#sacred-media",
+    ctaLabel: "Plan with Seva Desk",
+    ctaHref: "/contact?intent=pooja",
   },
 ];
 
@@ -127,7 +156,7 @@ export function SacredCeremoniesKathaSection() {
                   style={{ fontFamily: "var(--font-ceremonial)" }}
                   className="text-xs font-bold uppercase tracking-[0.2em] text-[#9E3B24]"
                 >
-                  Beyond Readings • Ceremonies &amp; Katha
+                  Interactive Ministry Showcase
                 </p>
                 <h2
                   id="ceremonies-katha-heading"
@@ -137,9 +166,9 @@ export function SacredCeremoniesKathaSection() {
                 </h2>
               </div>
               <p className="max-w-md text-sm leading-relaxed text-[#5C534A]">
-                Alongside personal chart readings, Pujya Shree Raghu Dada leads
-                authentic Vedic ceremonies, 7-day Bhagwat Saptahs, and Gau Seva
-                from his base in Surat, Gujarat.
+                Tailored to your family&apos;s Gotra, Tithi, and tradition—all
+                ritual details and Dakshina are finalized directly with our
+                Seva Desk.
               </p>
             </div>
           </Reveal>
@@ -148,34 +177,29 @@ export function SacredCeremoniesKathaSection() {
           <div
             role="tablist"
             aria-label="Sacred ceremonies and Katha ministry"
-            className="mt-7 -mx-4 flex items-center gap-2.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+            className="mt-7 -mx-4 flex items-center gap-2.5 overflow-x-auto px-4 pr-8 pb-1 no-scrollbar mobile-tab-fade sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pr-0"
           >
             {MINISTRY_PILLARS.map((item) => {
               const isSelected = item.id === active.id;
               return (
-                <button
+                <SacredTabPill
                   key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
+                  layoutId="ministry-tab-pill"
+                  isActive={isSelected}
                   onClick={() => setActiveId(item.id)}
-                  className={`inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border px-5 py-2 text-xs font-semibold transition-all sm:text-sm ${
-                    isSelected
-                      ? "border-[#9E3B24] bg-[#9E3B24] text-[#FAF6F0] shadow-[var(--shadow-subtle)]"
-                      : "border-[#C59B27]/35 bg-[#FAF6F0]/85 text-[#1E1B18] hover:border-[#C59B27] hover:bg-[#FDFBF7]"
-                  }`}
+                  className="min-h-[42px] shrink-0 px-5 py-2 text-xs font-semibold sm:text-sm"
                 >
                   {item.tabLabel}
-                </button>
+                </SacredTabPill>
               );
             })}
           </div>
 
-          {/* Editorial Split Showcase Panel */}
+          {/* Visual Tabbed Showcase Panel */}
           <Reveal delay={0.08} className="mt-7">
-            <SpotlightCard className="rounded-3xl border border-[#C59B27]/35 bg-[#FAF6F0]/90 p-5 shadow-[var(--shadow-card)] backdrop-blur-sm sm:p-8 lg:p-10">
+            <SpotlightCard className="rounded-3xl border border-[#C59B27]/35 bg-[#FAF6F0]/92 p-6 shadow-[var(--shadow-card)] backdrop-blur-sm sm:p-8 lg:p-10">
               <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
-                {/* Narrative Content Column */}
+                {/* Concise Content + 3 Visual Icon Pills */}
                 <div className="lg:col-span-6">
                   <span className="inline-flex items-center rounded-full border border-[#C59B27]/45 bg-[#F1E8DC] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[#9E3B24]">
                     {active.eyebrow}
@@ -189,22 +213,20 @@ export function SacredCeremoniesKathaSection() {
                     {active.description}
                   </p>
 
-                  <ul className="mt-5 space-y-2.5 border-t border-[#E2D6C5] pt-5">
-                    {active.highlights.map((point) => (
-                      <li
-                        key={point}
-                        className="flex items-center gap-2.5 text-sm font-medium text-[#1E1B18]"
+                  {/* 3 Scannable Icon Pills */}
+                  <div className="mt-6 flex flex-wrap gap-2.5">
+                    {active.iconPills.map((pill) => (
+                      <span
+                        key={pill.label}
+                        className="inline-flex items-center gap-2 rounded-full border border-[#E2D6C5] bg-[#FDFBF7] px-3.5 py-1.5 text-xs font-semibold text-[#1E1B18]"
                       >
-                        <span
-                          aria-hidden="true"
-                          className="h-1.5 w-1.5 shrink-0 rotate-45 bg-[#C59B27]"
-                        />
-                        <span>{point}</span>
-                      </li>
+                        <PillIcon kind={pill.kind} />
+                        <span>{pill.label}</span>
+                      </span>
                     ))}
-                  </ul>
+                  </div>
 
-                  <div className="mt-7 flex flex-wrap items-center gap-3.5">
+                  <div className="mt-7 flex flex-wrap items-center gap-3.5 border-t border-[#E2D6C5] pt-6">
                     <Link
                       href={active.ctaHref}
                       className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-[#9E3B24] bg-[#9E3B24] px-6 py-2.5 text-sm font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-all hover:-translate-y-0.5 hover:border-[#C59B27] hover:bg-[#822E1A]"
@@ -219,12 +241,12 @@ export function SacredCeremoniesKathaSection() {
                       rel="noopener noreferrer"
                       className="inline-flex min-h-[46px] items-center justify-center rounded-full border border-[#CEBFA8] bg-[#F1E8DC] px-5 py-2.5 text-sm font-semibold text-[#1E1B18] transition-colors hover:border-[#C59B27]"
                     >
-                      Desk WhatsApp: {ACHARYA_PROFILE.kathaContactDisplay}
+                      WhatsApp {ACHARYA_PROFILE.kathaContactDisplay}
                     </a>
                   </div>
                 </div>
 
-                {/* Curated Visual Column */}
+                {/* Distinct Photography Showcase */}
                 <div className="lg:col-span-6">
                   <div className="relative aspect-[5/4] overflow-hidden rounded-2xl border border-[#C59B27]/50 bg-[#261712] shadow-[var(--shadow-elevated)]">
                     <Image

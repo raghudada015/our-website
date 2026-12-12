@@ -4,6 +4,10 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { EditorialPhotoFrame } from "@/components/ui/EditorialPhotoFrame";
+import {
+  MobileCarouselDots,
+  useSnapCarousel,
+} from "@/components/ui/MotionPrimitives";
 import { isInquiryService } from "@/lib/currency";
 import { SACRED_COPY } from "@/lib/i18n";
 import { MEDIA_ASSETS } from "@/lib/mediaAssets";
@@ -57,6 +61,10 @@ export function PoojaCatalogSection() {
     [services]
   );
 
+  const { trackRef, activeIndex, onScroll, scrollToIndex } = useSnapCarousel(
+    poojaServices.length
+  );
+
   return (
     <section
       id="pooja-epooja"
@@ -97,19 +105,24 @@ export function PoojaCatalogSection() {
           </div>
         </div>
 
-        {/* Pooja & Live E-Pooja Cards Grid */}
-        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {poojaServices.map((service) => {
-            const whatsappText = encodeURIComponent(
-              `Radhe Radhe! I would like to connect to plan "${service.title}" and discuss auspicious Muhurat, Samagri & Dakshina.`
-            );
-            const whatsappHref = `${ACHARYA_PROFILE.whatsappUrl}?text=${whatsappText}`;
+        {/* Pooja & Live E-Pooja Cards Grid (Swipe Carousel on Mobile) */}
+        <div className="mt-10">
+          <div
+            ref={trackRef}
+            onScroll={onScroll}
+            className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 no-scrollbar md:mx-0 md:grid md:grid-cols-2 md:gap-6 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-3"
+          >
+            {poojaServices.map((service) => {
+              const whatsappText = encodeURIComponent(
+                `Radhe Radhe! I would like to connect to plan "${service.title}" and discuss auspicious Muhurat, Samagri & Dakshina.`
+              );
+              const whatsappHref = `${ACHARYA_PROFILE.whatsappUrl}?text=${whatsappText}`;
 
-            return (
-              <article
-                key={service.id}
-                className="group relative flex flex-col justify-between rounded-2xl border border-border-subtle bg-parchment/75 p-6 transition-colors hover:border-marigold/80"
-              >
+              return (
+                <article
+                  key={service.id}
+                  className="group relative flex w-[82vw] max-w-[320px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-border-subtle bg-parchment/75 p-6 transition-colors hover:border-marigold/80 md:w-auto md:max-w-none md:shrink"
+                >
                 {/* Understated marigold top hairline on hover */}
                 <span
                   aria-hidden="true"
@@ -193,8 +206,16 @@ export function PoojaCatalogSection() {
                   </Link>
                 </div>
               </article>
-            );
-          })}
+              );
+            })}
+          </div>
+
+          <MobileCarouselDots
+            count={poojaServices.length}
+            activeIndex={activeIndex}
+            onSelectIndex={scrollToIndex}
+            label="Pooja and E-Pooja offerings carousel indicator"
+          />
         </div>
 
         {/* Live NRI E-Pooja & Samagri Transparency Box */}

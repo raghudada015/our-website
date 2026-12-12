@@ -36,7 +36,7 @@ export const MEDIA_ASSETS = {
   },
   aboutPortrait: {
     id: "aboutPortrait",
-    src: "/images/raghudada-about-portrait.jpg",
+    src: "/WhatsApp%20Image%202026-12-08%20at%208.11.28%20PM.jpeg",
     aspect: "4/5",
     recommendedDimensions: "1200x1500",
     alt: "Editorial portrait of Pujya Shree Raghu Dada in traditional Bhagwatacharya attire",

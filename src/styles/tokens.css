@@ -41,4 +41,8 @@
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
   --radius-pill: 9999px;
+
+  /* Typographic Rhythm */
+  --tracking-editorial: -0.018em;
+  --tracking-ceremonial: 0.2em;
 }

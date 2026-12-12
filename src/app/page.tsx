@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { BookingProcessSection } from "@/components/home/BookingProcessSection";
-import { ConsultationTracksSection } from "@/components/home/ConsultationTracksSection";
 import { DevoteeBlessingsSection } from "@/components/home/DevoteeBlessingsSection";
 import { FaqSection } from "@/components/home/FaqSection";
 import { FinalCtaSection } from "@/components/home/FinalCtaSection";
@@ -34,29 +33,41 @@ export default function HomePage() {
       <EditorialPaperGrain />
       <ScrollProgressAura />
       <StructuredData />
+
+      {/* Chapter 1: Editorial Hero + Instant Quick-Service Strip */}
       <HeroSection />
-      <ScrollOpenStage>
-        <ConsultationTracksSection />
-      </ScrollOpenStage>
+
+      {/* Chapter 2: Unified India / NRI Consultation Matrix */}
       <ScrollOpenStage>
         <FourPillarsSection />
       </ScrollOpenStage>
+
+      {/* Chapter 3: Interactive Sacred Ministry & Katha Showcase */}
       <ScrollOpenStage>
         <SacredCeremoniesKathaSection />
       </ScrollOpenStage>
+
+      {/* Chapter 4: Cinema-Grade Sacred Media Spotlight & Reels */}
       <ScrollOpenStage>
         <ViralMediaSection />
       </ScrollOpenStage>
+
+      {/* Chapter 5: Acharya Bento Dossier & Interactive 4-Kendra Astrolabe */}
       <ScrollOpenStage>
         <LineageSnapshotSection />
       </ScrollOpenStage>
+
+      {/* Chapter 6: Illustrated 3-Step Journey + Verified Devotee Blessings */}
       <ScrollOpenStage>
         <BookingProcessSection />
       </ScrollOpenStage>
       <ScrollOpenStage>
         <DevoteeBlessingsSection />
       </ScrollOpenStage>
+
       <VedicLotusDivider surfaceClassName="bg-[#FDFBF7]" />
+
+      {/* Chapter 7: Concise FAQ & Temple-Border Closing Invitation */}
       <ScrollOpenStage>
         <FaqSection />
       </ScrollOpenStage>

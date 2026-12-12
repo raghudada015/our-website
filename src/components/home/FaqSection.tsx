@@ -15,39 +15,39 @@ const FAQ_ITEMS = [
     id: "faq-nri-timezone",
     question: "How do fixed-slot bookings work for international / NRI devotees?",
     answer:
-      "All Astrology and Vastu slots are anchored to Pujya Shree Raghu Dada's daily schedule in India (IST) and automatically converted into your local timezone in the booking calendar. You can pay securely in USD ($) or INR (₹) and join privately via Zoom or WhatsApp Video from the USA, UK, Canada, UAE, Australia, or anywhere worldwide.",
+      "All consultation slots anchor to Surat (IST) and convert automatically into your local timezone inside the booking calendar. Join privately via Zoom or WhatsApp Video from the USA, UK, Canada, UAE, or Australia.",
   },
   {
     id: "faq-pooja-pricing",
     question:
-      "Why do Poojas, Live E-Poojas, and Bhagwat Katha not have fixed online prices?",
+      "Why do Poojas, Live E-Poojas, and Bhagwat Katha require desk coordination?",
     answer:
-      "In Vedic tradition, Pooja Vidhi and Shrimad Bhagwat Katha depend on the specific Sankalp, auspicious Panchang Muhurat, duration, Samagri arrangements, and whether the ritual is performed on-site or live via video. Families connect directly with Pujya Shree Raghu Dada's desk first so Muhurat, ritual details, and Dakshina are finalized clearly and transparently.",
+      "Each family's ceremony depends on auspicious Panchang Muhurat, Gotra Sankalp, duration, and Samagri needs. Connecting directly with our Seva Desk ensures every arrangement and Dakshina detail is agreed clearly upfront.",
   },
   {
     id: "faq-consultation-details",
     question:
-      "What details do I need before booking an Astrology or Vastu consultation?",
+      "What details should I prepare before an Astrology, Vastu, or Palmistry reading?",
     answer:
-      "For Janma Kundli, Career Muhurat, or Kundli Milan, please keep your Date of Birth, exact Time of Birth, and Place of Birth ready, along with up to three focused life questions. For Vastu Shastra consultations, keep your property type and a simple floor plan (with North direction noted) ready for review.",
+      "For Kundli or Milan, keep Date, Time, and Place of Birth ready; for Vastu, keep a floor plan with North marked. For Hastrekha (Palmistry), no exact birth time is needed—clear palm photos are sufficient.",
   },
   {
     id: "faq-live-epooja",
     question: "How does a Live NRI E-Pooja work if my family lives abroad?",
     answer:
-      "Once your Muhurat is finalized with our Seva Desk, all required Pooja Samagri and Kalash arrangements are prepared at the altar in India. At the scheduled time, Pujya Shree Raghu Dada recites your family's Gotra, Nakshatra, and Sankalp names while your household participates live over HD video.",
+      "Our Seva Desk prepares all Samagri and Kalash offerings at the sacred altar in India on your finalized Muhurat. During the live HD video session, your family participates in Sankalp, Mantra, and Aarti in real time.",
   },
   {
     id: "faq-languages",
-    question: "Which languages are consultations conducted in?",
+    question: "Which languages are consultations and Kathas conducted in?",
     answer:
-      "Consultations and ritual explanations are conducted fluently in English, Gujarati, and Hindi — based on whichever language brings your family the greatest comfort and clarity.",
+      "All consultations, Live E-Poojas, and Katha narrations are conducted fluently in English, Gujarati, and Hindi. You may select your preferred language directly in the booking form.",
   },
   {
     id: "faq-reschedule",
-    question: "Can I reschedule my confirmed Astrology or Vastu slot?",
+    question: "Can I reschedule a confirmed appointment slot?",
     answer:
-      "Yes. Confirmed fixed-slot Astrology or Vastu consultations can be rescheduled with at least 12 hours advance notice by coordinating directly with our desk on WhatsApp or phone so your slot can be smoothly moved to another available time.",
+      "Yes, confirmed consultation slots can be rescheduled with at least 12 hours advance notice. Simply message our desk on WhatsApp or use the Track / Lookup page with your booking reference.",
   },
 ] as const;
 
@@ -88,11 +88,14 @@ export function FaqSection() {
               Pooja / Katha coordination.
             </p>
 
-            <div className="mt-6 rounded-2xl border border-border-subtle bg-ivory p-4 shadow-[var(--shadow-subtle)]">
-              <p className="text-xs font-semibold uppercase tracking-wider text-kumkum">
+            <div className="mt-6 rounded-2xl border border-[#C59B27]/30 bg-ivory p-6 shadow-[var(--shadow-subtle)]">
+              <p
+                style={{ fontFamily: "var(--font-ceremonial)" }}
+                className="text-[11px] font-bold uppercase tracking-[0.2em] text-kumkum"
+              >
                 Have another question?
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-umber">
+              <p className="mt-1.5 text-xs leading-relaxed text-umber">
                 Message Pujya Shree Raghu Dada&apos;s Seva Desk directly on
                 WhatsApp.
               </p>
@@ -100,7 +103,7 @@ export function FaqSection() {
                 href={ACHARYA_PROFILE.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-border-strong bg-parchment/70 px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold hover:text-kumkum"
+                className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-border-strong bg-parchment/70 px-4 py-2 text-xs font-semibold tabular-nums text-ink transition-colors hover:border-marigold hover:text-kumkum"
               >
                 <SocialBrandIcon platform="whatsapp" className="h-4 w-4 shrink-0" />
                 <span>WhatsApp Desk</span>

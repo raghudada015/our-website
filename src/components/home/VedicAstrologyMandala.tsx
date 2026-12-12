@@ -81,16 +81,29 @@ const KENDRA_HOUSES: readonly KendraSpec[] = [
   },
 ];
 
+const KENDRA_ANGLES: Record<KendraId, number> = {
+  lagna: 0,
+  karma: 90,
+  vivah: 180,
+  sukha: 270,
+};
+
 const RASHI_SPOKES = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
 const NAKSHATRA_TICKS = Array.from({ length: 24 }, (_, i) => i * 15);
 
 /**
  * Interactive Museum-Style Vedic Jyotish Astrolabe & North Indian Lagna Chart.
- * Built strictly with deterministic integer SVG geometry for hydration safety.
+ * Built strictly with deterministic integer SVG geometry for hydration safety,
+ * with Anime.js animations on the Rashi degree dial and active Kendra diamond.
  */
 export function VedicAstrologyMandala() {
   const [selectedId, setSelectedId] = useState<KendraId>("lagna");
   const outerWheelRef = useRef<SVGGElement>(null);
+  const rashiRingRef = useRef<SVGGElement>(null);
+  const activeDiamondRef = useRef<SVGPolygonElement>(null);
+  const insightCardRef = useRef<HTMLDivElement>(null);
+  const currentDialAngleRef = useRef<number>(0);
+  const hasInteractedRef = useRef<boolean>(false);
   const kundliContainerRef = useRef<SVGSVGElement>(null);
   const kundliLineRef = useRef<SVGRectElement>(null);
   const kundliDiamondRef = useRef<SVGPolygonElement>(null);
@@ -98,6 +111,11 @@ export function VedicAstrologyMandala() {
 
   const activeKendra =
     KENDRA_HOUSES.find((k) => k.id === selectedId) ?? KENDRA_HOUSES[0];
+
+  const handleSelectKendra = (nextId: KendraId) => {
+    hasInteractedRef.current = true;
+    setSelectedId(nextId);
+  };
 
   useEffect(() => {
     const wheel = outerWheelRef.current;
@@ -114,6 +132,55 @@ export function VedicAstrologyMandala() {
       anim.pause();
     };
   }, [prefersReduced]);
+
+  useEffect(() => {
+    const ring = rashiRingRef.current;
+    const diamond = activeDiamondRef.current;
+    const insight = insightCardRef.current;
+
+    const targetMod = KENDRA_ANGLES[selectedId];
+    const current = currentDialAngleRef.current;
+    const shortestDelta = ((targetMod - (current % 360) + 540) % 360) - 180;
+    const nextAngle = current + shortestDelta;
+    currentDialAngleRef.current = nextAngle;
+
+    if (!hasInteractedRef.current) {
+      return;
+    }
+
+    if (prefersReduced) {
+      if (ring) {
+        ring.style.transform = `rotate(${nextAngle}deg)`;
+      }
+      return;
+    }
+
+    if (ring) {
+      animate(ring, {
+        rotate: nextAngle,
+        duration: 640,
+        ease: "outCubic",
+      });
+    }
+
+    if (diamond) {
+      animate(diamond, {
+        scale: [0.9, 1],
+        opacity: [0.3, 1],
+        duration: 420,
+        ease: "outBack(1.35)",
+      });
+    }
+
+    if (insight && hasInteractedRef.current) {
+      animate(insight, {
+        y: [6, 0],
+        opacity: [0.45, 1],
+        duration: 300,
+        ease: "outQuad",
+      });
+    }
+  }, [prefersReduced, selectedId]);
 
   useEffect(() => {
     const container = kundliContainerRef.current;
@@ -263,6 +330,42 @@ export function VedicAstrologyMandala() {
                 ))}
               </g>
 
+              {/* Interactive Rotating Rashi Degree Selector Ring (snaps to active Kendra) */}
+              <g
+                ref={rashiRingRef}
+                style={{ transformOrigin: "210px 210px" }}
+              >
+                <circle
+                  cx="210"
+                  cy="210"
+                  r="163"
+                  stroke="#E5C158"
+                  strokeWidth="1.25"
+                  strokeDasharray="10 12"
+                  opacity="0.72"
+                />
+                {/* Cardinal Quadrant Pointer Arc facing active Kendra */}
+                <path
+                  d="M 166 53 A 163 163 0 0 1 254 53"
+                  stroke="#9E3B24"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M 182 49 A 163 163 0 0 1 238 49"
+                  stroke="#E5C158"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+                <polygon
+                  points="210,36 216,49 204,49"
+                  fill="#E5C158"
+                  stroke="#9E3B24"
+                  strokeWidth="1"
+                />
+                <circle cx="210" cy="64" r="3" fill="#E5C158" />
+              </g>
+
               {/* Outer Kundli Frame (Anchored Stationary) */}
               <rect
                 ref={kundliLineRef}
@@ -314,11 +417,11 @@ export function VedicAstrologyMandala() {
                     tabIndex={0}
                     aria-label={`${kendra.roman} ${kendra.title}`}
                     aria-pressed={isSelected}
-                    onClick={() => setSelectedId(kendra.id)}
+                    onClick={() => handleSelectKendra(kendra.id)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
-                        setSelectedId(kendra.id);
+                        handleSelectKendra(kendra.id);
                       }
                     }}
                     className="cursor-pointer outline-none"
@@ -326,11 +429,11 @@ export function VedicAstrologyMandala() {
                     <polygon
                       points={kendra.polygonPoints}
                       fill={isSelected ? "#C59B27" : "#9E3B24"}
-                      fillOpacity={isSelected ? "0.28" : "0.06"}
+                      fillOpacity={isSelected ? "0.24" : "0.06"}
                       stroke={isSelected ? "#E5C158" : "#C59B27"}
-                      strokeWidth={isSelected ? "2" : "0.9"}
-                      strokeOpacity={isSelected ? "1" : "0.45"}
-                      className="transition-all duration-200 hover:fill-opacity-20"
+                      strokeWidth={isSelected ? "1.6" : "0.9"}
+                      strokeOpacity={isSelected ? "0.95" : "0.45"}
+                      className="transition-colors duration-200 hover:fill-opacity-20"
                     />
                     <text
                       x={kendra.labelX}
@@ -346,6 +449,19 @@ export function VedicAstrologyMandala() {
                   </g>
                 );
               })}
+
+              {/* Anime.js Highlighted Active Kendra Diamond Pulse */}
+              <polygon
+                ref={activeDiamondRef}
+                points={activeKendra.polygonPoints}
+                fill="none"
+                stroke="#E5C158"
+                strokeWidth="2.4"
+                style={{
+                  transformOrigin: `${activeKendra.labelX}px ${activeKendra.labelY}px`,
+                }}
+                pointerEvents="none"
+              />
 
               {/* Center Brahma / Surya Bindu */}
               <circle
@@ -368,7 +484,7 @@ export function VedicAstrologyMandala() {
                 <button
                   key={kendra.id}
                   type="button"
-                  onClick={() => setSelectedId(kendra.id)}
+                  onClick={() => handleSelectKendra(kendra.id)}
                   aria-pressed={isSelected}
                   className={`cursor-pointer rounded-xl border px-2 py-2 text-center transition-all ${
                     isSelected
@@ -391,7 +507,10 @@ export function VedicAstrologyMandala() {
           </div>
 
           {/* Active House Jyotish Insight Readout */}
-          <div className="mt-4 rounded-xl border border-[#C59B27]/35 bg-[#2A1912]/90 p-3.5 sm:p-4">
+          <div
+            ref={insightCardRef}
+            className="mt-4 rounded-xl border border-[#C59B27]/35 bg-[#2A1912]/90 p-3.5 sm:p-4"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="font-display text-lg font-semibold text-[#FAF6F0]">

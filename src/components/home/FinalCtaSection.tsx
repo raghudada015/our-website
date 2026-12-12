@@ -5,7 +5,7 @@ import {
   EditorialBackground,
   TempleCornerOrnaments,
 } from "@/components/ui/EditorialBackground";
-import { Reveal } from "@/components/ui/MotionPrimitives";
+import { MagneticGoldButton, Reveal } from "@/components/ui/MotionPrimitives";
 import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
 
@@ -55,13 +55,15 @@ export function FinalCtaSection() {
                 </p>
 
                 <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
-                  <Link
-                    href="/book"
-                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-[#9E3B24] bg-[#9E3B24] px-8 py-3 text-sm font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-all hover:-translate-y-0.5 hover:border-[#C59B27] hover:bg-[#822E1A] sm:w-auto"
-                  >
-                    <span>Book Appointment</span>
-                    <span aria-hidden="true">→</span>
-                  </Link>
+                  <MagneticGoldButton className="w-full sm:w-auto">
+                    <Link
+                      href="/book"
+                      className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-[#9E3B24] bg-[#9E3B24] px-8 py-3 text-sm font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-all hover:-translate-y-0.5 hover:border-[#C59B27] hover:bg-[#822E1A] sm:w-auto"
+                    >
+                      <span>Book Appointment</span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  </MagneticGoldButton>
 
                   <a
                     href={ACHARYA_PROFILE.whatsappUrl}

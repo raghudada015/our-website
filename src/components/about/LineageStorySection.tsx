@@ -132,6 +132,53 @@ export function LineageStorySection() {
             </div>
           </div>
 
+          {/* Visual Parampara Milestones Timeline */}
+          <div className="mt-10 rounded-2xl border border-[#C59B27]/35 bg-ivory p-5 sm:p-6">
+            <p
+              style={{ fontFamily: "var(--font-ceremonial)" }}
+              className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#9E3B24]"
+            >
+              Sacred Journey Timeline
+            </p>
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+              {[
+                {
+                  stage: "01 • Gurukul & Roots",
+                  title: "Bhagwat Parampara",
+                  detail:
+                    "Immersed early in Sanskrit, Shrimad Bhagwat Mahapuran, and Jyotish beneath Pujya Shree Harshad Dada.",
+                },
+                {
+                  stage: "02 • Vyaspeeth Voice",
+                  title: "Yuvakathakar Ministry",
+                  detail:
+                    "Delivering seven-day Kathas and Bhakt Charitra series resonating with youth and elders from Surat to Vrindavan.",
+                },
+                {
+                  stage: "03 • Global Guidance",
+                  title: "Digital & Ritual Seva",
+                  detail:
+                    "Serving families in India, USA, UK, Canada, UAE & Australia through Kundli readings, Live E-Pooja, and Gau Seva.",
+                },
+              ].map((step) => (
+                <div
+                  key={step.stage}
+                  className="rounded-xl border border-border-subtle bg-parchment/60 p-4"
+                >
+                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-marigold">
+                    {step.stage}
+                  </p>
+                  <h4 className="mt-1 font-display text-lg font-semibold text-ink">
+                    {step.title}
+                  </h4>
+                  <p className="mt-1 text-xs leading-relaxed text-umber">
+                    {step.detail}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* 3-Stat Quiet Proof Strip */}
           <div className="mt-8 grid grid-cols-1 gap-5 border-t border-border-subtle pt-6 sm:grid-cols-3">
             {PROOF_ITEMS.map((item) => (

@@ -87,7 +87,7 @@ export function TopDevotionalBar() {
           </div>
 
           <span
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border-subtle bg-ivory/90 px-2.5 py-0.5 text-[11px] font-medium text-umber"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border-subtle bg-ivory/90 px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-umber"
             title={`Active schedule display timezone: ${timezone}. Slots & pricing adapt automatically to your region.`}
           >
             <svg

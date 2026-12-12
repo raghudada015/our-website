@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useRef,
+  useState,
   useSyncExternalStore,
   type MouseEvent,
   type ReactNode,
@@ -14,6 +15,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   motion,
+  useMotionValue,
   useScroll,
   useSpring,
 } from "motion/react";
@@ -72,7 +74,8 @@ export function ScrollProgressAura() {
 }
 
 /**
- * Dignified Motion viewport fade-up (once: true), keeping identical SSR/client DOM.
+ * Dignified Motion viewport fade-up (once: true), animating strictly transform
+ * (translateY) and opacity while keeping identical SSR/client DOM.
  */
 export function Reveal({
   children,
@@ -91,14 +94,249 @@ export function Reveal({
     <motion.div
       initial={prefersReduced ? false : { opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
+      viewport={{ once: true, amount: 0.12 }}
       transition={
         prefersReduced
           ? { duration: 0 }
-          : { duration: 0.65, delay, ease: EASE_EDITORIAL }
+          : { duration: 0.6, delay, ease: EASE_EDITORIAL }
       }
       className={className}
     >
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * Spring-animated shared-layout tab pill powered by Motion layoutId.
+ * Provides silky app-like tab transitions while respecting prefers-reduced-motion.
+ */
+export function SacredTabPill({
+  layoutId,
+  isActive,
+  onClick,
+  children,
+  role = "tab",
+  className = "",
+  activeBgClassName = "border border-[#C59B27]/50 bg-[#9E3B24] shadow-[var(--shadow-subtle)]",
+  inactiveClassName = "border border-[#C59B27]/35 bg-[#FAF6F0]/85 text-[#1E1B18] hover:border-[#C59B27] hover:bg-[#FDFBF7]",
+  activeTextClassName = "text-[#FAF6F0]",
+  radiusClassName = "rounded-full",
+}: {
+  layoutId: string;
+  isActive: boolean;
+  onClick: () => void;
+  children: ReactNode;
+  role?: "tab" | "button";
+  className?: string;
+  activeBgClassName?: string;
+  inactiveClassName?: string;
+  activeTextClassName?: string;
+  radiusClassName?: string;
+}) {
+  const prefersReduced = useSafeReducedMotion();
+
+  return (
+    <button
+      type="button"
+      role={role}
+      aria-selected={role === "tab" ? isActive : undefined}
+      aria-pressed={role === "button" ? isActive : undefined}
+      onClick={onClick}
+      className={`relative inline-flex cursor-pointer items-center justify-center whitespace-nowrap transition-colors ${radiusClassName} ${
+        isActive ? activeTextClassName : inactiveClassName
+      } ${className}`}
+    >
+      {isActive ? (
+        <motion.span
+          layoutId={layoutId}
+          aria-hidden="true"
+          transition={
+            prefersReduced
+              ? { duration: 0 }
+              : { type: "spring", stiffness: 380, damping: 32 }
+          }
+          className={`pointer-events-none absolute inset-0 ${radiusClassName} ${activeBgClassName}`}
+        />
+      ) : null}
+      <span className="relative z-10 inline-flex items-center justify-center gap-1.5">
+        {children}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * Lightweight rAF-throttled scroll tracker for mobile horizontal snap carousels.
+ */
+export function useSnapCarousel(itemCount: number) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const rafRef = useRef<number | null>(null);
+
+  const onScroll = useCallback(() => {
+    if (rafRef.current !== null) return;
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = null;
+      const track = trackRef.current;
+      if (!track || itemCount <= 1) return;
+      const firstChild = track.firstElementChild as HTMLElement | null;
+      if (!firstChild) return;
+      const gap = parseFloat(window.getComputedStyle(track).columnGap || "16") || 16;
+      const stepWidth = firstChild.offsetWidth + gap;
+      if (stepWidth <= 0) return;
+      const next = Math.max(
+        0,
+        Math.min(itemCount - 1, Math.round(track.scrollLeft / stepWidth))
+      );
+      setActiveIndex((prev) => (prev === next ? prev : next));
+    });
+  }, [itemCount]);
+
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => {
+      if (trackRef.current) {
+        trackRef.current.scrollLeft = 0;
+      }
+      setActiveIndex(0);
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [itemCount]);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+      }
+    };
+  }, []);
+
+  const scrollToIndex = useCallback((index: number) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const child = track.children[index] as HTMLElement | undefined;
+    if (!child) return;
+    track.scrollTo({ left: child.offsetLeft - 16, behavior: "smooth" });
+    setActiveIndex(index);
+  }, []);
+
+  const safeActiveIndex =
+    itemCount > 0 ? Math.min(activeIndex, itemCount - 1) : 0;
+
+  return { trackRef, activeIndex: safeActiveIndex, onScroll, scrollToIndex };
+}
+
+/**
+ * Subtle Antique Gold dot progress bar shown on mobile carousels (< md).
+ */
+export function MobileCarouselDots({
+  count,
+  activeIndex,
+  onSelectIndex,
+  label = "Carousel slide indicator",
+}: {
+  count: number;
+  activeIndex: number;
+  onSelectIndex?: (index: number) => void;
+  label?: string;
+}) {
+  if (count <= 1) return null;
+
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="mt-3 flex items-center justify-center gap-1 md:hidden"
+    >
+      {Array.from({ length: count }).map((_, index) => {
+        const isCurrent = index === activeIndex;
+        return (
+          <button
+            key={index}
+            type="button"
+            onClick={() => onSelectIndex?.(index)}
+            aria-label={`View card ${index + 1} of ${count}`}
+            aria-current={isCurrent ? "true" : undefined}
+            className="inline-flex h-7 min-w-[20px] cursor-pointer items-center justify-center px-1"
+          >
+            <span
+              className={`block h-1.5 rounded-full transition-all duration-300 ${
+                isCurrent
+                  ? "w-5 bg-[#C59B27]"
+                  : "w-1.5 bg-[#C59B27]/35 hover:bg-[#C59B27]/60"
+              }`}
+            />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Tactile Magnetic Gold wrapper for primary booking/scheduling CTAs.
+ * Applies a restrained 3–5px cursor pull on desktop fine-pointer devices only,
+ * animated strictly on GPU transform with zero effect on touch/reduced-motion.
+ */
+export function MagneticGoldButton({
+  children,
+  className = "",
+  strength = 4,
+}: {
+  children: ReactNode;
+  className?: string;
+  strength?: number;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const prefersReduced = useSafeReducedMotion();
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const springX = useSpring(x, { stiffness: 320, damping: 24, mass: 0.45 });
+  const springY = useSpring(y, { stiffness: 320, damping: 24, mass: 0.45 });
+
+  const handleMouseMove = useCallback(
+    (event: MouseEvent<HTMLDivElement>) => {
+      if (prefersReduced) return;
+      if (
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        !window.matchMedia("(pointer: fine)").matches
+      ) {
+        return;
+      }
+      const el = containerRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const relX = (event.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+      const relY = (event.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+      const clampedPull = Math.min(Math.max(strength, 3), 5);
+      x.set(relX * clampedPull);
+      y.set(relY * clampedPull);
+    },
+    [prefersReduced, strength, x, y]
+  );
+
+  const handleMouseLeave = useCallback(() => {
+    x.set(0);
+    y.set(0);
+  }, [x, y]);
+
+  return (
+    <motion.div
+      ref={containerRef}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      style={prefersReduced ? undefined : { x: springX, y: springY }}
+      className={`group/mag relative inline-block will-change-transform ${className}`}
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-1 -z-10 rounded-full opacity-0 blur-md transition-opacity duration-300 group-hover/mag:opacity-100"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(197, 155, 39, 0.34) 0%, rgba(197, 155, 39, 0) 72%)",
+        }}
+      />
       {children}
     </motion.div>
   );
@@ -401,8 +639,8 @@ export function GsapParallaxFrame({
 
 /**
  * Z-Axis Scroll-Open Stage powered by GSAP ScrollTrigger.
- * Gently opens each section forward along the Z-axis (scale + perspective tilt + rise)
- * as the visitor scrolls down, locking crisp at 1.0 before center reading view.
+ * Animates strictly GPU-composited transform (scale + translateY) and opacity
+ * with zero layout thrash, locking crisp at 1.0 before center reading view.
  * Renders plain semantic HTML on SSR so hydration never diverges.
  */
 export function ScrollOpenStage({
@@ -426,25 +664,24 @@ export function ScrollOpenStage({
       gsap.fromTo(
         stage,
         {
-          scale: 0.94,
-          y: 36,
-          rotateX: 4,
-          opacity: 0.72,
-          transformPerspective: 1200,
+          scale: 0.96,
+          y: 28,
+          opacity: 0.78,
+          force3D: true,
           transformOrigin: "center top",
         },
         {
           scale: 1,
           y: 0,
-          rotateX: 0,
           opacity: 1,
+          force3D: true,
           ease: "power2.out",
           clearProps: "transform",
           scrollTrigger: {
             trigger,
-            start: "top 95%",
-            end: "top 58%",
-            scrub: 0.65,
+            start: "top 94%",
+            end: "top 60%",
+            scrub: 0.55,
           },
         }
       );

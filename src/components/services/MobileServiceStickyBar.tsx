@@ -34,7 +34,7 @@ export function MobileServiceStickyBar({
     <div
       role="region"
       aria-label="Quick offering action bar"
-      className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-border-subtle bg-[#FAF6F0]/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-sm md:hidden"
+      className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-border-subtle bg-[#FAF6F0]/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm md:hidden"
     >
       <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
         {isFixedSlot ? (
@@ -43,14 +43,14 @@ export function MobileServiceStickyBar({
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C88A2B]">
                 {getConsultationSessionLabel(service, preferredCurrency)}
               </p>
-              <p className="truncate font-display text-[17px] font-bold leading-tight text-[#7A1C1C]">
+              <p className="truncate font-display text-[17px] font-bold leading-tight tabular-nums text-[#7A1C1C]">
                 {priceLabel}
               </p>
             </div>
 
             <Link
               href={`/book?service=${service.id}`}
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center bg-[#7A1C1C] px-4 text-sm font-medium text-[#FAF6F0] transition-colors hover:bg-[#611515]"
+              className="inline-flex min-h-[46px] shrink-0 items-center justify-center rounded-full bg-[#7A1C1C] px-5 text-sm font-semibold text-[#FAF6F0] transition-colors hover:bg-[#611515]"
             >
               Book Slot →
             </Link>

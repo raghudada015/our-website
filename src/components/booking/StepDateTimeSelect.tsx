@@ -382,7 +382,7 @@ export function StepDateTimeSelect({
             onChange={(event) => {
               setTimeZone(event.target.value);
             }}
-            className="min-h-[44px] w-full rounded-xl border border-border-strong bg-ivory px-3.5 py-2 text-sm font-medium text-ink focus:border-kumkum focus:outline-none"
+            className="min-h-[46px] w-full rounded-xl border border-border-strong bg-ivory px-3.5 py-2 text-base font-medium text-ink focus:border-kumkum focus:outline-none sm:text-sm"
           >
             {timezoneOptions.map((option) => (
               <option key={option.iana} value={option.iana}>

@@ -2,6 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { EditorialPhotoFrame } from "@/components/ui/EditorialPhotoFrame";
+import {
+  MobileCarouselDots,
+  SacredTabPill,
+  useSnapCarousel,
+} from "@/components/ui/MotionPrimitives";
 import { MEDIA_ASSETS } from "@/lib/mediaAssets";
 import { ACHARYA_PROFILE, MEDIA_ITEMS_SEED } from "@/lib/mockData";
 import type { MediaCategory, MediaItem, MediaPlatform } from "@/lib/types";
@@ -63,6 +68,10 @@ export function MediaArchiveClient() {
       return true;
     });
   }, [categoryFilter, platformFilter]);
+
+  const { trackRef, activeIndex, onScroll, scrollToIndex } = useSnapCarousel(
+    filteredItems.length
+  );
 
   const resetFilters = () => {
     setCategoryFilter("all");
@@ -187,7 +196,7 @@ export function MediaArchiveClient() {
         {/* Interactive Filter Bar */}
         <div className="mt-10 space-y-4">
           {/* Category Tabs */}
-          <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <div className="-mx-4 overflow-x-auto px-4 pr-8 no-scrollbar mobile-tab-fade sm:mx-0 sm:px-0 sm:pr-0">
             <div
               role="group"
               aria-label="Filter archive by category"
@@ -196,19 +205,19 @@ export function MediaArchiveClient() {
               {CATEGORY_TABS.map((tab) => {
                 const isActive = categoryFilter === tab.id;
                 return (
-                  <button
+                  <SacredTabPill
                     key={tab.id}
-                    type="button"
-                    aria-pressed={isActive}
+                    layoutId="media-archive-category-pill"
+                    role="button"
+                    isActive={isActive}
                     onClick={() => setCategoryFilter(tab.id)}
-                    className={`inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-full border px-5 py-2 text-sm font-semibold transition-colors ${
-                      isActive
-                        ? "border-kumkum bg-kumkum text-ivory"
-                        : "border-border-subtle bg-ivory text-ink hover:border-marigold"
-                    }`}
+                    activeBgClassName="border border-kumkum bg-kumkum shadow-[var(--shadow-subtle)]"
+                    inactiveClassName="border border-border-subtle bg-ivory text-ink hover:border-marigold"
+                    activeTextClassName="text-ivory"
+                    className="min-h-[42px] shrink-0 px-5 py-2 text-sm font-semibold"
                   >
                     {tab.label}
-                  </button>
+                  </SacredTabPill>
                 );
               })}
             </div>
@@ -216,7 +225,7 @@ export function MediaArchiveClient() {
 
           {/* Platform Pills & Live Count */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <div className="-mx-4 overflow-x-auto px-4 pr-8 no-scrollbar mobile-tab-fade sm:mx-0 sm:px-0 sm:pr-0">
               <div
                 role="group"
                 aria-label="Filter archive by platform"
@@ -225,19 +234,19 @@ export function MediaArchiveClient() {
                 {PLATFORM_PILLS.map((pill) => {
                   const isActive = platformFilter === pill.id;
                   return (
-                    <button
+                    <SacredTabPill
                       key={pill.id}
-                      type="button"
-                      aria-pressed={isActive}
+                      layoutId="media-archive-platform-pill"
+                      role="button"
+                      isActive={isActive}
                       onClick={() => setPlatformFilter(pill.id)}
-                      className={`inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors ${
-                        isActive
-                          ? "border-marigold bg-ivory text-kumkum"
-                          : "border-border-subtle bg-ivory/60 text-umber hover:border-marigold hover:text-ink"
-                      }`}
+                      activeBgClassName="border border-marigold bg-ivory shadow-[var(--shadow-subtle)]"
+                      inactiveClassName="border border-border-subtle bg-ivory/60 text-umber hover:border-marigold hover:text-ink"
+                      activeTextClassName="text-kumkum"
+                      className="min-h-[42px] shrink-0 px-4 py-1.5 text-xs font-semibold"
                     >
                       {pill.label}
-                    </button>
+                    </SacredTabPill>
                   );
                 })}
               </div>
@@ -270,12 +279,17 @@ export function MediaArchiveClient() {
             </button>
           </div>
         ) : (
-          <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredItems.map((item) => (
-              <article
-                key={item.id}
-                className="group flex flex-col justify-between rounded-2xl border border-border-subtle bg-ivory p-5 transition-colors hover:border-marigold/80"
-              >
+          <div className="mt-8">
+            <div
+              ref={trackRef}
+              onScroll={onScroll}
+              className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 no-scrollbar md:mx-0 md:grid md:grid-cols-2 md:gap-6 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-3"
+            >
+              {filteredItems.map((item) => (
+                <article
+                  key={item.id}
+                  className="group flex w-[82vw] max-w-[320px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-border-subtle bg-ivory p-5 transition-colors hover:border-marigold/80 md:w-auto md:max-w-none md:shrink"
+                >
                 <div>
                   {/* Aspect-Aware Editorial Preview Frame */}
                   <div className="relative flex aspect-[16/10] flex-col justify-between overflow-hidden rounded-xl border border-marigold/35 bg-ink p-4 text-ivory">
@@ -392,7 +406,15 @@ export function MediaArchiveClient() {
                   </a>
                 </div>
               </article>
-            ))}
+              ))}
+            </div>
+
+            <MobileCarouselDots
+              count={filteredItems.length}
+              activeIndex={activeIndex}
+              onSelectIndex={scrollToIndex}
+              label="Media archive carousel indicator"
+            />
           </div>
         )}
       </div>
@@ -403,19 +425,21 @@ export function MediaArchiveClient() {
           role="dialog"
           aria-modal="true"
           aria-label={playingItem.title}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/85 p-3 sm:p-4 backdrop-blur-sm"
           onClick={() => setPlayingItem(null)}
         >
           <div
-            className="relative w-full max-w-md overflow-hidden rounded-3xl border border-marigold/60 bg-ivory p-4 shadow-[var(--shadow-elevated)]"
+            className={`relative max-h-[85dvh] w-full overflow-y-auto rounded-3xl border border-marigold/60 bg-ivory p-3.5 shadow-[var(--shadow-elevated)] sm:p-4 ${
+              playingItem.aspect === "landscape" ? "max-w-3xl" : "max-w-md"
+            }`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3 flex items-start justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-kumkum">
                   {playingItem.category}
                 </p>
-                <h3 className="font-display text-xl font-semibold text-ink">
+                <h3 className="line-clamp-2 font-display text-lg font-semibold leading-snug text-ink sm:text-xl">
                   {playingItem.title}
                 </h3>
               </div>
@@ -423,12 +447,18 @@ export function MediaArchiveClient() {
                 type="button"
                 onClick={() => setPlayingItem(null)}
                 aria-label="Close video player"
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-parchment text-lg font-semibold text-ink hover:border-kumkum hover:text-kumkum"
+                className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-parchment text-xl font-semibold text-ink transition-colors hover:border-kumkum hover:text-kumkum"
               >
                 ×
               </button>
             </div>
-            <div className="aspect-[9/16] w-full overflow-hidden rounded-2xl bg-ink">
+            <div
+              className={`overflow-hidden rounded-2xl bg-ink ${
+                playingItem.aspect === "landscape"
+                  ? "aspect-video w-full"
+                  : "mx-auto aspect-[9/16] max-h-[62dvh] w-auto max-w-full"
+              }`}
+            >
               <iframe
                 src={`https://www.youtube.com/embed/${playingItem.youtubeVideoId}?autoplay=1`}
                 title={playingItem.title}

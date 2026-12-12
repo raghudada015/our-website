@@ -9,10 +9,14 @@
 
   --color-ivory: var(--bg-primary);
   --color-parchment: var(--bg-surface);
+  --color-sandstone: var(--bg-surface);
   --color-kumkum: var(--accent-primary);
   --color-kumkum-hover: var(--accent-primary-hover);
+  --color-sindoor: var(--accent-primary);
+  --color-sindoor-hover: var(--accent-primary-hover);
   --color-marigold: var(--accent-secondary);
   --color-marigold-hover: var(--accent-secondary-hover);
+  --color-gold: var(--accent-secondary);
   --color-ink: var(--text-primary);
   --color-umber: var(--text-muted);
   --color-border-subtle: var(--border-subtle);
@@ -66,6 +70,17 @@
     color: var(--text-primary);
   }
 
+  h1,
+  h2 {
+    letter-spacing: var(--tracking-editorial, -0.018em);
+    text-wrap: balance;
+  }
+
+  time,
+  [data-numeric="tabular"] {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
   ::selection {
     background-color: var(--accent-secondary-tint);
     color: var(--text-primary);
@@ -102,6 +117,49 @@
     background-image:
       radial-gradient(ellipse 65% 50% at 85% 15%, rgba(197, 155, 39, 0.12), transparent 65%),
       radial-gradient(ellipse 55% 45% at 15% 85%, rgba(158, 59, 36, 0.07), transparent 65%);
+  }
+
+  .font-ceremonial-eyebrow {
+    font-family: var(--font-cinzel), var(--font-cormorant), Georgia, serif;
+    letter-spacing: var(--tracking-ceremonial, 0.2em);
+    text-transform: uppercase;
+  }
+
+  .tabular-sacred {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mobile-tab-fade {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 10px,
+      #000 calc(100% - 24px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 10px,
+      #000 calc(100% - 24px),
+      transparent 100%
+    );
+  }
+
+  @media (min-width: 640px) {
+    .mobile-tab-fade {
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
   }
 
   .text-sacred-gradient {

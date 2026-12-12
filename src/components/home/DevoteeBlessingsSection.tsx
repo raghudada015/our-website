@@ -10,7 +10,13 @@ import {
   EditorialBackground,
   EditorialQuotationWatermark,
 } from "@/components/ui/EditorialBackground";
-import { Reveal, SpotlightCard } from "@/components/ui/MotionPrimitives";
+import {
+  MobileCarouselDots,
+  Reveal,
+  SacredTabPill,
+  SpotlightCard,
+  useSnapCarousel,
+} from "@/components/ui/MotionPrimitives";
 import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
 import { ShareReflectionForm } from "./ShareReflectionForm";
@@ -69,6 +75,10 @@ export function DevoteeBlessingsSection() {
       );
     });
   }, [publishedReflections, activeFilter]);
+
+  const { trackRef, activeIndex, onScroll, scrollToIndex } = useSnapCarousel(
+    filteredReflections.length
+  );
 
   return (
     <section aria-labelledby="devotee-blessings-heading">
@@ -129,71 +139,85 @@ export function DevoteeBlessingsSection() {
         <div
           role="tablist"
           aria-label="Filter devotee reflections"
-          className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+          className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pr-8 pb-1 no-scrollbar mobile-tab-fade sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pr-0"
         >
           {FILTER_PILLS.map((pill) => {
             const isActive = activeFilter === pill.id;
             return (
-              <button
+              <SacredTabPill
                 key={pill.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
+                layoutId="devotee-reflection-tab-pill"
+                isActive={isActive}
                 onClick={() => setActiveFilter(pill.id)}
-                className={`inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border px-4 py-2 text-xs font-semibold transition-colors sm:text-sm ${
-                  isActive
-                    ? "border-kumkum bg-kumkum text-ivory"
-                    : "border-border-subtle bg-[#FAF6F0] text-ink hover:border-marigold"
-                }`}
+                activeBgClassName="border border-kumkum bg-kumkum shadow-[var(--shadow-subtle)]"
+                inactiveClassName="border border-border-subtle bg-[#FAF6F0] text-ink hover:border-marigold"
+                className="min-h-[42px] shrink-0 px-4 py-2 text-xs font-semibold sm:text-sm"
               >
                 {pill.label}
-              </button>
+              </SacredTabPill>
             );
           })}
         </div>
 
-        {/* Editorial Client Story Plaques */}
+        {/* Editorial Client Story Plaques (Horizontal Snap Carousel on Mobile) */}
         {filteredReflections.length > 0 ? (
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {filteredReflections.map((item, idx) => (
-              <Reveal key={item.id} delay={(idx % 3) * 0.05}>
-                <SpotlightCard className="h-full rounded-2xl border border-[#C59B27]/25 bg-[#FDFBF7]/88 p-6 shadow-[var(--shadow-subtle)] backdrop-blur-sm transition-colors hover:border-[#C59B27]/75 hover:bg-[#FDFBF7] hover:shadow-[var(--shadow-card)]">
-                  <article className="flex h-full flex-col justify-between gap-5">
-                    <div>
-                      <div className="flex items-start justify-between gap-3">
-                        <span
-                          aria-hidden="true"
-                          className="font-display text-4xl leading-none text-[#C59B27] select-none"
-                        >
-                          &ldquo;
-                        </span>
+          <div>
+            <div
+              ref={trackRef}
+              onScroll={onScroll}
+              className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 no-scrollbar md:mx-0 md:grid md:grid-cols-2 md:gap-5 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-3"
+            >
+              {filteredReflections.map((item, idx) => (
+                <Reveal
+                  key={item.id}
+                  delay={(idx % 3) * 0.05}
+                  className="w-[82vw] max-w-[320px] shrink-0 snap-start md:w-auto md:max-w-none md:shrink"
+                >
+                  <SpotlightCard className="h-full rounded-2xl border border-[#C59B27]/25 bg-[#FDFBF7]/88 p-6 shadow-[var(--shadow-subtle)] backdrop-blur-sm transition-colors hover:border-[#C59B27]/75 hover:bg-[#FDFBF7] hover:shadow-[var(--shadow-card)] sm:p-8">
+                    <article className="flex h-full flex-col justify-between gap-5">
+                      <div>
+                        <div className="flex items-start justify-between gap-3">
+                          <span
+                            aria-hidden="true"
+                            className="font-display text-4xl leading-none text-[#C59B27] select-none"
+                          >
+                            &ldquo;
+                          </span>
 
-                        <span className="inline-flex items-center rounded-full border border-[#E2D6C5] bg-[#F1E8DC] px-2.5 py-1 text-[11px] font-medium text-[#1E1B18]">
-                          {item.offeringCategory}
-                        </span>
+                          <span className="inline-flex items-center rounded-full border border-[#E2D6C5] bg-[#F1E8DC] px-2.5 py-1 text-[11px] font-medium text-[#1E1B18]">
+                            {item.offeringCategory}
+                          </span>
+                        </div>
+
+                        <blockquote className="mt-3 font-serif text-base leading-relaxed text-[#1E1B18]/90 sm:text-[17px]">
+                          {item.quote}
+                        </blockquote>
                       </div>
 
-                      <blockquote className="mt-3 font-serif text-base leading-relaxed text-[#1E1B18]/90 sm:text-[17px]">
-                        {item.quote}
-                      </blockquote>
-                    </div>
+                      <footer className="border-t border-[#E2D6C5] pt-4">
+                        <p className="font-medium text-[#1E1B18]">{item.devoteeName}</p>
+                        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#5C534A]">
+                          <CountryFlag
+                            code={inferFlagFromCountry(item.country)}
+                            className="h-3 w-4.5 shrink-0 rounded-[2px] border border-black/10"
+                          />
+                          <span>
+                            {item.city}, {item.country}
+                          </span>
+                        </p>
+                      </footer>
+                    </article>
+                  </SpotlightCard>
+                </Reveal>
+              ))}
+            </div>
 
-                    <footer className="border-t border-[#E2D6C5] pt-4">
-                      <p className="font-medium text-[#1E1B18]">{item.devoteeName}</p>
-                      <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#5C534A]">
-                        <CountryFlag
-                          code={inferFlagFromCountry(item.country)}
-                          className="h-3 w-4.5 shrink-0 rounded-[2px] border border-black/10"
-                        />
-                        <span>
-                          {item.city}, {item.country}
-                        </span>
-                      </p>
-                    </footer>
-                  </article>
-                </SpotlightCard>
-              </Reveal>
-            ))}
+            <MobileCarouselDots
+              count={filteredReflections.length}
+              activeIndex={activeIndex}
+              onSelectIndex={scrollToIndex}
+              label="Devotee reflections carousel indicator"
+            />
           </div>
         ) : (
           <div className="border border-border-subtle bg-[#FAF6F0] p-6 text-sm text-umber">

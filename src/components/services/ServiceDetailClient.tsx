@@ -5,6 +5,10 @@ import { useMemo } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
 import {
+  MobileCarouselDots,
+  useSnapCarousel,
+} from "@/components/ui/MotionPrimitives";
+import {
   formatServicePriceLabel,
   getConsultationSessionLabel,
   isFixedSlotService,
@@ -141,6 +145,19 @@ export function ServiceDetailClient({
   const editorial = useMemo(
     () => getServiceEditorialDetails(liveService),
     [liveService]
+  );
+
+  const relatedServices = useMemo(
+    () =>
+      services
+        .filter((item) => item.isActive && item.id !== liveService.id)
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .slice(0, 4),
+    [liveService.id, services]
+  );
+
+  const { trackRef, activeIndex, onScroll, scrollToIndex } = useSnapCarousel(
+    relatedServices.length
   );
 
   const isFixedSlot = isFixedSlotService(liveService);
@@ -494,6 +511,86 @@ export function ServiceDetailClient({
             </div>
           </aside>
         </div>
+
+        {/* Related Sacred Offerings (Swipe Carousel on Mobile) */}
+        {relatedServices.length > 0 ? (
+          <section
+            aria-labelledby="related-services-heading"
+            className="border-t border-border-subtle pt-10"
+          >
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p
+                  style={{ fontFamily: "var(--font-ceremonial)" }}
+                  className="text-[11px] font-bold uppercase tracking-[0.2em] text-marigold"
+                >
+                  Continue Exploring
+                </p>
+                <h2
+                  id="related-services-heading"
+                  className="mt-1 font-display text-2xl font-semibold text-ink sm:text-3xl"
+                >
+                  Related Sacred Offerings
+                </h2>
+              </div>
+              <Link
+                href="/services"
+                className="text-xs font-semibold text-kumkum underline decoration-marigold/60 underline-offset-4 hover:text-kumkum-hover sm:text-sm"
+              >
+                View Full Catalog →
+              </Link>
+            </div>
+
+            <div className="mt-6">
+              <div
+                ref={trackRef}
+                onScroll={onScroll}
+                className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 no-scrollbar md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-4"
+              >
+                {relatedServices.map((item) => {
+                  const itemIsFixed = isFixedSlotService(item);
+                  const itemFee = itemIsFixed
+                    ? formatServicePriceLabel(item, preferredCurrency)
+                    : "Desk Inquiry";
+                  return (
+                    <Link
+                      key={item.id}
+                      href={`/services/${item.slug}`}
+                      className="group flex w-[82vw] max-w-[320px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-border-subtle bg-[#FAF6F0] p-5 transition-colors hover:border-marigold md:w-auto md:max-w-none md:shrink"
+                    >
+                      <div>
+                        <span className="inline-block rounded-full border border-[#C59B27]/40 bg-parchment px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-kumkum">
+                          {itemIsFixed ? "Fixed Slot" : "Personalized Vidhi"}
+                        </span>
+                        <h3 className="mt-3 font-display text-xl font-semibold leading-snug text-ink group-hover:text-kumkum">
+                          {item.title}
+                        </h3>
+                        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-umber">
+                          {item.shortDescription}
+                        </p>
+                      </div>
+                      <div className="mt-4 flex items-center justify-between border-t border-border-subtle pt-3">
+                        <span className="font-display text-base font-semibold tabular-nums text-kumkum">
+                          {itemFee}
+                        </span>
+                        <span className="text-xs font-semibold text-ink group-hover:text-kumkum">
+                          Explore →
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              <MobileCarouselDots
+                count={relatedServices.length}
+                activeIndex={activeIndex}
+                onSelectIndex={scrollToIndex}
+                label="Related sacred offerings carousel indicator"
+              />
+            </div>
+          </section>
+        ) : null}
       </div>
     </main>
 
