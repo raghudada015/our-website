@@ -1,17 +1,19 @@
 import { connection, type NextRequest } from "next/server";
 import { apiError, apiOk } from "@/lib/apiResponse";
-import { sendBookingConfirmationEmails } from "@/lib/notificationsServer";
 import {
-  persistConfirmedBookingAndPayment,
+  finalizeHeldBookingPayment,
+  findBookingRowByOrderId,
+  verifyFixedServicePricing,
   verifyFixedSlotAvailability,
+  type ValidatedSlotCheckResult,
 } from "@/lib/bookingServer";
 import {
+  fetchRazorpayPayment,
+  getRazorpayKeyMode,
   isRazorpayConfigured,
+  normalizeRazorpayMethod,
   verifyRazorpayPaymentSignature,
 } from "@/lib/razorpayServer";
-import { getSupabaseAdminClient, isSupabaseConfigured } from "@/lib/supabaseServer";
-import { ANCHOR_TIMEZONE, formatSlotInTimezones } from "@/lib/timezone";
-import type { Booking, DeliveryMode, Payment, PaymentMethod } from "@/lib/types";
 import { sanitizeText, validateBookingPayload } from "@/lib/validation";
 
 export async function POST(request: NextRequest) {
@@ -72,184 +74,126 @@ export async function POST(request: NextRequest) {
   const input = parsed.data;
 
   try {
-    // Idempotency Check (Supabase): avoid duplicate bookings on retries
-    if (isSupabaseConfigured() && resolvedPaymentId) {
-      const supabase = getSupabaseAdminClient();
-      if (supabase) {
-        const existingPay = await supabase
-          .from("payments")
-          .select(
-            "id, payment_ref, booking_id, provider, method, currency, amount, status, provider_order_id, provider_payment_id, created_at"
-          )
-          .eq("provider_payment_id", resolvedPaymentId)
-          .limit(1)
-          .maybeSingle();
+    const pricingCheck = await verifyFixedServicePricing(
+      input.serviceId,
+      input.currency
+    );
+    if (!pricingCheck.ok) {
+      return apiError(
+        pricingCheck.error,
+        pricingCheck.status,
+        pricingCheck.code
+      );
+    }
 
-        if (!existingPay.error && existingPay.data?.booking_id) {
-          const payRow = existingPay.data as {
-            id: string;
-            payment_ref: string;
-            booking_id: string;
-            provider: string;
-            method: string | null;
-            currency: "INR" | "USD";
-            amount: number;
-            status: string;
-            provider_order_id: string | null;
-            provider_payment_id: string | null;
-            created_at: string;
-          };
+    const existingOrderBooking = await findBookingRowByOrderId(razorpayOrderId);
 
-          const existingBookingRes = await supabase
-            .from("bookings")
-            .select(
-              "id, booking_ref, service_id, client_id, consultation_mode, date_iso, start_time_ist, end_time_ist, visitor_timezone, currency, amount, created_at, updated_at, services(title), clients(full_name, email, phone_whatsapp)"
-            )
-            .eq("id", payRow.booking_id)
-            .limit(1)
-            .maybeSingle();
+    if (
+      existingOrderBooking &&
+      (existingOrderBooking.service_id !== pricingCheck.service.id ||
+        existingOrderBooking.date_iso !== input.dateISO ||
+        existingOrderBooking.start_time_ist !== input.startTimeIST ||
+        existingOrderBooking.currency !== input.currency)
+    ) {
+      return apiError(
+        "Payment order does not match the selected consultation slot or currency.",
+        400,
+        "ORDER_MISMATCH"
+      );
+    }
 
-          if (!existingBookingRes.error && existingBookingRes.data) {
-            const b = existingBookingRes.data as unknown as {
-              id: string;
-              booking_ref: string;
-              service_id: string;
-              client_id: string;
-              consultation_mode: string;
-              date_iso: string;
-              start_time_ist: string;
-              end_time_ist: string;
-              visitor_timezone: string;
-              currency: "INR" | "USD";
-              amount: number;
-              created_at: string;
-              updated_at: string;
-              services?: { title?: string } | null;
-              clients?: {
-                full_name?: string;
-                email?: string;
-                phone_whatsapp?: string;
-              } | null;
-            };
-
-            const slotFmt = formatSlotInTimezones(
-              b.date_iso,
-              b.start_time_ist,
-              b.end_time_ist,
-              b.visitor_timezone
-            );
-            const amountSubunit = Math.round(b.amount * 100);
-
-            const booking: Booking = {
-              id: b.id,
-              bookingReference: b.booking_ref,
-              serviceId: b.service_id,
-              serviceTitleSnapshot: b.services?.title ?? "Vedic Consultation",
-              serviceKind: "consultation",
-              deliveryMode: b.consultation_mode as DeliveryMode,
-              clientId: b.client_id,
-              clientNameSnapshot: b.clients?.full_name ?? input.fullName,
-              clientEmailSnapshot: b.clients?.email ?? input.email,
-              clientPhoneSnapshot:
-                b.clients?.phone_whatsapp ?? input.phoneWhatsApp,
-              slot: {
-                dateAnchor: b.date_iso,
-                startTimeUtc: slotFmt.startTimeUtc,
-                endTimeUtc: slotFmt.endTimeUtc,
-                durationMinutes: 45,
-                anchorTimezone: ANCHOR_TIMEZONE,
-                clientTimezone: b.visitor_timezone,
-              },
-              status: "confirmed",
-              paymentId: payRow.id,
-              paymentStatus: "captured",
-              quotedAmount: { amountMinor: amountSubunit, currency: b.currency },
-              createdAt: b.created_at,
-              updatedAt: b.updated_at,
-            };
-
-            const payment: Payment = {
-              id: payRow.id,
-              bookingId: b.id,
-              bookingReference: b.booking_ref,
-              clientId: b.client_id,
-              gateway: "razorpay",
-              method: (payRow.method ?? "upi") as PaymentMethod,
-              status: "captured",
-              amount: {
-                amountMinor: Math.round(payRow.amount * 100),
-                currency: payRow.currency,
-              },
-              gatewayOrderId: payRow.provider_order_id ?? undefined,
-              gatewayPaymentId: payRow.provider_payment_id ?? undefined,
-              receiptNumber: payRow.payment_ref,
-              paidAt: payRow.created_at,
-              createdAt: payRow.created_at,
-              updatedAt: payRow.created_at,
-            };
-
-            return apiOk(
-              {
-                source: "supabase" as const,
-                verified: true,
-                booking,
-                payment,
-              },
-              200
-            );
-          }
+    let actualMethod = input.paymentMethod;
+    if (liveRazorpay && getRazorpayKeyMode() !== "demo") {
+      const fetchedPayment = await fetchRazorpayPayment(resolvedPaymentId);
+      if (fetchedPayment) {
+        if (
+          fetchedPayment.order_id &&
+          fetchedPayment.order_id !== razorpayOrderId
+        ) {
+          return apiError(
+            "Payment order mismatch detected.",
+            400,
+            "ORDER_MISMATCH"
+          );
         }
+
+        if (
+          fetchedPayment.status === "failed" ||
+          fetchedPayment.status === "refunded"
+        ) {
+          return apiError(
+            "Payment was not completed successfully on gateway.",
+            400,
+            "PAYMENT_NOT_CAPTURED"
+          );
+        }
+
+        if (
+          fetchedPayment.currency.toUpperCase() !== input.currency ||
+          fetchedPayment.amount !== pricingCheck.amountSubunit
+        ) {
+          return apiError(
+            "Captured payment amount does not match the consultation fee.",
+            400,
+            "AMOUNT_MISMATCH"
+          );
+        }
+
+        actualMethod = normalizeRazorpayMethod(
+          fetchedPayment.method,
+          input.paymentMethod
+        );
       }
     }
 
-    const slotCheck = await verifyFixedSlotAvailability({
-      serviceId: input.serviceId,
-      consultationMode: input.consultationMode,
-      dateISO: input.dateISO,
-      startTimeIST: input.startTimeIST,
-      currency: input.currency,
-      visitorTimeZone: input.visitorTimeZone,
-    });
+    let slotCheck: ValidatedSlotCheckResult | undefined;
+    if (!existingOrderBooking) {
+      const availabilityCheck = await verifyFixedSlotAvailability({
+        serviceId: input.serviceId,
+        consultationMode: input.consultationMode,
+        dateISO: input.dateISO,
+        startTimeIST: input.startTimeIST,
+        currency: input.currency,
+        visitorTimeZone: input.visitorTimeZone,
+      });
 
-    if (!slotCheck.ok) {
-      return apiError(slotCheck.error, slotCheck.status, slotCheck.code);
+      if (!availabilityCheck.ok) {
+        return apiError(
+          availabilityCheck.error,
+          availabilityCheck.status,
+          availabilityCheck.code
+        );
+      }
+
+      slotCheck = availabilityCheck;
     }
 
-    const persisted = await persistConfirmedBookingAndPayment({
+    const finalized = await finalizeHeldBookingPayment({
+      razorpayOrderId,
+      razorpayPaymentId: resolvedPaymentId,
+      actualMethod,
       input,
       slotCheck,
       gateway: "razorpay",
-      providerOrderId: razorpayOrderId,
-      providerPaymentId: resolvedPaymentId,
     });
 
-    if (!persisted.ok) {
-      return apiError(persisted.error, persisted.status, persisted.code);
-    }
-
-    try {
-      await sendBookingConfirmationEmails({
-        booking: persisted.booking,
-        service: slotCheck.service,
-        payment: persisted.payment,
-      });
-    } catch (emailErr) {
-      console.error("Non-blocking Razorpay verify email error:", emailErr);
+    if (!finalized.ok) {
+      return apiError(finalized.error, finalized.status, finalized.code);
     }
 
     return apiOk(
       {
-        source: persisted.source,
+        source: finalized.source,
         verified: true,
-        booking: persisted.booking,
-        payment: persisted.payment,
+        booking: finalized.booking,
+        payment: finalized.payment,
       },
-      201
+      finalized.alreadyConfirmed ? 200 : 201
     );
   } catch (err) {
     console.error("POST /api/payments/razorpay/verify error:", err);
     return apiError(
-      "Unable to verify payment and confirm booking.",
+      "Unable to verify payment and confirm slot right now.",
       500,
       "PAYMENT_VERIFY_ERROR"
     );

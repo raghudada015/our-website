@@ -21,6 +21,8 @@ interface BookingConfirmationViewProps {
   service: Service | null;
 }
 
+type CopyTarget = "meet" | "track" | null;
+
 function formatTimeRange(
   startUtc: string,
   endUtc: string,
@@ -75,8 +77,13 @@ export function BookingConfirmationView({
   const canonicalTrackPath = `/track?ref=${encodeURIComponent(
     booking.bookingReference
   )}`;
+  const meetingHref = (booking.meetingUrl ?? booking.meetingLink ?? "").trim();
+  const isOnlineConsultation =
+    booking.deliveryMode === "online_video" ||
+    booking.deliveryMode === "online_audio";
+  const showGoogleMeetRoomCard = isOnlineConsultation && Boolean(meetingHref);
 
-  const [copiedTrackLink, setCopiedTrackLink] = useState(false);
+  const [copiedTarget, setCopiedTarget] = useState<CopyTarget>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -105,21 +112,19 @@ export function BookingConfirmationView({
     };
   }, []);
 
-  async function handleCopyTrackLink() {
+  async function handleCopyText(text: string, target: Exclude<CopyTarget, null>) {
     if (typeof window === "undefined") return;
     try {
-      await navigator.clipboard.writeText(
-        `${window.location.origin}${canonicalTrackPath}`
-      );
-      setCopiedTrackLink(true);
+      await navigator.clipboard.writeText(text);
+      setCopiedTarget(target);
       if (copyTimerRef.current) {
         clearTimeout(copyTimerRef.current);
       }
       copyTimerRef.current = setTimeout(() => {
-        setCopiedTrackLink(false);
+        setCopiedTarget(null);
       }, 2500);
     } catch {
-      setCopiedTrackLink(false);
+      setCopiedTarget(null);
     }
   }
 
@@ -127,12 +132,15 @@ export function BookingConfirmationView({
     [
       "Radhe Radhe! My consultation is confirmed.",
       `Booking Ref: ${booking.bookingReference}`,
-      `Service: ${booking.serviceTitleSnapshot}`,
+      `Service: ${resolvedServiceTitle}`,
       `Date & Time: ${clientDateLabel}, ${clientTimeLabel}${
         showDualTime ? ` (${istTimeLabel})` : ""
       }`,
       `Name: ${booking.clientNameSnapshot}`,
-    ].join("\n")
+      meetingHref ? `Google Meet: ${meetingHref}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n")
   );
   const whatsappDeskHref = `${ACHARYA_PROFILE.whatsappUrl}?text=${whatsappConfirmText}`;
   const shareVoucherWhatsappHref = `https://wa.me/?text=${encodeURIComponent(
@@ -182,6 +190,63 @@ export function BookingConfirmationView({
         </h1>
       </div>
 
+      {/* Prominent Sacred Video Room (Google Meet) Card */}
+      {showGoogleMeetRoomCard ? (
+        <section
+          aria-labelledby="sacred-meet-room-heading"
+          className="no-print temple-card-dark rounded-2xl border border-[#C59B27]/55 p-6 text-[#FAF6F0]"
+        >
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0 flex-1">
+              <p className="font-ceremonial-eyebrow text-[10px] font-bold text-[#E7C664]">
+                Sacred Video Room (Google Meet)
+              </p>
+              <h2
+                id="sacred-meet-room-heading"
+                className="mt-1.5 font-display text-2xl font-semibold text-[#FAF6F0]"
+              >
+                Your Private Consultation Room Is Ready
+              </h2>
+              <p className="mt-1.5 text-xs text-[#D8CBB8] sm:text-sm">
+                {clientDateLabel} • {clientTimeLabel}
+                {showDualTime ? ` (${istTimeLabel})` : ""}
+              </p>
+              <p className="mt-2.5 truncate rounded-lg border border-[#C59B27]/35 bg-[#120C09]/80 px-3 py-2 font-mono text-xs text-[#F0D278]">
+                {meetingHref}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <a
+              href={meetingHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-[#F0D278]/70 bg-[#9E3B24] px-6 py-2.5 text-sm font-semibold text-[#FAF6F0] transition-colors hover:bg-[#822F1C] sm:w-auto"
+            >
+              <span>Join / Test Google Meet</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={() => void handleCopyText(meetingHref, "meet")}
+              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full border border-[#C59B27]/55 bg-[#281712] px-5 py-2.5 text-sm font-semibold text-[#FAF6F0] transition-colors hover:border-[#F0D278] sm:w-auto"
+            >
+              {copiedTarget === "meet" ? "Copied ✓" : "Copy Link"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => downloadBookingIcs(booking, service)}
+              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full border border-[#C59B27]/35 bg-transparent px-5 py-2.5 text-sm font-semibold text-[#E7C664] transition-colors hover:border-[#F0D278] hover:text-[#FAF6F0] sm:w-auto"
+            >
+              Add to Calendar (.ics)
+            </button>
+          </div>
+        </section>
+      ) : null}
+
       {/* Centerpiece Printable Voucher & Receipt */}
       <SacredVoucherCard
         kind="booking"
@@ -208,10 +273,17 @@ export function BookingConfirmationView({
 
         <button
           type="button"
-          onClick={() => void handleCopyTrackLink()}
+          onClick={() => {
+            if (typeof window !== "undefined") {
+              void handleCopyText(
+                `${window.location.origin}${canonicalTrackPath}`,
+                "track"
+              );
+            }
+          }}
           className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-border-strong bg-[#FAF6F0] px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kumkum/40 sm:text-sm"
         >
-          {copiedTrackLink ? "Copied ✓" : "Copy Track Link"}
+          {copiedTarget === "track" ? "Copied ✓" : "Copy Track Link"}
         </button>
       </div>
 
@@ -244,7 +316,9 @@ export function BookingConfirmationView({
             <p className="mt-1 text-xs leading-relaxed text-umber">
               {isInPerson
                 ? "Arrive 10 minutes ahead at our Adajan, Surat consultation desk with your RD reference."
-                : "Your private Google Meet link & WhatsApp reminder arrive 15 minutes before start time."}
+                : showGoogleMeetRoomCard
+                  ? "Use your Sacred Video Room (Google Meet) link above; join 5 minutes before start time."
+                  : "Your private Google Meet link & WhatsApp reminder arrive 15 minutes before start time."}
             </p>
           </div>
           <div className="rounded-xl border border-border-subtle bg-[#F1E8DC]/60 p-3.5">
@@ -302,7 +376,9 @@ export function BookingConfirmationView({
               className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-marigold"
             />
             <span>
-              Your Google Meet / video link and reminder will be shared to{" "}
+              {showGoogleMeetRoomCard
+                ? "Your Google Meet room above and email confirmation are prepared for "
+                : "Your Google Meet / video link and reminder will be shared to "}
               <strong className="font-medium text-ink">
                 {booking.clientPhoneSnapshot}
               </strong>{" "}

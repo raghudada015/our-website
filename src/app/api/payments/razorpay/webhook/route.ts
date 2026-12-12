@@ -1,10 +1,15 @@
 import { connection, type NextRequest } from "next/server";
 import { apiError, apiOk } from "@/lib/apiResponse";
 import {
+  finalizeHeldBookingPayment,
+  markHeldBookingPaymentFailed,
+} from "@/lib/bookingServer";
+import {
   isRazorpayWebhookConfigured,
   verifyRazorpayWebhookSignature,
 } from "@/lib/razorpayServer";
 import { getSupabaseAdminClient, isSupabaseConfigured } from "@/lib/supabaseServer";
+import { sanitizeText } from "@/lib/validation";
 
 interface RazorpayWebhookPayload {
   event?: string;
@@ -13,6 +18,19 @@ interface RazorpayWebhookPayload {
       entity?: {
         id?: string;
         order_id?: string;
+        method?: string;
+        amount?: number;
+        currency?: string;
+        status?: string;
+      };
+    };
+    order?: {
+      entity?: {
+        id?: string;
+        receipt?: string;
+        amount?: number;
+        currency?: string;
+        status?: string;
       };
     };
     refund?: {
@@ -61,70 +79,78 @@ export async function POST(request: NextRequest) {
 
   const eventName = parsedEvent.event ?? "unknown";
   const paymentEntity = parsedEvent.payload?.payment?.entity;
+  const orderEntity = parsedEvent.payload?.order?.entity;
   const refundEntity = parsedEvent.payload?.refund?.entity;
 
   try {
-    if (isSupabaseConfigured()) {
-      const supabase = getSupabaseAdminClient();
-      if (supabase) {
-        if (eventName === "payment.captured" && paymentEntity) {
-          const paymentId = paymentEntity.id;
-          const orderId = paymentEntity.order_id;
+    if (eventName === "payment.captured" || eventName === "order.paid") {
+      const orderId = sanitizeText(
+        paymentEntity?.order_id ?? orderEntity?.id,
+        120
+      );
+      const paymentId = sanitizeText(paymentEntity?.id, 120);
+      const actualMethod = sanitizeText(paymentEntity?.method, 40) || undefined;
 
-          if (paymentId || orderId) {
-            let filterQuery = supabase
-              .from("payments")
-              .update({
-                status: "paid",
-                ...(paymentId ? { provider_payment_id: paymentId } : {}),
-              });
+      if (orderId) {
+        const finalized = await finalizeHeldBookingPayment({
+          razorpayOrderId: orderId,
+          razorpayPaymentId: paymentId,
+          actualMethod,
+          gateway: "razorpay",
+        });
 
-            if (paymentId && orderId) {
-              filterQuery = filterQuery.or(
-                `provider_payment_id.eq.${paymentId},provider_order_id.eq.${orderId}`
-              );
-            } else if (paymentId) {
-              filterQuery = filterQuery.eq("provider_payment_id", paymentId);
-            } else if (orderId) {
-              filterQuery = filterQuery.eq("provider_order_id", orderId);
-            }
-
-            const { data: updatedRows } = await filterQuery.select("booking_id");
-            const bookingIds = (updatedRows ?? [])
-              .map((row) => (row as { booking_id?: string }).booking_id)
-              .filter((id): id is string => Boolean(id));
-
-            if (bookingIds.length > 0) {
-              await supabase
-                .from("bookings")
-                .update({ status: "confirmed", updated_at: new Date().toISOString() })
-                .in("id", bookingIds);
-            }
+        if (!finalized.ok) {
+          if (
+            finalized.code === "ORDER_NOT_FOUND" ||
+            finalized.code === "DEMO_ORDER_NOT_FOUND" ||
+            finalized.code === "SLOT_CONFLICT"
+          ) {
+            console.warn("Razorpay webhook confirmation skipped:", {
+              event: eventName,
+              orderId,
+              code: finalized.code,
+            });
+            return apiOk({
+              received: true,
+              event: eventName,
+              ignored: true,
+              reason: finalized.code,
+            });
           }
-        } else if (eventName === "payment.failed" && paymentEntity) {
-          const paymentId = paymentEntity.id;
-          const orderId = paymentEntity.order_id;
 
-          if (paymentId) {
-            await supabase
-              .from("payments")
-              .update({ status: "failed" })
-              .eq("provider_payment_id", paymentId);
-          } else if (orderId) {
-            await supabase
-              .from("payments")
-              .update({ status: "failed" })
-              .eq("provider_order_id", orderId);
-          }
-        } else if (eventName === "refund.processed") {
-          const targetPaymentId =
-            refundEntity?.payment_id ?? paymentEntity?.id;
-          if (targetPaymentId) {
-            await supabase
-              .from("payments")
-              .update({ status: "refunded" })
-              .eq("provider_payment_id", targetPaymentId);
-          }
+          return apiError(finalized.error, finalized.status, finalized.code);
+        }
+
+        return apiOk({
+          received: true,
+          event: eventName,
+          bookingRef: finalized.booking.bookingReference,
+          alreadyConfirmed: Boolean(finalized.alreadyConfirmed),
+        });
+      }
+    } else if (eventName === "payment.failed" && paymentEntity) {
+      const paymentId = sanitizeText(paymentEntity.id, 120);
+      const orderId = sanitizeText(paymentEntity.order_id, 120);
+
+      await markHeldBookingPaymentFailed({
+        razorpayOrderId: orderId,
+        razorpayPaymentId: paymentId,
+      });
+    } else if (
+      eventName === "refund.processed" ||
+      eventName === "refund.created"
+    ) {
+      const targetPaymentId = sanitizeText(
+        refundEntity?.payment_id ?? paymentEntity?.id,
+        120
+      );
+      if (isSupabaseConfigured() && targetPaymentId) {
+        const supabase = getSupabaseAdminClient();
+        if (supabase) {
+          await supabase
+            .from("payments")
+            .update({ status: "refunded" })
+            .eq("provider_payment_id", targetPaymentId);
         }
       }
     }

@@ -1,5 +1,9 @@
 import { connection, type NextRequest } from "next/server";
 import { apiError, apiOk, isValidIsoDate, sanitizeTimeZone } from "@/lib/apiResponse";
+import {
+  ACTIVE_DB_BOOKING_STATUSES,
+  releaseExpiredSlotHolds,
+} from "@/lib/bookingServer";
 import { fetchGoogleCalendarBusyRanges } from "@/lib/googleCalendarServer";
 import {
   AVAILABILITY_RULES_SEED,
@@ -33,10 +37,16 @@ import type {
   BlockedDateRange,
   Booking,
   DateAvailabilityOverride,
+  DeliveryMode,
   Service,
 } from "@/lib/types";
 
-const ACTIVE_DB_BOOKING_STATUSES = ["confirmed", "pending", "held", "rescheduled"];
+const ALLOWED_SLOT_MODES = new Set<DeliveryMode>([
+  "online_video",
+  "online_audio",
+  "in_person_temple",
+  "in_person_residence",
+]);
 
 export async function GET(request: NextRequest) {
   await connection();
@@ -44,6 +54,10 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const serviceKey = searchParams.get("serviceId")?.trim() ?? "";
     const requestedDate = searchParams.get("date")?.trim() || null;
+    const rawMode = searchParams.get("mode")?.trim() || "";
+    const deliveryMode = ALLOWED_SLOT_MODES.has(rawMode as DeliveryMode)
+      ? (rawMode as DeliveryMode)
+      : undefined;
     const timeZone = sanitizeTimeZone(searchParams.get("tz"));
     const rawDays = Number(searchParams.get("days") ?? "14");
     const daysCount = Number.isFinite(rawDays)
@@ -94,6 +108,8 @@ export async function GET(request: NextRequest) {
           "DB_UNAVAILABLE"
         );
       }
+
+      await releaseExpiredSlotHolds(supabase);
 
       const [serviceRes, rulesRes, overridesRes, blockedRes, busyBookingsRes] =
         await Promise.all([
@@ -227,6 +243,7 @@ export async function GET(request: NextRequest) {
       overrides,
       blockedRanges: combinedBlockedRanges,
       existingBookings: activeBookings,
+      deliveryMode,
       now,
     });
 
@@ -243,6 +260,7 @@ export async function GET(request: NextRequest) {
       overrides,
       blockedRanges: combinedBlockedRanges,
       existingBookings: activeBookings,
+      deliveryMode,
       now,
     });
 

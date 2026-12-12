@@ -161,23 +161,36 @@ CREATE TABLE IF NOT EXISTS bookings (
   meeting_url TEXT,
   devotee_guidance_summary TEXT,
   reschedule_request JSONB,
+  hold_expires_at TIMESTAMPTZ,
+  razorpay_order_id TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Idempotent migration for existing databases adding online video link, devotee guidance, reschedule, and Google Calendar columns
+-- Idempotent migration for existing databases adding online video link, devotee guidance, reschedule, Google Calendar, and slot hold columns
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS meeting_url TEXT;
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS devotee_guidance_summary TEXT;
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS reschedule_request JSONB;
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS google_event_id TEXT;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS hold_expires_at TIMESTAMPTZ;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS razorpay_order_id TEXT;
 
--- Zero double-bookings guarantee for active IST slots
+-- Zero double-bookings guarantee for active IST slots (including held & rescheduled)
+DROP INDEX IF EXISTS bookings_active_slot_unique;
 CREATE UNIQUE INDEX IF NOT EXISTS bookings_active_slot_unique
   ON bookings (date_iso, start_time_ist)
-  WHERE status IN ('confirmed', 'pending', 'held');
+  WHERE status IN ('confirmed', 'pending', 'held', 'rescheduled');
 
 CREATE INDEX IF NOT EXISTS bookings_client_idx
   ON bookings (client_id, date_iso DESC);
+
+CREATE INDEX IF NOT EXISTS bookings_held_expiry_idx
+  ON bookings (hold_expires_at)
+  WHERE status = 'held';
+
+CREATE INDEX IF NOT EXISTS bookings_razorpay_order_idx
+  ON bookings (razorpay_order_id)
+  WHERE razorpay_order_id IS NOT NULL;
 
 -- ----------------------------------------------------------------------------
 -- 7. Consultation Payments Ledger
@@ -200,6 +213,14 @@ CREATE TABLE IF NOT EXISTS payments (
 
 CREATE INDEX IF NOT EXISTS payments_booking_idx
   ON payments (booking_id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS payments_provider_order_unique
+  ON payments (provider_order_id)
+  WHERE provider_order_id IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS payments_provider_payment_unique
+  ON payments (provider_payment_id)
+  WHERE provider_payment_id IS NOT NULL;
 
 -- ----------------------------------------------------------------------------
 -- 8. Unified Pooja, Live E-Pooja & Bhagwat Katha Inquiries

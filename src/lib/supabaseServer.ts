@@ -472,6 +472,8 @@ export interface DbFullBookingRow {
   meeting_url?: string | null;
   devotee_guidance_summary?: string | null;
   reschedule_request?: unknown;
+  hold_expires_at?: string | null;
+  razorpay_order_id?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -577,6 +579,7 @@ export function mapFullBookingRowToDomain(
     clientEmail?: string;
     clientPhone?: string;
     paymentId?: string;
+    paymentStatus?: PaymentStatus;
   }
 ): Booking {
   const startUtc = istDateTimeToUtc(row.date_iso, row.start_time_ist);
@@ -622,8 +625,23 @@ export function mapFullBookingRowToDomain(
       clientTimezone: row.visitor_timezone || "Asia/Kolkata",
     },
     status: normalizeDbBookingStatus(row.status),
+    isSlotHold: row.status === "held" ? true : undefined,
+    holdExpiresAt:
+      typeof row.hold_expires_at === "string" && row.hold_expires_at.trim()
+        ? row.hold_expires_at.trim()
+        : undefined,
+    razorpayOrderId:
+      typeof row.razorpay_order_id === "string" && row.razorpay_order_id.trim()
+        ? row.razorpay_order_id.trim()
+        : undefined,
     paymentId: context?.paymentId,
-    paymentStatus: "captured",
+    paymentStatus:
+      context?.paymentStatus ??
+      (row.status === "held"
+        ? "pending"
+        : row.status === "cancelled"
+          ? "failed"
+          : "captured"),
     quotedAmount: {
       amountMinor: Math.round(row.amount * 100),
       currency: (row.currency === "USD" ? "USD" : "INR") as CurrencyCode,

@@ -3,6 +3,7 @@ import { apiOk } from "@/lib/apiResponse";
 import { getGoogleCalendarStatus } from "@/lib/googleCalendarServer";
 import { isEmailConfigured } from "@/lib/notificationsServer";
 import {
+  getRazorpayKeyMode,
   isRazorpayConfigured,
   isRazorpayWebhookConfigured,
 } from "@/lib/razorpayServer";
@@ -59,13 +60,14 @@ export async function GET() {
     ""
   ).trim();
 
+  const paymentsMode = isRazorpayConfigured() ? getRazorpayKeyMode() : "demo";
+  const webhookConfigured = isRazorpayWebhookConfigured();
+
   const checks = {
     database: supabaseEnabled ? ("supabase" as const) : ("demo-local" as const),
     ...(supabaseEnabled ? { databaseReachable, servicesCount } : {}),
-    payments: isRazorpayConfigured()
-      ? ("razorpay-live-or-test" as const)
-      : ("demo" as const),
-    webhook: isRazorpayWebhookConfigured(),
+    paymentsMode,
+    webhookConfigured,
     email: isEmailConfigured(),
     adminPasscodeCustom: Boolean(adminPasscodeVal && adminPasscodeVal !== "1080"),
     googleCalendarMode,

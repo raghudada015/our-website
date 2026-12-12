@@ -1,7 +1,13 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
+import { usePreferences } from "@/components/layout/PreferencesProvider";
+import {
+  classifyBookingHoldStatus,
+  isAbandonedCheckoutHold,
+  type CheckoutHoldClassification,
+} from "@/lib/bookingHoldStatus";
 import { formatMoney } from "@/lib/currency";
 import {
   ANCHOR_TIMEZONE,
@@ -17,7 +23,7 @@ import type {
 import { FinancialInsightsStrip } from "./FinancialInsightsStrip";
 
 type CurrencyFilter = "all" | "INR" | "USD";
-type LedgerStatusFilter = "all" | "paid" | "pending" | "refunded";
+type LedgerStatusFilter = "all" | "paid" | "pending" | "refunded" | "abandoned";
 
 const GATEWAY_LABELS: Record<PaymentGateway, string> = {
   razorpay: "Razorpay",
@@ -46,35 +52,46 @@ function isRefundedStatus(status: PaymentStatus): boolean {
   return status === "refunded" || status === "partially_refunded";
 }
 
-function getStatusDisplay(status: PaymentStatus): {
+function getStatusDisplay(
+  status: PaymentStatus,
+  holdStatus: CheckoutHoldClassification
+): {
   label: string;
   badgeClass: string;
 } {
   if (status === "captured") {
     return {
       label: "Paid",
-      badgeClass:
-        "border border-marigold/60 bg-marigold/15 text-ink",
+      badgeClass: "border border-[#2D6A4F]/30 bg-[#2D6A4F]/10 text-[#1B4332]",
     };
   }
   if (status === "refunded" || status === "partially_refunded") {
     return {
       label: status === "partially_refunded" ? "Part Refunded" : "Refunded",
-      badgeClass:
-        "border border-kumkum/35 bg-kumkum/10 text-kumkum",
+      badgeClass: "border border-kumkum/35 bg-kumkum/10 text-kumkum",
     };
   }
-  if (status === "failed") {
+  if (holdStatus === "expired_hold") {
     return {
-      label: "Failed",
-      badgeClass:
-        "border border-kumkum/40 bg-kumkum/10 text-kumkum",
+      label: "Expired Hold",
+      badgeClass: "border border-border-strong/60 bg-[#EAE2D3] text-umber",
+    };
+  }
+  if (status === "failed" || holdStatus === "cancelled_hold") {
+    return {
+      label: "Failed / Abandoned",
+      badgeClass: "border border-kumkum/35 bg-kumkum/10 text-kumkum",
+    };
+  }
+  if (holdStatus === "active_hold") {
+    return {
+      label: "Active 10m Hold",
+      badgeClass: "border border-marigold/60 bg-marigold/15 text-[#7A5012]",
     };
   }
   return {
     label: "Pending",
-    badgeClass:
-      "border border-border-subtle bg-parchment text-umber",
+    badgeClass: "border border-border-subtle bg-parchment text-umber",
   };
 }
 
@@ -83,12 +100,46 @@ function escapeCsvCell(value: string): string {
   return `"${safe}"`;
 }
 
+function CopyableGatewayIdPill({
+  label,
+  value,
+  isCopied,
+  onCopy,
+}: {
+  label: string;
+  value: string;
+  isCopied: boolean;
+  onCopy: () => void;
+}) {
+  return (
+    <div className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-border-subtle bg-parchment/75 px-2 py-0.5 font-mono text-[11px] text-ink">
+      <span className="font-sans text-[10px] font-semibold uppercase tracking-wider text-umber">
+        {label}
+      </span>
+      <span className="truncate">{value}</span>
+      <button
+        type="button"
+        onClick={onCopy}
+        aria-label={`Copy ${label} ${value}`}
+        className="shrink-0 rounded px-1 py-0.5 font-sans text-[10px] font-semibold text-kumkum transition-colors hover:bg-kumkum/10"
+      >
+        {isCopied ? "Copied ✓" : "Copy"}
+      </button>
+    </div>
+  );
+}
+
 export function PaymentsLedgerView() {
   const { payments, bookings, clients, updatePaymentStatus } = useAppStore();
+  const { clientSessionTimestamp } = usePreferences();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [currencyFilter, setCurrencyFilter] = useState<CurrencyFilter>("all");
   const [statusFilter, setStatusFilter] = useState<LedgerStatusFilter>("all");
+  const [showAbandonedHolds, setShowAbandonedHolds] = useState(false);
+  const [copiedIdKey, setCopiedIdKey] = useState<string | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const [activeAction, setActiveAction] = useState<{
     paymentId: string;
     mode: "mark_paid" | "mark_refunded";
@@ -97,6 +148,27 @@ export function PaymentsLedgerView() {
   const [utrDraft, setUtrDraft] = useState("");
   const [isReconciling, setIsReconciling] = useState(false);
   const [reconcileNotice, setReconcileNotice] = useState<string | null>(null);
+
+  const nowMs =
+    typeof clientSessionTimestamp === "number" ? clientSessionTimestamp : null;
+
+  const handleCopyGatewayId = (key: string, value: string) => {
+    if (typeof navigator === "undefined" || !navigator.clipboard) return;
+    void navigator.clipboard
+      .writeText(value)
+      .then(() => {
+        setCopiedIdKey(key);
+        if (copyTimerRef.current) {
+          clearTimeout(copyTimerRef.current);
+        }
+        copyTimerRef.current = setTimeout(() => {
+          setCopiedIdKey(null);
+        }, 2000);
+      })
+      .catch(() => {
+        setCopiedIdKey(null);
+      });
+  };
 
   const openMarkPaid = (paymentId: string) => {
     setReconcileNotice(null);
@@ -172,33 +244,6 @@ export function PaymentsLedgerView() {
       );
   }, [payments, bookingById]);
 
-  const kpis = useMemo(() => {
-    let inrMinor = 0;
-    let usdMinor = 0;
-    let paidCount = 0;
-    let nonPaidCount = 0;
-
-    for (const payment of consultationPayments) {
-      if (isPaidStatus(payment.status)) {
-        paidCount += 1;
-        if (payment.amount.currency === "INR") {
-          inrMinor += payment.amount.amountMinor;
-        } else if (payment.amount.currency === "USD") {
-          usdMinor += payment.amount.amountMinor;
-        }
-      } else {
-        nonPaidCount += 1;
-      }
-    }
-
-    return {
-      inrFormatted: formatMoney({ amountMinor: inrMinor, currency: "INR" }),
-      usdFormatted: formatMoney({ amountMinor: usdMinor, currency: "USD" }),
-      paidCount,
-      nonPaidCount,
-    };
-  }, [consultationPayments]);
-
   const enrichedRows = useMemo(() => {
     return consultationPayments.map((payment: Payment) => {
       const booking = bookingById.get(payment.bookingId);
@@ -217,6 +262,11 @@ export function PaymentsLedgerView() {
         new Date(timestampIso),
         ANCHOR_TIMEZONE
       );
+      const holdStatus = classifyBookingHoldStatus(booking, payment, nowMs);
+      const isAbandoned =
+        payment.status === "failed" || isAbandonedCheckoutHold(holdStatus);
+      const orderId = payment.gatewayOrderId ?? booking?.razorpayOrderId;
+      const gatewayPaymentId = payment.gatewayPaymentId;
 
       return {
         payment,
@@ -226,9 +276,45 @@ export function PaymentsLedgerView() {
         methodLabel,
         timestampIso,
         dateDisplay,
+        holdStatus,
+        isAbandoned,
+        orderId,
+        gatewayPaymentId,
       };
     });
-  }, [consultationPayments, bookingById, clientById]);
+  }, [consultationPayments, bookingById, clientById, nowMs]);
+
+  const kpis = useMemo(() => {
+    let inrMinor = 0;
+    let usdMinor = 0;
+    let paidCount = 0;
+    let nonPaidCount = 0;
+    let abandonedCount = 0;
+
+    for (const row of enrichedRows) {
+      const { payment, isAbandoned } = row;
+      if (isPaidStatus(payment.status)) {
+        paidCount += 1;
+        if (payment.amount.currency === "INR") {
+          inrMinor += payment.amount.amountMinor;
+        } else if (payment.amount.currency === "USD") {
+          usdMinor += payment.amount.amountMinor;
+        }
+      } else if (isAbandoned) {
+        abandonedCount += 1;
+      } else {
+        nonPaidCount += 1;
+      }
+    }
+
+    return {
+      inrFormatted: formatMoney({ amountMinor: inrMinor, currency: "INR" }),
+      usdFormatted: formatMoney({ amountMinor: usdMinor, currency: "USD" }),
+      paidCount,
+      nonPaidCount,
+      abandonedCount,
+    };
+  }, [enrichedRows]);
 
   const filteredRows = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -241,16 +327,24 @@ export function PaymentsLedgerView() {
         return false;
       }
 
+      if (statusFilter === "all" && !showAbandonedHolds && row.isAbandoned) {
+        return false;
+      }
       if (statusFilter === "paid" && !isPaidStatus(row.payment.status)) {
         return false;
       }
       if (
         statusFilter === "pending" &&
-        (isPaidStatus(row.payment.status) || isRefundedStatus(row.payment.status))
+        (isPaidStatus(row.payment.status) ||
+          isRefundedStatus(row.payment.status) ||
+          row.isAbandoned)
       ) {
         return false;
       }
       if (statusFilter === "refunded" && !isRefundedStatus(row.payment.status)) {
+        return false;
+      }
+      if (statusFilter === "abandoned" && !row.isAbandoned) {
         return false;
       }
 
@@ -263,6 +357,8 @@ export function PaymentsLedgerView() {
         row.methodLabel,
         row.payment.gateway,
         row.payment.method ?? "",
+        row.orderId ?? "",
+        row.gatewayPaymentId ?? "",
         row.booking?.serviceTitleSnapshot ?? "",
       ]
         .join(" ")
@@ -270,7 +366,13 @@ export function PaymentsLedgerView() {
 
       return haystack.includes(query);
     });
-  }, [enrichedRows, searchQuery, currencyFilter, statusFilter]);
+  }, [
+    enrichedRows,
+    searchQuery,
+    currencyFilter,
+    statusFilter,
+    showAbandonedHolds,
+  ]);
 
   const handleExportCsv = () => {
     const headers = [
@@ -279,6 +381,8 @@ export function PaymentsLedgerView() {
       "Devotee Name",
       "Service",
       "Method / Gateway",
+      "Razorpay Order ID",
+      "Razorpay Payment ID",
       "Currency",
       "Amount",
       "Status",
@@ -288,7 +392,7 @@ export function PaymentsLedgerView() {
     const lines = [
       headers.map(escapeCsvCell).join(","),
       ...filteredRows.map((row) => {
-        const statusInfo = getStatusDisplay(row.payment.status);
+        const statusInfo = getStatusDisplay(row.payment.status, row.holdStatus);
         const amountStr = formatMoney(row.payment.amount);
         return [
           row.paymentRef,
@@ -296,6 +400,8 @@ export function PaymentsLedgerView() {
           row.devoteeName,
           row.booking?.serviceTitleSnapshot ?? "Vedic Consultation",
           row.methodLabel,
+          row.orderId ?? "",
+          row.gatewayPaymentId ?? "",
           row.payment.amount.currency,
           amountStr,
           statusInfo.label,
@@ -362,12 +468,16 @@ export function PaymentsLedgerView() {
 
         <div className="rounded-xl border border-border-subtle bg-[#FAF6F0] p-4 sm:p-5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-umber">
-            Pending / Refunded
+            Active Holds / Refunds
           </p>
           <p className="mt-2 font-display text-2xl font-semibold text-ink sm:text-3xl">
             {kpis.nonPaidCount}
           </p>
-          <p className="mt-1 text-xs text-umber">Requires review or settled</p>
+          <p className="mt-1 text-xs text-umber">
+            {kpis.abandonedCount > 0
+              ? `${kpis.abandonedCount} expired / failed hidden`
+              : "Requires review or settled"}
+          </p>
         </div>
       </div>
 
@@ -383,7 +493,7 @@ export function PaymentsLedgerView() {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search receipt ref, booking ref, devotee name, UPI or Stripe..."
+              placeholder="Search receipt ref, RD booking ref, devotee name, order_... or pay_..."
               className="min-h-[44px] w-full rounded-xl border border-border-subtle bg-[#FAF6F0] px-4 text-base text-ink placeholder:text-umber/60 focus:border-kumkum focus:outline-none"
             />
           </div>
@@ -436,6 +546,7 @@ export function PaymentsLedgerView() {
                 { id: "paid", label: "Paid" },
                 { id: "pending", label: "Pending" },
                 { id: "refunded", label: "Refunded" },
+                { id: "abandoned", label: "Failed / Expired" },
               ] as const
             ).map((opt) => {
               const active = statusFilter === opt.id;
@@ -456,10 +567,28 @@ export function PaymentsLedgerView() {
             })}
           </div>
 
-          <p className="text-xs text-umber">
-            Showing {filteredRows.length} consultation transaction
-            {filteredRows.length === 1 ? "" : "s"}
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            {kpis.abandonedCount > 0 && statusFilter === "all" ? (
+              <button
+                type="button"
+                onClick={() => setShowAbandonedHolds((prev) => !prev)}
+                className={`inline-flex min-h-[38px] items-center rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                  showAbandonedHolds
+                    ? "border-marigold bg-marigold/15 text-ink"
+                    : "border-border-subtle bg-[#FAF6F0] text-umber hover:border-marigold"
+                }`}
+              >
+                {showAbandonedHolds
+                  ? `Showing Failed / Expired (${kpis.abandonedCount})`
+                  : `Show Failed / Expired (${kpis.abandonedCount})`}
+              </button>
+            ) : null}
+
+            <p className="text-xs text-umber">
+              Showing {filteredRows.length} consultation transaction
+              {filteredRows.length === 1 ? "" : "s"}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -500,10 +629,14 @@ export function PaymentsLedgerView() {
           {/* Mobile Stacked Cards (< md) */}
           <div className="space-y-3 md:hidden">
             {filteredRows.map((row) => {
-              const statusInfo = getStatusDisplay(row.payment.status);
+              const statusInfo = getStatusDisplay(
+                row.payment.status,
+                row.holdStatus
+              );
               const isPaid = isPaidStatus(row.payment.status);
               const isRefunded = isRefundedStatus(row.payment.status);
-              const isPending = !isPaid && !isRefunded && row.payment.status !== "failed";
+              const isPending =
+                !isPaid && !isRefunded && !row.isAbandoned;
               const isPanelOpen = activeAction?.paymentId === row.payment.id;
 
               return (
@@ -539,10 +672,39 @@ export function PaymentsLedgerView() {
                     <span>{row.dateDisplay}</span>
                   </div>
 
-                  {row.payment.gatewayPaymentId ? (
-                    <p className="text-[11px] font-mono text-umber">
-                      UTR / Txn: {row.payment.gatewayPaymentId}
-                    </p>
+                  {row.orderId || row.gatewayPaymentId ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {row.orderId ? (
+                        <CopyableGatewayIdPill
+                          label="Order"
+                          value={row.orderId}
+                          isCopied={
+                            copiedIdKey === `m-ord-${row.payment.id}`
+                          }
+                          onCopy={() =>
+                            handleCopyGatewayId(
+                              `m-ord-${row.payment.id}`,
+                              row.orderId!
+                            )
+                          }
+                        />
+                      ) : null}
+                      {row.gatewayPaymentId ? (
+                        <CopyableGatewayIdPill
+                          label="Pay"
+                          value={row.gatewayPaymentId}
+                          isCopied={
+                            copiedIdKey === `m-pay-${row.payment.id}`
+                          }
+                          onCopy={() =>
+                            handleCopyGatewayId(
+                              `m-pay-${row.payment.id}`,
+                              row.gatewayPaymentId!
+                            )
+                          }
+                        />
+                      ) : null}
+                    </div>
                   ) : null}
 
                   {isPending || isPaid ? (
@@ -660,7 +822,7 @@ export function PaymentsLedgerView() {
                   <th className="px-4 py-3.5">Payment Ref</th>
                   <th className="px-4 py-3.5">Booking Ref</th>
                   <th className="px-4 py-3.5">Devotee</th>
-                  <th className="px-4 py-3.5">Method / Gateway</th>
+                  <th className="px-4 py-3.5">Method &amp; Razorpay IDs</th>
                   <th className="px-4 py-3.5">Date</th>
                   <th className="px-4 py-3.5">Status</th>
                   <th className="px-4 py-3.5 text-right">Amount</th>
@@ -669,53 +831,86 @@ export function PaymentsLedgerView() {
               </thead>
               <tbody className="divide-y divide-border-subtle">
                 {filteredRows.map((row) => {
-                  const statusInfo = getStatusDisplay(row.payment.status);
+                  const statusInfo = getStatusDisplay(
+                    row.payment.status,
+                    row.holdStatus
+                  );
                   const isPaid = isPaidStatus(row.payment.status);
                   const isRefunded = isRefundedStatus(row.payment.status);
-                  const isPending = !isPaid && !isRefunded && row.payment.status !== "failed";
+                  const isPending =
+                    !isPaid && !isRefunded && !row.isAbandoned;
                   const isPanelOpen = activeAction?.paymentId === row.payment.id;
 
                   return (
                     <Fragment key={row.payment.id}>
                       <tr className="transition-colors hover:bg-parchment/35">
-                        <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-semibold text-kumkum">
+                        <td className="whitespace-nowrap px-4 py-3.5 align-top font-mono text-xs font-semibold text-kumkum">
                           {row.paymentRef}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs text-umber">
+                        <td className="whitespace-nowrap px-4 py-3.5 align-top font-mono text-xs text-umber">
                           {row.payment.bookingReference}
                         </td>
-                        <td className="px-4 py-3.5">
+                        <td className="px-4 py-3.5 align-top">
                           <p className="font-medium text-ink">{row.devoteeName}</p>
                           {row.booking?.serviceTitleSnapshot ? (
-                            <p className="max-w-[240px] truncate text-xs text-umber">
+                            <p className="max-w-[220px] truncate text-xs text-umber">
                               {row.booking.serviceTitleSnapshot}
                             </p>
                           ) : null}
                         </td>
-                        <td className="px-4 py-3.5 text-xs text-umber">
-                          <p className="whitespace-nowrap">
+                        <td className="px-4 py-3.5 align-top text-xs text-umber">
+                          <p className="whitespace-nowrap font-medium text-ink">
                             {row.payment.metadata?.deskMethod || row.methodLabel}
                           </p>
-                          {row.payment.gatewayPaymentId ? (
-                            <p className="mt-0.5 font-mono text-[11px] text-umber/90">
-                              {row.payment.gatewayPaymentId}
-                            </p>
+                          {row.orderId || row.gatewayPaymentId ? (
+                            <div className="mt-1.5 flex flex-col items-start gap-1">
+                              {row.orderId ? (
+                                <CopyableGatewayIdPill
+                                  label="Order"
+                                  value={row.orderId}
+                                  isCopied={
+                                    copiedIdKey === `d-ord-${row.payment.id}`
+                                  }
+                                  onCopy={() =>
+                                    handleCopyGatewayId(
+                                      `d-ord-${row.payment.id}`,
+                                      row.orderId!
+                                    )
+                                  }
+                                />
+                              ) : null}
+                              {row.gatewayPaymentId ? (
+                                <CopyableGatewayIdPill
+                                  label="Pay"
+                                  value={row.gatewayPaymentId}
+                                  isCopied={
+                                    copiedIdKey === `d-pay-${row.payment.id}`
+                                  }
+                                  onCopy={() =>
+                                    handleCopyGatewayId(
+                                      `d-pay-${row.payment.id}`,
+                                      row.gatewayPaymentId!
+                                    )
+                                  }
+                                />
+                              ) : null}
+                            </div>
                           ) : null}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3.5 text-xs text-umber">
+                        <td className="whitespace-nowrap px-4 py-3.5 align-top text-xs text-umber">
                           {row.dateDisplay}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3.5">
+                        <td className="whitespace-nowrap px-4 py-3.5 align-top">
                           <span
                             className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusInfo.badgeClass}`}
                           >
                             {statusInfo.label}
                           </span>
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3.5 text-right font-semibold text-ink">
+                        <td className="whitespace-nowrap px-4 py-3.5 text-right align-top font-semibold text-ink">
                           {formatMoney(row.payment.amount)}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3.5 text-right">
+                        <td className="whitespace-nowrap px-4 py-3.5 text-right align-top">
                           {isPending ? (
                             <button
                               type="button"
@@ -750,7 +945,9 @@ export function PaymentsLedgerView() {
                                   <select
                                     aria-label="Desk payment method"
                                     value={methodDraft}
-                                    onChange={(e) => setMethodDraft(e.target.value)}
+                                    onChange={(e) =>
+                                      setMethodDraft(e.target.value)
+                                    }
                                     className="min-h-[44px] border border-border-subtle bg-[#FAF6F0] px-3 text-sm text-ink focus:border-kumkum focus:outline-none"
                                   >
                                     <option value="Desk / UPI Transfer">

@@ -1,11 +1,33 @@
 "use client";
 
+export type RazorpayCheckoutErrorCode =
+  | "MODAL_DISMISSED"
+  | "PAYMENT_FAILED"
+  | "SCRIPT_LOAD_FAILED"
+  | "INIT_FAILED";
+
+/**
+ * Typed client error distinguishing modal dismissal from payment failure
+ * so the UI can show calm recovery vs retry prompts.
+ */
+export class RazorpayCheckoutError extends Error {
+  readonly code: RazorpayCheckoutErrorCode;
+
+  constructor(message: string, code: RazorpayCheckoutErrorCode) {
+    super(message);
+    this.name = "RazorpayCheckoutError";
+    this.code = code;
+  }
+}
+
 export interface OpenRazorpayCheckoutOptions {
   keyId: string;
   orderId: string;
   amountSubunit: number;
   currency: "INR" | "USD";
   serviceTitle: string;
+  notes?: Record<string, string>;
+  preferredMethod?: "upi" | "card" | "netbanking" | "wallet";
   prefill: {
     name: string;
     email: string;
@@ -55,7 +77,12 @@ let scriptLoadingPromise: Promise<void> | null = null;
 
 function loadRazorpayScript(): Promise<void> {
   if (typeof window === "undefined") {
-    return Promise.reject(new Error("Razorpay checkout requires a browser."));
+    return Promise.reject(
+      new RazorpayCheckoutError(
+        "Razorpay checkout requires a browser.",
+        "SCRIPT_LOAD_FAILED"
+      )
+    );
   }
   if (window.Razorpay) {
     return Promise.resolve();
@@ -75,7 +102,12 @@ function loadRazorpayScript(): Promise<void> {
         "error",
         () => {
           scriptLoadingPromise = null;
-          reject(new Error("Unable to load Razorpay payment gateway."));
+          reject(
+            new RazorpayCheckoutError(
+              "Unable to load Razorpay payment gateway.",
+              "SCRIPT_LOAD_FAILED"
+            )
+          );
         },
         { once: true }
       );
@@ -88,7 +120,12 @@ function loadRazorpayScript(): Promise<void> {
     script.onload = () => resolve();
     script.onerror = () => {
       scriptLoadingPromise = null;
-      reject(new Error("Unable to load Razorpay payment gateway."));
+      reject(
+        new RazorpayCheckoutError(
+          "Unable to load Razorpay payment gateway.",
+          "SCRIPT_LOAD_FAILED"
+        )
+      );
     };
     document.body.appendChild(script);
   });
@@ -98,7 +135,7 @@ function loadRazorpayScript(): Promise<void> {
 
 /**
  * Dynamically loads Razorpay Checkout and opens the modal styled with
- * Pujya Shree Raghu Dada's Warm Traditional kumkum accent (#7A1C1C).
+ * Pujya Shree Raghu Dada's Sacred Sindoor accent (#9E3B24).
  */
 export async function openRazorpayCheckout(
   options: OpenRazorpayCheckoutOptions
@@ -107,7 +144,10 @@ export async function openRazorpayCheckout(
 
   const RazorpayCtor = window.Razorpay;
   if (!RazorpayCtor) {
-    throw new Error("Payment gateway failed to initialize. Please try again.");
+    throw new RazorpayCheckoutError(
+      "Payment gateway failed to initialize. Please try again.",
+      "INIT_FAILED"
+    );
   }
 
   return new Promise<RazorpayCheckoutResult>((resolve, reject) => {
@@ -120,21 +160,26 @@ export async function openRazorpayCheckout(
       name: "Pujya Shree Raghu Dada",
       description: options.serviceTitle,
       order_id: options.orderId,
+      ...(options.notes ? { notes: options.notes } : {}),
       prefill: {
         name: options.prefill.name,
         email: options.prefill.email,
         contact: options.prefill.contact,
+        ...(options.preferredMethod
+          ? { method: options.preferredMethod }
+          : {}),
       },
       theme: {
-        color: "#7A1C1C",
+        color: "#9E3B24",
       },
       modal: {
         ondismiss: () => {
           if (!settled) {
             settled = true;
             reject(
-              new Error(
-                "Payment window was closed before completing checkout. Your slot has not been charged."
+              new RazorpayCheckoutError(
+                "Payment window was closed before completing checkout. No amount was deducted.",
+                "MODAL_DISMISSED"
               )
             );
           }
@@ -156,9 +201,10 @@ export async function openRazorpayCheckout(
       if (!settled) {
         settled = true;
         reject(
-          new Error(
+          new RazorpayCheckoutError(
             failedEvent.error?.description ||
-              "Payment could not be completed. Please try again or choose another payment method."
+              "Payment could not be completed. Please retry or choose another payment method.",
+            "PAYMENT_FAILED"
           )
         );
       }

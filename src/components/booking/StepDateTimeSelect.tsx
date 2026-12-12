@@ -106,7 +106,12 @@ export function StepDateTimeSelect({
     clientSessionTimestamp,
   } = usePreferences();
 
-  const serverSlotRequestKey = `${service.id}|${timeZone}|${selectedDateISO ?? ""}`;
+  const serverSlotRequestKey = `${service.id}|${selectedMode ?? ""}|${timeZone}|${selectedDateISO ?? ""}`;
+  const [refreshNonce, setRefreshNonce] = useState(0);
+  const [isManualRefreshing, setIsManualRefreshing] = useState(false);
+  const [settledRequestKey, setSettledRequestKey] = useState<string | null>(
+    null
+  );
   const [serverSlotsState, setServerSlotsState] = useState<{
     requestKey: string;
     source: "supabase" | "demo";
@@ -118,57 +123,100 @@ export function StepDateTimeSelect({
   } | null>(null);
 
   useEffect(() => {
-    const controller = new AbortController();
     let cancelled = false;
-    const key = `${service.id}|${timeZone}|${selectedDateISO ?? ""}`;
-    const query = new URLSearchParams({
-      serviceId: service.id,
-      tz: timeZone,
-    });
-    if (selectedDateISO) {
-      query.set("date", selectedDateISO);
-    }
+    let activeController = new AbortController();
+    const key = serverSlotRequestKey;
 
-    fetch(`/api/slots?${query.toString()}`, {
-      cache: "no-store",
-      signal: controller.signal,
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (
-          json: {
-            ok?: boolean;
-            source?: "supabase" | "demo";
-            selectedDateISO?: ISODateString;
-            datesSummary?: DateAvailabilitySummary[];
-            isBlocked?: boolean;
-            unavailableReason?: string | null;
-            slots?: ComputedSlot[];
-          } | null
-        ) => {
-          if (cancelled || !json?.ok || json.source !== "supabase") {
-            return;
-          }
-          setServerSlotsState({
-            requestKey: key,
-            source: json.source,
-            selectedDateISO: json.selectedDateISO ?? selectedDateISO ?? "",
-            datesSummary: json.datesSummary ?? [],
-            isBlocked: Boolean(json.isBlocked),
-            unavailableReason: json.unavailableReason ?? null,
-            slots: json.slots ?? [],
-          });
-        }
-      )
-      .catch(() => {
-        // Offline / demo gracefully falls back to local slotEngine computation
+    const loadSlotsFromServer = (signal: AbortSignal, isBackground: boolean) => {
+      const query = new URLSearchParams({
+        serviceId: service.id,
+        tz: timeZone,
       });
+      if (selectedMode) {
+        query.set("mode", selectedMode);
+      }
+      if (selectedDateISO) {
+        query.set("date", selectedDateISO);
+      }
+
+      fetch(`/api/slots?${query.toString()}`, {
+        cache: "no-store",
+        signal,
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then(
+          (
+            json: {
+              ok?: boolean;
+              source?: "supabase" | "demo";
+              selectedDateISO?: ISODateString;
+              datesSummary?: DateAvailabilitySummary[];
+              isBlocked?: boolean;
+              unavailableReason?: string | null;
+              slots?: ComputedSlot[];
+            } | null
+          ) => {
+            if (cancelled) return;
+            if (json?.ok && json.source === "supabase") {
+              setServerSlotsState({
+                requestKey: key,
+                source: json.source,
+                selectedDateISO: json.selectedDateISO ?? selectedDateISO ?? "",
+                datesSummary: json.datesSummary ?? [],
+                isBlocked: Boolean(json.isBlocked),
+                unavailableReason: json.unavailableReason ?? null,
+                slots: json.slots ?? [],
+              });
+            }
+            if (!isBackground) {
+              setSettledRequestKey(key);
+            }
+          }
+        )
+        .catch(() => {
+          // Offline / demo gracefully falls back to local slotEngine computation
+          if (!cancelled && !isBackground) {
+            setSettledRequestKey(key);
+          }
+        })
+        .finally(() => {
+          if (!cancelled && !isBackground) {
+            setIsManualRefreshing(false);
+          }
+        });
+    };
+
+    loadSlotsFromServer(activeController.signal, false);
+
+    const handleWindowFocus = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        return;
+      }
+      activeController.abort();
+      activeController = new AbortController();
+      loadSlotsFromServer(activeController.signal, true);
+    };
+
+    window.addEventListener("focus", handleWindowFocus);
 
     return () => {
       cancelled = true;
-      controller.abort();
+      activeController.abort();
+      window.removeEventListener("focus", handleWindowFocus);
     };
-  }, [service.id, timeZone, selectedDateISO]);
+  }, [
+    serverSlotRequestKey,
+    service.id,
+    selectedMode,
+    timeZone,
+    selectedDateISO,
+    refreshNonce,
+  ]);
+
+  const handleManualRefresh = () => {
+    setIsManualRefreshing(true);
+    setRefreshNonce((prev) => prev + 1);
+  };
 
   const timezoneOptions = useMemo(() => {
     const base = [...SUPPORTED_TIMEZONES];
@@ -212,11 +260,16 @@ export function StepDateTimeSelect({
   );
 
   const activeServerSlots =
-    dataSource === "supabase" &&
     serverSlotsState &&
-    serverSlotsState.requestKey === serverSlotRequestKey
+    serverSlotsState.requestKey === serverSlotRequestKey &&
+    (dataSource === "supabase" || serverSlotsState.source === "supabase")
       ? serverSlotsState
       : null;
+
+  const isLoadingServerSlots =
+    isManualRefreshing ||
+    (settledRequestKey !== serverSlotRequestKey &&
+      serverSlotsState?.requestKey !== serverSlotRequestKey);
 
   const localDateSummaries = useMemo(
     () =>
@@ -489,18 +542,81 @@ export function StepDateTimeSelect({
 
       {/* Grouped Time Slot Grid */}
       <div>
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-2xl font-semibold text-ink">
-            Select Available Time
-          </h2>
-          {activeSummary ? (
-            <span className="text-xs font-medium text-umber">
-              {activeSummary.dayLabel} (IST)
-            </span>
-          ) : null}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-2xl font-semibold text-ink">
+              Select Available Time
+            </h2>
+            {activeSummary ? (
+              <p className="mt-0.5 text-xs font-medium text-umber">
+                {activeSummary.dayLabel} (IST)
+              </p>
+            ) : null}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleManualRefresh}
+            disabled={isManualRefreshing}
+            aria-label="Refresh available consultation slots"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#C59B27]/45 bg-[#FAF6F0] px-3.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-[#9E3B24] hover:text-[#9E3B24] disabled:cursor-wait disabled:opacity-70"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              className={`h-3.5 w-3.5 text-[#9E3B24] ${
+                isManualRefreshing ? "animate-spin" : ""
+              }`}
+            >
+              <path
+                d="M20 11A8 8 0 0 0 6.3 5.3L4 7.5M4 3.5V7.5H8M4 13A8 8 0 0 0 17.7 18.7L20 16.5M20 20.5V16.5H16"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>{isManualRefreshing ? "Refreshing…" : "Refresh Slots"}</span>
+          </button>
         </div>
 
-        {dateResult.isBlocked ? (
+        {selectedSlot &&
+        !isLoadingServerSlots &&
+        dateResult.slots.some(
+          (slot) => slot.slotId === selectedSlot.slotId && !slot.isAvailable
+        ) ? (
+          <div
+            role="status"
+            className="mt-3 rounded-xl border border-[#C59B27]/75 bg-[#FBF3DC] px-4 py-2.5 text-xs font-medium text-[#1E1B18]"
+          >
+            Your previously highlighted slot was just reserved. Please select
+            another open time below.
+          </div>
+        ) : null}
+
+        {isLoadingServerSlots ? (
+          <div
+            aria-busy="true"
+            aria-label="Loading live consultation slots"
+            className="mt-4 space-y-3"
+          >
+            <p className="text-xs font-medium text-umber">
+              Checking live IST availability and sacred calendar holds…
+            </p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="flex h-[60px] animate-pulse flex-col items-center justify-center gap-1.5 rounded-xl border border-[#C59B27]/25 bg-parchment/70 px-3"
+                >
+                  <span className="h-3.5 w-16 rounded-full bg-[#D8CBB8]/80" />
+                  <span className="h-2.5 w-20 rounded-full bg-[#D8CBB8]/60" />
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : dateResult.isBlocked ? (
           <div className="mt-4 rounded-2xl border border-border-subtle bg-parchment/75 p-6 text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-kumkum">
               Schedule Notice

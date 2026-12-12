@@ -337,6 +337,9 @@ export interface Booking {
   clientPhoneSnapshot: string;
   slot: BookingSlot;
   status: BookingStatus;
+  isSlotHold?: boolean;
+  holdExpiresAt?: ISODateTimeString;
+  razorpayOrderId?: string;
   paymentId?: string;
   paymentStatus: PaymentStatus;
   quotedAmount: MoneyAmount;

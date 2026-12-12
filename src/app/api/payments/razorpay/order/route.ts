@@ -1,13 +1,23 @@
 import { connection, type NextRequest } from "next/server";
 import { apiError, apiOk, isValidIsoDate, sanitizeTimeZone } from "@/lib/apiResponse";
-import { verifyFixedSlotAvailability } from "@/lib/bookingServer";
 import {
+  createHeldBookingAndPendingPayment,
+  verifyFixedSlotAvailability,
+} from "@/lib/bookingServer";
+import {
+  RazorpayGatewayError,
   createRazorpayOrder,
   getRazorpayPublicKeyId,
   isRazorpayConfigured,
 } from "@/lib/razorpayServer";
 import type { DeliveryMode } from "@/lib/types";
-import { isValidTimeHHMM, sanitizeText } from "@/lib/validation";
+import {
+  generateBookingRef,
+  isValidTimeHHMM,
+  sanitizeText,
+  validateBookingPayload,
+  type ValidatedBookingInput,
+} from "@/lib/validation";
 
 const ALLOWED_MODES = new Set<DeliveryMode>([
   "online_video",
@@ -15,6 +25,17 @@ const ALLOWED_MODES = new Set<DeliveryMode>([
   "in_person_temple",
   "in_person_residence",
 ]);
+
+const INTAKE_BODY_KEYS = [
+  "fullName",
+  "email",
+  "phoneWhatsApp",
+  "city",
+  "country",
+  "preferredLanguage",
+  "paymentMethod",
+  "intakeData",
+] as const;
 
 export async function POST(request: NextRequest) {
   await connection();
@@ -31,49 +52,69 @@ export async function POST(request: NextRequest) {
   }
 
   const body = rawBody as Record<string, unknown>;
-  const serviceId = sanitizeText(body.serviceId, 120);
-  const currencyRaw = sanitizeText(body.currency, 8).toUpperCase();
-  const dateISO = sanitizeText(body.dateISO, 10);
-  const startTimeIST = sanitizeText(body.startTimeIST, 5);
-  const consultationMode = sanitizeText(body.consultationMode, 40) as DeliveryMode;
-  const visitorTimeZone = sanitizeTimeZone(
-    typeof body.visitorTimeZone === "string" ? body.visitorTimeZone : null
-  );
+  const hasIntakeFields = INTAKE_BODY_KEYS.some((key) => key in body);
 
-  if (!serviceId || !/^[a-zA-Z0-9_-]+$/.test(serviceId)) {
-    return apiError(
-      "A valid fixed-slot serviceId is required.",
-      400,
-      "MISSING_SERVICE_ID"
+  let validatedInput: ValidatedBookingInput | null = null;
+  let serviceId = "";
+  let currencyRaw = "";
+  let dateISO = "";
+  let startTimeIST = "";
+  let consultationMode = "" as DeliveryMode;
+  let visitorTimeZone = "Asia/Kolkata";
+
+  if (hasIntakeFields) {
+    const parsed = validateBookingPayload(rawBody);
+    if (!parsed.ok) {
+      return apiError(parsed.error, 400, "VALIDATION_ERROR");
+    }
+    validatedInput = parsed.data;
+    serviceId = validatedInput.serviceId;
+    currencyRaw = validatedInput.currency;
+    dateISO = validatedInput.dateISO;
+    startTimeIST = validatedInput.startTimeIST;
+    consultationMode = validatedInput.consultationMode;
+    visitorTimeZone = validatedInput.visitorTimeZone;
+  } else {
+    serviceId = sanitizeText(body.serviceId, 120);
+    currencyRaw = sanitizeText(body.currency, 8).toUpperCase();
+    dateISO = sanitizeText(body.dateISO, 10);
+    startTimeIST = sanitizeText(body.startTimeIST, 5);
+    consultationMode = sanitizeText(body.consultationMode, 40) as DeliveryMode;
+    visitorTimeZone = sanitizeTimeZone(
+      typeof body.visitorTimeZone === "string" ? body.visitorTimeZone : null
     );
-  }
 
-  if (currencyRaw !== "INR" && currencyRaw !== "USD") {
-    return apiError("Currency must be INR or USD.", 400, "INVALID_CURRENCY");
-  }
+    if (!serviceId || !/^[a-zA-Z0-9_-]+$/.test(serviceId)) {
+      return apiError(
+        "A valid fixed-slot serviceId is required.",
+        400,
+        "MISSING_SERVICE_ID"
+      );
+    }
 
-  if (!isValidIsoDate(dateISO)) {
-    return apiError(
-      "Valid consultation date (YYYY-MM-DD) is required.",
-      400,
-      "INVALID_DATE"
-    );
-  }
+    if (currencyRaw !== "INR" && currencyRaw !== "USD") {
+      return apiError("Currency must be INR or USD.", 400, "INVALID_CURRENCY");
+    }
 
-  if (!isValidTimeHHMM(startTimeIST)) {
-    return apiError(
-      "Valid IST start time (HH:mm) is required.",
-      400,
-      "INVALID_TIME"
-    );
-  }
+    if (!isValidIsoDate(dateISO)) {
+      return apiError(
+        "Valid consultation date (YYYY-MM-DD) is required.",
+        400,
+        "INVALID_DATE"
+      );
+    }
 
-  if (!ALLOWED_MODES.has(consultationMode)) {
-    return apiError(
-      "Invalid consultationMode.",
-      400,
-      "INVALID_MODE"
-    );
+    if (!isValidTimeHHMM(startTimeIST)) {
+      return apiError(
+        "Valid IST start time (HH:mm) is required.",
+        400,
+        "INVALID_TIME"
+      );
+    }
+
+    if (!ALLOWED_MODES.has(consultationMode)) {
+      return apiError("Invalid consultationMode.", 400, "INVALID_MODE");
+    }
   }
 
   try {
@@ -82,7 +123,7 @@ export async function POST(request: NextRequest) {
       consultationMode,
       dateISO,
       startTimeIST,
-      currency: currencyRaw,
+      currency: currencyRaw as "INR" | "USD",
       visitorTimeZone,
     });
 
@@ -91,41 +132,65 @@ export async function POST(request: NextRequest) {
     }
 
     const { service, amountMajor, amountSubunit } = slotCheck;
+    const bookingRef = generateBookingRef();
+    const isLive = isRazorpayConfigured();
 
-    if (isRazorpayConfigured()) {
+    let orderId = `order_demo_${Date.now()}`;
+    let keyId: string | null = null;
+
+    if (isLive) {
       const order = await createRazorpayOrder({
         amountSubunit,
-        currency: currencyRaw,
-        receipt: `rcpt_${Date.now()}`,
+        currency: currencyRaw as "INR" | "USD",
+        receipt: bookingRef,
         notes: {
+          bookingRef,
           serviceId: service.id,
+          serviceTitle: service.title.slice(0, 120),
+          devoteeName: validatedInput
+            ? validatedInput.fullName.slice(0, 120)
+            : "Devotee",
           dateISO,
           startTimeIST,
           consultationMode,
         },
       });
+      orderId = order.id;
+      keyId = getRazorpayPublicKeyId();
+    }
 
-      return apiOk({
-        mode: "live" as const,
-        keyId: getRazorpayPublicKeyId(),
-        orderId: order.id,
-        amount: amountMajor,
-        amountSubunit,
-        currency: currencyRaw,
-        serviceTitle: service.title,
+    let holdExpiresAt: string | null = null;
+    if (validatedInput) {
+      const heldResult = await createHeldBookingAndPendingPayment({
+        input: validatedInput,
+        slotCheck,
+        gateway: "razorpay",
+        providerOrderId: orderId,
+        bookingRef,
       });
+
+      if (!heldResult.ok) {
+        return apiError(heldResult.error, heldResult.status, heldResult.code);
+      }
+
+      holdExpiresAt = heldResult.holdExpiresAt;
     }
 
     return apiOk({
-      mode: "demo" as const,
-      keyId: null,
-      orderId: `order_demo_${Date.now()}`,
+      mode: isLive ? ("live" as const) : ("demo" as const),
+      keyId,
+      orderId,
+      bookingRef,
+      holdExpiresAt,
       amount: amountMajor,
       amountSubunit,
-      currency: currencyRaw,
+      currency: currencyRaw as "INR" | "USD",
       serviceTitle: service.title,
     });
   } catch (err) {
+    if (err instanceof RazorpayGatewayError) {
+      return apiError(err.message, err.status, err.code);
+    }
     console.error("POST /api/payments/razorpay/order error:", err);
     return apiError(
       "Unable to initialize payment order.",

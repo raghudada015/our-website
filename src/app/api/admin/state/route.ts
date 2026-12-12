@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { isAdminAuthenticated } from "@/lib/adminAuth";
 import { apiError, apiOk } from "@/lib/apiResponse";
+import { releaseExpiredSlotHolds } from "@/lib/bookingServer";
 import {
   AVAILABILITY_RULES_SEED,
   BLOCKED_RANGES_SEED,
@@ -55,6 +56,8 @@ export async function GET() {
           "DB_UNAVAILABLE"
         );
       }
+
+      await releaseExpiredSlotHolds(supabase);
 
       const [
         servicesRes,
@@ -161,21 +164,25 @@ export async function GET() {
       );
       const clientById = new Map(clients.map((c) => [c.id, c]));
 
-      const paymentIdByBooking = new Map<string, string>();
-      for (const p of rawPayments) {
-        paymentIdByBooking.set(p.booking_id, p.id);
-      }
+      const paymentsByBooking = new Map(
+        rawPayments.map((p) => [
+          p.booking_id,
+          mapPaymentRowToDomain(p),
+        ])
+      );
 
       const bookings = rawBookings.map((row) => {
         const srv = serviceById.get(row.service_id);
         const cli = clientById.get(row.client_id);
+        const linkedPayment = paymentsByBooking.get(row.id);
         return mapFullBookingRowToDomain(row, {
           serviceTitle: srv?.title,
           serviceCategory: srv?.category,
           clientName: cli?.fullName,
           clientEmail: cli?.email,
           clientPhone: cli?.phoneE164,
-          paymentId: paymentIdByBooking.get(row.id),
+          paymentId: linkedPayment?.id,
+          paymentStatus: linkedPayment?.status,
         });
       });
       const bookingById = new Map(bookings.map((b) => [b.id, b]));

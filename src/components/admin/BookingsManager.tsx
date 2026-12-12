@@ -2,12 +2,18 @@
 
 import { useMemo, useState } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
+import { usePreferences } from "@/components/layout/PreferencesProvider";
+import {
+  classifyBookingHoldStatus,
+  isAbandonedCheckoutHold,
+  type CheckoutHoldClassification,
+} from "@/lib/bookingHoldStatus";
 import { formatMoney } from "@/lib/currency";
 import {
   ANCHOR_TIMEZONE,
   formatReadableDateInTimezone,
 } from "@/lib/timezone";
-import type { Booking, BookingStatus, DeliveryMode } from "@/lib/types";
+import type { Booking, BookingStatus, DeliveryMode, Payment } from "@/lib/types";
 import { BookingDetailDrawer } from "./BookingDetailDrawer";
 import { NewDeskBookingDrawer } from "./NewDeskBookingDrawer";
 
@@ -83,26 +89,87 @@ function formatIstClock(utcIso: string): string {
     .trim();
 }
 
+function getBookingStatusBadge(
+  booking: Booking,
+  holdStatus: CheckoutHoldClassification
+): { label: string; className: string } {
+  if (holdStatus === "active_hold") {
+    const expiryLabel = booking.holdExpiresAt
+      ? ` • Until ${formatIstClock(booking.holdExpiresAt)} IST`
+      : "";
+    return {
+      label: `Active Hold (Checkout)${expiryLabel}`,
+      className:
+        "border border-marigold/60 bg-marigold/15 text-[#7A5012]",
+    };
+  }
+
+  if (holdStatus === "expired_hold") {
+    return {
+      label: "Expired Hold (Unpaid)",
+      className: "border border-border-strong/60 bg-[#EAE2D3] text-umber",
+    };
+  }
+
+  if (holdStatus === "cancelled_hold") {
+    return {
+      label: "Abandoned Checkout",
+      className: "border border-kumkum/35 bg-kumkum/10 text-kumkum",
+    };
+  }
+
+  if (booking.status === "confirmed" || booking.status === "rescheduled") {
+    return {
+      label: STATUS_LABELS[booking.status],
+      className: "border border-[#2D6A4F]/30 bg-[#2D6A4F]/10 text-[#1B4332]",
+    };
+  }
+
+  return {
+    label: STATUS_LABELS[booking.status],
+    className: "border border-marigold/50 bg-parchment text-kumkum",
+  };
+}
+
 export function BookingsManager() {
-  const { bookings, clients } = useAppStore();
+  const { bookings, clients, payments } = useAppStore();
+  const { clientSessionTimestamp } = usePreferences();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [modeFilter, setModeFilter] = useState<ModeFilter>("all");
+  const [showAbandonedHolds, setShowAbandonedHolds] = useState(false);
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(
     null
   );
   const [isNewDrawerOpen, setIsNewDrawerOpen] = useState(false);
 
-  const consultationBookings = useMemo(
-    () =>
-      bookings
-        .filter((booking) => booking.serviceKind === "consultation")
-        .sort((a, b) =>
-          a.slot.startTimeUtc.localeCompare(b.slot.startTimeUtc)
-        ),
-    [bookings]
-  );
+  const nowMs =
+    typeof clientSessionTimestamp === "number" ? clientSessionTimestamp : null;
+
+  const paymentByBookingId = useMemo(() => {
+    const map = new Map<string, Payment>();
+    for (const payment of payments) {
+      map.set(payment.bookingId, payment);
+    }
+    return map;
+  }, [payments]);
+
+  const enrichedConsultationBookings = useMemo(() => {
+    return bookings
+      .filter((booking) => booking.serviceKind === "consultation")
+      .sort((a, b) => a.slot.startTimeUtc.localeCompare(b.slot.startTimeUtc))
+      .map((booking) => {
+        const linkedPayment = paymentByBookingId.get(booking.id);
+        const holdStatus = classifyBookingHoldStatus(
+          booking,
+          linkedPayment,
+          nowMs
+        );
+        const isAbandoned = isAbandonedCheckoutHold(holdStatus);
+        return { booking, linkedPayment, holdStatus, isAbandoned };
+      });
+  }, [bookings, paymentByBookingId, nowMs]);
 
   const clientById = useMemo(() => {
     const map = new Map<string, (typeof clients)[number]>();
@@ -112,28 +179,47 @@ export function BookingsManager() {
     return map;
   }, [clients]);
 
+  const abandonedCount = useMemo(
+    () =>
+      enrichedConsultationBookings.filter((entry) => entry.isAbandoned).length,
+    [enrichedConsultationBookings]
+  );
+
   const statusCounts = useMemo(() => {
     const counts: Record<StatusFilter, number> = {
-      all: consultationBookings.length,
+      all: 0,
       confirmed: 0,
       pending: 0,
       completed: 0,
       cancelled: 0,
     };
 
-    for (const booking of consultationBookings) {
+    for (const { booking, isAbandoned } of enrichedConsultationBookings) {
+      const includeInNonCancelled = showAbandonedHolds || !isAbandoned;
+      if (includeInNonCancelled) {
+        counts.all += 1;
+      }
       if (matchesStatusFilter(booking, "confirmed")) counts.confirmed += 1;
-      if (matchesStatusFilter(booking, "pending")) counts.pending += 1;
+      if (includeInNonCancelled && matchesStatusFilter(booking, "pending")) {
+        counts.pending += 1;
+      }
       if (matchesStatusFilter(booking, "completed")) counts.completed += 1;
       if (matchesStatusFilter(booking, "cancelled")) counts.cancelled += 1;
     }
 
     return counts;
-  }, [consultationBookings]);
+  }, [enrichedConsultationBookings, showAbandonedHolds]);
 
   const filteredBookings = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return consultationBookings.filter((booking) => {
+    return enrichedConsultationBookings.filter(({ booking, isAbandoned }) => {
+      if (
+        !showAbandonedHolds &&
+        statusFilter !== "cancelled" &&
+        isAbandoned
+      ) {
+        return false;
+      }
       if (!matchesStatusFilter(booking, statusFilter)) return false;
       if (!matchesModeFilter(booking, modeFilter)) return false;
       if (!q) return true;
@@ -145,7 +231,13 @@ export function BookingsManager() {
         booking.serviceTitleSnapshot.toLowerCase().includes(q)
       );
     });
-  }, [consultationBookings, statusFilter, modeFilter, searchQuery]);
+  }, [
+    enrichedConsultationBookings,
+    showAbandonedHolds,
+    statusFilter,
+    modeFilter,
+    searchQuery,
+  ]);
 
   const clearFilters = () => {
     setSearchQuery("");
@@ -175,7 +267,7 @@ export function BookingsManager() {
         </div>
         <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
           <span className="inline-flex rounded-full border border-border-subtle bg-parchment px-3.5 py-1 text-xs font-semibold text-ink">
-            Total: {consultationBookings.length}
+            Active List: {statusCounts.all}
           </span>
           <button
             type="button"
@@ -223,41 +315,61 @@ export function BookingsManager() {
           </div>
         </div>
 
-        {/* Status Filter Pills */}
-        <div className="overflow-x-auto pb-1">
-          <div
-            role="group"
-            aria-label="Filter bookings by status"
-            className="inline-flex flex-nowrap items-center gap-2 sm:flex-wrap"
-          >
-            {STATUS_TABS.map((tab) => {
-              const isActive = statusFilter === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => setStatusFilter(tab.id)}
-                  className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors ${
-                    isActive
-                      ? "border-kumkum bg-kumkum text-ivory"
-                      : "border-border-subtle bg-ivory text-ink hover:border-marigold"
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+        {/* Status Filter Pills + Abandoned Hold Visibility Control */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="overflow-x-auto pb-1">
+            <div
+              role="group"
+              aria-label="Filter bookings by status"
+              className="inline-flex flex-nowrap items-center gap-2 sm:flex-wrap"
+            >
+              {STATUS_TABS.map((tab) => {
+                const isActive = statusFilter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => setStatusFilter(tab.id)}
+                    className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors ${
                       isActive
-                        ? "bg-ivory/20 text-ivory"
-                        : "bg-parchment text-umber"
+                        ? "border-kumkum bg-kumkum text-ivory"
+                        : "border-border-subtle bg-ivory text-ink hover:border-marigold"
                     }`}
                   >
-                    {statusCounts[tab.id]}
-                  </span>
-                </button>
-              );
-            })}
+                    <span>{tab.label}</span>
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                        isActive
+                          ? "bg-ivory/20 text-ivory"
+                          : "bg-parchment text-umber"
+                      }`}
+                    >
+                      {statusCounts[tab.id]}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
+
+          {abandonedCount > 0 && statusFilter !== "cancelled" ? (
+            <button
+              type="button"
+              onClick={() => setShowAbandonedHolds((prev) => !prev)}
+              className={`inline-flex min-h-[40px] shrink-0 items-center rounded-full border px-3.5 py-1 text-xs font-medium transition-colors ${
+                showAbandonedHolds
+                  ? "border-marigold bg-marigold/15 text-ink"
+                  : "border-border-subtle bg-ivory text-umber hover:border-marigold"
+              }`}
+            >
+              {showAbandonedHolds
+                ? `Showing Abandoned Holds (${abandonedCount})`
+                : `Hidden: ${abandonedCount} Expired / Unpaid Hold${
+                    abandonedCount === 1 ? "" : "s"
+                  }`}
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -283,7 +395,7 @@ export function BookingsManager() {
         <>
           {/* Mobile Stacked Cards (< md) */}
           <div className="space-y-3 md:hidden">
-            {filteredBookings.map((booking) => {
+            {filteredBookings.map(({ booking, holdStatus }) => {
               const client = clientById.get(booking.clientId);
               const istDate = formatReadableDateInTimezone(
                 new Date(booking.slot.startTimeUtc),
@@ -292,6 +404,7 @@ export function BookingsManager() {
               const istTime = `${formatIstClock(
                 booking.slot.startTimeUtc
               )} – ${formatIstClock(booking.slot.endTimeUtc)} IST`;
+              const statusBadge = getBookingStatusBadge(booking, holdStatus);
 
               return (
                 <article
@@ -308,8 +421,10 @@ export function BookingsManager() {
                           Reschedule Requested
                         </span>
                       ) : null}
-                      <span className="rounded-full border border-marigold/50 bg-parchment px-2.5 py-0.5 text-[11px] font-semibold text-kumkum">
-                        {STATUS_LABELS[booking.status]}
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusBadge.className}`}
+                      >
+                        {statusBadge.label}
                       </span>
                     </div>
                   </div>
@@ -370,7 +485,7 @@ export function BookingsManager() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-subtle">
-                  {filteredBookings.map((booking) => {
+                  {filteredBookings.map(({ booking, holdStatus }) => {
                     const client = clientById.get(booking.clientId);
                     const istDate = formatReadableDateInTimezone(
                       new Date(booking.slot.startTimeUtc),
@@ -379,6 +494,10 @@ export function BookingsManager() {
                     const istTime = `${formatIstClock(
                       booking.slot.startTimeUtc
                     )} – ${formatIstClock(booking.slot.endTimeUtc)} IST`;
+                    const statusBadge = getBookingStatusBadge(
+                      booking,
+                      holdStatus
+                    );
 
                     return (
                       <tr
@@ -390,8 +509,10 @@ export function BookingsManager() {
                             {booking.bookingReference}
                           </p>
                           <div className="mt-1 flex flex-wrap gap-1.5">
-                            <span className="inline-flex rounded-full border border-marigold/50 bg-parchment px-2.5 py-0.5 text-[11px] font-semibold text-kumkum">
-                              {STATUS_LABELS[booking.status]}
+                            <span
+                              className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusBadge.className}`}
+                            >
+                              {statusBadge.label}
                             </span>
                             {booking.rescheduleRequest ? (
                               <span className="inline-flex rounded-full border border-[#C88A2B] bg-[#F3ECE1] px-2.5 py-0.5 text-[11px] font-semibold text-[#7A1C1C]">

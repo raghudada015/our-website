@@ -10,7 +10,11 @@ import {
   formatServicePriceLabel,
   getConsultationSessionLabel,
 } from "@/lib/currency";
-import { openRazorpayCheckout } from "@/lib/razorpayClient";
+import { ACHARYA_PROFILE } from "@/lib/mockData";
+import {
+  openRazorpayCheckout,
+  RazorpayCheckoutError,
+} from "@/lib/razorpayClient";
 import type {
   Booking,
   ComputedSlot,
@@ -32,8 +36,18 @@ interface StepReviewPayProps {
   onConfirmed: (booking: Booking, payment: Payment) => void;
 }
 
+type CheckoutFeedbackState = {
+  kind:
+    | "dismissed"
+    | "payment_failed"
+    | "slot_conflict"
+    | "international_disabled";
+  title: string;
+  message: string;
+} | null;
+
 const MODE_LABELS: Record<DeliveryMode, string> = {
-  online_video: "Online Video (Zoom / WhatsApp)",
+  online_video: "Online Video (Google Meet / WhatsApp)",
   online_audio: "Online Audio Call",
   in_person_temple: "In-Person Consultation",
   in_person_residence: "In-Person Residence / Site Visit",
@@ -53,13 +67,13 @@ const INR_METHODS: ReadonlyArray<{
 }> = [
   {
     id: "upi",
-    title: "UPI (GPay / PhonePe / Paytm)",
-    subtitle: "Powered by Razorpay — Ready for Live Keys",
+    title: "Instant UPI",
+    subtitle: "Instant UPI • GPay, PhonePe, Paytm, BHIM",
   },
   {
     id: "card",
-    title: "Indian Debit / Credit Card / NetBanking",
-    subtitle: "Powered by Razorpay — Ready for Live Keys",
+    title: "Cards & NetBanking",
+    subtitle: "Debit / Credit Cards & NetBanking via Razorpay",
   },
 ];
 
@@ -70,13 +84,13 @@ const USD_METHODS: ReadonlyArray<{
 }> = [
   {
     id: "card",
-    title: "International Card (Visa / Mastercard / Amex)",
-    subtitle: "Razorpay International / Stripe Ready",
+    title: "International Card (USD)",
+    subtitle: "International Visa / Mastercard (USD) via Razorpay",
   },
   {
     id: "apple_pay",
-    title: "Global Wallet / Express Pay",
-    subtitle: "Razorpay International / Stripe Ready",
+    title: "Express Wallet / Card (USD)",
+    subtitle: "International Visa / Mastercard & Digital Wallets via Razorpay",
   },
 ];
 
@@ -106,7 +120,8 @@ export function StepReviewPay({
   const [agreedToPolicy, setAgreedToPolicy] = useState(false);
   const [policyError, setPolicyError] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [conflictError, setConflictError] = useState<string | null>(null);
+  const [checkoutFeedback, setCheckoutFeedback] =
+    useState<CheckoutFeedbackState>(null);
 
   const isIndiaRegion = currency === "INR";
   const checkoutCurrency: "INR" | "USD" = isIndiaRegion ? "INR" : "USD";
@@ -120,7 +135,7 @@ export function StepReviewPay({
   const activePaymentMethod = isIndiaRegion ? inrMethod : usdMethod;
 
   const handleConfirmAndPay = async () => {
-    setConflictError(null);
+    setCheckoutFeedback(null);
 
     if (!agreedToPolicy) {
       setPolicyError(true);
@@ -173,54 +188,96 @@ export function StepReviewPay({
               .join(" | "),
           }
         : {
-          birthDate: intakeData.dateOfBirth,
-          birthTime: intakeData.isBirthTimeUnknown
-            ? undefined
-            : intakeData.timeOfBirth || undefined,
-          isBirthTimeExact: !intakeData.isBirthTimeUnknown,
-          birthPlace: intakeData.placeOfBirth,
-          partnerName: intakeData.partnerName || undefined,
-          partnerBirthDate: intakeData.partnerDateOfBirth || undefined,
-          partnerBirthTime: intakeData.partnerTimeOfBirth || undefined,
-          partnerBirthPlace: intakeData.partnerPlaceOfBirth || undefined,
-          questions:
-            intakeData.astrologyQuestions || "General Jyotish Consultation",
-        };
+            birthDate: intakeData.dateOfBirth,
+            birthTime: intakeData.isBirthTimeUnknown
+              ? undefined
+              : intakeData.timeOfBirth || undefined,
+            isBirthTimeExact: !intakeData.isBirthTimeUnknown,
+            birthPlace: intakeData.placeOfBirth,
+            partnerName: intakeData.partnerName || undefined,
+            partnerBirthDate: intakeData.partnerDateOfBirth || undefined,
+            partnerBirthTime: intakeData.partnerTimeOfBirth || undefined,
+            partnerBirthPlace: intakeData.partnerPlaceOfBirth || undefined,
+            questions:
+              intakeData.astrologyQuestions || "General Jyotish Consultation",
+          };
+
+    let activeOrderId: string | null = null;
+    let checkoutCompleted = false;
+
+    const releaseActiveHoldInBackground = (orderId: string | null) => {
+      if (!orderId) return;
+      void fetch("/api/payments/razorpay/release-hold", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ razorpayOrderId: orderId }),
+      }).catch(() => {
+        // Best-effort cleanup; expired holds release automatically after 10 minutes
+      });
+    };
+
+    const bookingRequestPayload = {
+      serviceId: service.id,
+      consultationMode: deliveryMode,
+      dateISO: slot.anchorDate,
+      startTimeIST,
+      currency: checkoutCurrency,
+      visitorTimeZone: timeZone,
+      fullName: intakeData.fullName,
+      email: intakeData.email,
+      phoneWhatsApp: intakeData.phoneWhatsApp,
+      city: cityPart || intakeData.countryCity.trim(),
+      country: countryPart || "India",
+      preferredLanguage: intakeData.preferredLanguage,
+      paymentMethod: activePaymentMethod,
+      intakeData: payloadIntakeData,
+    };
 
     try {
-      // Step 1: Initialize Razorpay / Demo Order on server (authoritative fee & slot check)
+      // Step 1: Initialize Razorpay / Demo Order on server (locks 10-minute slot hold)
       const orderRes = await fetch("/api/payments/razorpay/order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          serviceId: service.id,
-          currency: checkoutCurrency,
-          dateISO: slot.anchorDate,
-          startTimeIST,
-          consultationMode: deliveryMode,
-          visitorTimeZone: timeZone,
-        }),
+        body: JSON.stringify(bookingRequestPayload),
       });
 
       const orderJson = (await orderRes.json()) as {
         ok?: boolean;
         error?: string;
+        code?: string;
         mode?: "live" | "demo";
         keyId?: string | null;
         orderId?: string;
+        bookingRef?: string;
+        holdExpiresAt?: string | null;
         amountSubunit?: number;
         currency?: "INR" | "USD";
         serviceTitle?: string;
       };
 
       if (!orderRes.ok || !orderJson.ok || !orderJson.orderId) {
-        setConflictError(
-          orderJson.error ||
-            "This sacred slot is no longer available. Please select another time."
-        );
+        if (orderJson.code === "INTERNATIONAL_PAYMENTS_DISABLED") {
+          setCheckoutFeedback({
+            kind: "international_disabled",
+            title: "International USD Notice",
+            message:
+              orderJson.error ||
+              "International USD checkout is currently unavailable. Please switch to INR (₹) or contact the desk on WhatsApp.",
+          });
+        } else {
+          setCheckoutFeedback({
+            kind: "slot_conflict",
+            title: "Slot Unavailable",
+            message:
+              orderJson.error ||
+              "This sacred slot is no longer available. Please select another time.",
+          });
+        }
         setIsSubmitting(false);
         return;
       }
+
+      activeOrderId = orderJson.orderId;
 
       // Step 2: Open live Razorpay checkout or synthesize demo payment proof
       let proof: {
@@ -236,12 +293,20 @@ export function StepReviewPay({
           amountSubunit: orderJson.amountSubunit ?? 0,
           currency: orderJson.currency ?? checkoutCurrency,
           serviceTitle: orderJson.serviceTitle ?? service.title,
+          preferredMethod: activePaymentMethod === "upi" ? "upi" : "card",
+          notes: {
+            bookingRef: orderJson.bookingRef ?? "",
+            serviceId: service.id,
+            dateISO: slot.anchorDate,
+            startTimeIST,
+          },
           prefill: {
             name: intakeData.fullName,
             email: intakeData.email,
             contact: intakeData.phoneWhatsApp,
           },
         });
+        checkoutCompleted = true;
       } else {
         proof = {
           razorpayOrderId: orderJson.orderId,
@@ -250,25 +315,12 @@ export function StepReviewPay({
         };
       }
 
-      // Step 3: Verify payment signature & persist booking on server
+      // Step 3: Verify payment signature & promote held booking on server
       const verifyRes = await fetch("/api/payments/razorpay/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          serviceId: service.id,
-          consultationMode: deliveryMode,
-          dateISO: slot.anchorDate,
-          startTimeIST,
-          currency: checkoutCurrency,
-          visitorTimeZone: timeZone,
-          fullName: intakeData.fullName,
-          email: intakeData.email,
-          phoneWhatsApp: intakeData.phoneWhatsApp,
-          city: cityPart || intakeData.countryCity.trim(),
-          country: countryPart || "India",
-          preferredLanguage: intakeData.preferredLanguage,
-          paymentMethod: activePaymentMethod,
-          intakeData: payloadIntakeData,
+          ...bookingRequestPayload,
           razorpayOrderId: proof.razorpayOrderId,
           razorpayPaymentId: proof.razorpayPaymentId,
           razorpaySignature: proof.razorpaySignature,
@@ -288,48 +340,144 @@ export function StepReviewPay({
         !verifyJson.booking ||
         !verifyJson.payment
       ) {
-        setConflictError(
-          verifyJson.error ||
-            "Unable to verify payment and confirm slot. Please try again."
-        );
+        if (!checkoutCompleted) {
+          releaseActiveHoldInBackground(activeOrderId);
+        }
+        setCheckoutFeedback({
+          kind: checkoutCompleted ? "payment_failed" : "slot_conflict",
+          title: checkoutCompleted
+            ? "Verification Pending"
+            : "Unable to Confirm Slot",
+          message:
+            verifyJson.error ||
+            "Unable to verify payment and confirm slot. Please try again.",
+        });
         setIsSubmitting(false);
         return;
       }
 
+      checkoutCompleted = true;
       ingestServerBooking(verifyJson.booking, verifyJson.payment);
       setIsSubmitting(false);
       onConfirmed(verifyJson.booking, verifyJson.payment);
     } catch (err) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : "Unable to complete checkout right now. Please try again.";
-      setConflictError(msg);
+      if (activeOrderId && !checkoutCompleted) {
+        releaseActiveHoldInBackground(activeOrderId);
+      }
+
+      if (err instanceof RazorpayCheckoutError) {
+        if (err.code === "MODAL_DISMISSED") {
+          setCheckoutFeedback({
+            kind: "dismissed",
+            title: "Payment Window Closed",
+            message:
+              "You closed the payment window before completing checkout. No amount was deducted, your slot hold was released cleanly, and all your intake details remain saved below.",
+          });
+        } else if (err.code === "PAYMENT_FAILED") {
+          setCheckoutFeedback({
+            kind: "payment_failed",
+            title: "Payment Not Completed",
+            message: err.message,
+          });
+        } else {
+          setCheckoutFeedback({
+            kind: "payment_failed",
+            title: "Gateway Initialization Notice",
+            message: err.message,
+          });
+        }
+      } else {
+        setCheckoutFeedback({
+          kind: "slot_conflict",
+          title: "Unable to Complete Checkout",
+          message:
+            err instanceof Error
+              ? err.message
+              : "Unable to complete checkout right now. Please try again.",
+        });
+      }
       setIsSubmitting(false);
     }
   };
 
+  const isRecoverableAmber =
+    checkoutFeedback?.kind === "dismissed" ||
+    checkoutFeedback?.kind === "payment_failed";
+
   return (
     <div className="space-y-6">
-      {/* Slot Conflict Alert */}
-      {conflictError ? (
+      {/* Calm Recovery / Slot Conflict Banner */}
+      {checkoutFeedback ? (
         <div
-          role="alert"
-          className="rounded-2xl border border-kumkum bg-parchment p-5"
+          role={isRecoverableAmber ? "status" : "alert"}
+          className={`rounded-2xl border p-5 ${
+            isRecoverableAmber
+              ? "border-[#C59B27]/80 bg-[#FBF3DC]"
+              : "border-kumkum bg-parchment"
+          }`}
         >
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-kumkum">
-            Slot Unavailable
+          <p
+            className={`text-xs font-semibold uppercase tracking-[0.16em] ${
+              isRecoverableAmber ? "text-[#8A5A00]" : "text-kumkum"
+            }`}
+          >
+            {checkoutFeedback.title}
           </p>
           <p className="mt-1.5 text-sm leading-relaxed text-ink">
-            {conflictError}
+            {checkoutFeedback.message}
           </p>
-          <button
-            type="button"
-            onClick={() => onEditStep(2)}
-            className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-full border border-kumkum bg-ivory px-5 py-2 text-sm font-semibold text-kumkum transition-colors hover:border-marigold"
-          >
-            Choose Another Slot
-          </button>
+
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            {checkoutFeedback.kind === "dismissed" ||
+            checkoutFeedback.kind === "payment_failed" ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void handleConfirmAndPay()}
+                  disabled={isSubmitting}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-kumkum bg-kumkum px-5 py-2 text-sm font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover"
+                >
+                  Retry Payment
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onEditStep(2)}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#C59B27]/60 bg-ivory px-5 py-2 text-sm font-semibold text-ink transition-colors hover:border-kumkum"
+                >
+                  Change Time Slot
+                </button>
+              </>
+            ) : checkoutFeedback.kind === "international_disabled" ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleRegionCurrencyChange("INR");
+                    setCheckoutFeedback(null);
+                  }}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-kumkum bg-kumkum px-5 py-2 text-sm font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover"
+                >
+                  Switch to India (₹ INR)
+                </button>
+                <a
+                  href={ACHARYA_PROFILE.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-border-strong bg-ivory px-5 py-2 text-sm font-semibold text-ink transition-colors hover:border-marigold"
+                >
+                  WhatsApp Seva Desk ↗
+                </a>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onEditStep(2)}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-kumkum bg-ivory px-5 py-2 text-sm font-semibold text-kumkum transition-colors hover:border-marigold"
+              >
+                Choose Another Slot
+              </button>
+            )}
+          </div>
         </div>
       ) : null}
 
@@ -376,7 +524,7 @@ export function StepReviewPay({
           <div className="flex items-start justify-between gap-4 py-4">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-umber">
-                Confirmed Date &amp; Time
+                Selected Date &amp; Time
               </p>
               <p className="mt-1 text-sm font-semibold text-ink">
                 {slot.visitorDateLabel ?? slot.clientDate} •{" "}
@@ -418,8 +566,9 @@ export function StepReviewPay({
               {isVastuService ? (
                 <p className="pt-1 text-xs leading-relaxed text-umber">
                   <strong className="font-semibold text-ink">Property:</strong>{" "}
-                  {intakeData.vastuPropertyType} ({intakeData.vastuFacingDirection}
-                  ) — {intakeData.vastuPropertyLocation}
+                  {intakeData.vastuPropertyType} (
+                  {intakeData.vastuFacingDirection}) —{" "}
+                  {intakeData.vastuPropertyLocation}
                 </p>
               ) : isPalmistryService ? (
                 <p className="pt-1 text-xs leading-relaxed text-umber">
@@ -563,6 +712,36 @@ export function StepReviewPay({
             );
           })}
         </div>
+
+        {/* 10-Minute Slot Hold Reassurance */}
+        <div className="mt-4 flex items-center gap-3 rounded-xl border border-[#C59B27]/40 bg-[#FBF3DC]/70 px-4 py-3">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            className="h-5 w-5 shrink-0 text-[#9E3B24]"
+          >
+            <circle
+              cx="12"
+              cy="12"
+              r="9"
+              stroke="currentColor"
+              strokeWidth="1.6"
+            />
+            <path
+              d="M12 7.5V12L15 14"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
+          </svg>
+          <p className="text-xs leading-relaxed text-[#3E352D] sm:text-sm">
+            <strong className="font-semibold text-[#1E1B18]">
+              10-Minute Slot Hold:
+            </strong>{" "}
+            Your selected IST slot is safely reserved while you complete payment.
+          </p>
+        </div>
       </section>
 
       {/* Cancellation & Rescheduling Policy */}
@@ -624,13 +803,13 @@ export function StepReviewPay({
 
         <button
           type="button"
-          onClick={handleConfirmAndPay}
+          onClick={() => void handleConfirmAndPay()}
           disabled={isSubmitting}
           className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full border border-kumkum bg-kumkum px-7 py-3 text-sm font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover disabled:cursor-wait disabled:opacity-80 sm:flex-1 sm:max-w-md"
         >
           <span>
             {isSubmitting
-              ? "Confirming your sacred slot..."
+              ? "Securing slot & opening checkout..."
               : `Pay ${formattedFee} & Confirm Slot →`}
           </span>
         </button>

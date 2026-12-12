@@ -9,13 +9,16 @@ import {
 } from "@/lib/deskBackup";
 import { ANCHOR_TIMEZONE, formatDateISOInTimezone } from "@/lib/timezone";
 
+import type { GoogleCalendarMode } from "@/lib/types";
+
 interface HealthChecks {
   database: "supabase" | "demo-local";
   databaseReachable?: boolean | null;
-  payments: "razorpay-live-or-test" | "demo";
-  webhook: boolean;
+  paymentsMode: "live" | "test" | "demo";
+  webhookConfigured: boolean;
   email: boolean;
   adminPasscodeCustom: boolean;
+  googleCalendarMode: GoogleCalendarMode;
 }
 
 interface HealthResponse {
@@ -29,7 +32,7 @@ interface StatusCardItem {
   id: string;
   label: string;
   statusLabel: string;
-  tone: "ready" | "attention" | "error";
+  tone: "ready" | "attention" | "error" | "neutral";
   detail: string;
 }
 
@@ -47,6 +50,12 @@ function getToneClasses(tone: StatusCardItem["tone"]): {
     return {
       badge: "border-kumkum/30 bg-kumkum/10 text-kumkum",
       dot: "bg-kumkum",
+    };
+  }
+  if (tone === "neutral") {
+    return {
+      badge: "border-border-strong/60 bg-[#EAE2D3] text-umber",
+      dot: "bg-umber",
     };
   }
   return {
@@ -280,24 +289,56 @@ export function SystemReadinessCard() {
           id: "payments",
           label: "Payments (INR/USD)",
           statusLabel:
-            checks.payments === "razorpay-live-or-test"
-              ? "Razorpay Connected"
-              : "Demo Checkout",
+            checks.paymentsMode === "live"
+              ? "Razorpay Live"
+              : checks.paymentsMode === "test"
+                ? "Razorpay Test Mode"
+                : "Demo Mode",
           tone:
-            checks.payments === "razorpay-live-or-test" ? "ready" : "attention",
+            checks.paymentsMode === "live"
+              ? "ready"
+              : checks.paymentsMode === "test"
+                ? "attention"
+                : "neutral",
           detail:
-            checks.payments === "razorpay-live-or-test"
-              ? "Fixed-slot Astrology & Vastu checkout verified on server."
-              : "Simulated payment mode active for Astrology & Vastu bookings.",
+            checks.paymentsMode === "live"
+              ? "Live rzp_live_ keys active — real INR/USD checkout & holds enforced."
+              : checks.paymentsMode === "test"
+                ? "Razorpay sandbox (rzp_test_) active — switch to rzp_live_ keys before launch."
+                : "Payment gateway keys empty — simulated checkout active without real charges.",
         },
         {
           id: "webhook",
-          label: "Payment Webhook",
-          statusLabel: checks.webhook ? "Verified Secret Set" : "Not Configured",
-          tone: checks.webhook ? "ready" : "attention",
-          detail: checks.webhook
-            ? "HMAC webhook signature verification ready for async captures."
-            : "Set RAZORPAY_WEBHOOK_SECRET before accepting live online orders.",
+          label: "Razorpay Webhook (payment.captured)",
+          statusLabel: checks.webhookConfigured
+            ? "Configured"
+            : "Action Needed before Live",
+          tone: checks.webhookConfigured ? "ready" : "attention",
+          detail: checks.webhookConfigured
+            ? "HMAC webhook signature verified for payment.captured, payment.failed & refunds."
+            : "Set RAZORPAY_WEBHOOK_SECRET before live launch so mobile UPI closures still confirm.",
+        },
+        {
+          id: "gcal",
+          label: "Google Calendar Sync",
+          statusLabel:
+            checks.googleCalendarMode === "oauth"
+              ? "OAuth + Auto Meet"
+              : checks.googleCalendarMode === "service-account"
+                ? "Service Account Backup"
+                : "Local Schedule Only",
+          tone:
+            checks.googleCalendarMode === "oauth"
+              ? "ready"
+              : checks.googleCalendarMode === "service-account"
+                ? "attention"
+                : "neutral",
+          detail:
+            checks.googleCalendarMode === "oauth"
+              ? "2-way Google Calendar sync & auto Google Meet room creation active."
+              : checks.googleCalendarMode === "service-account"
+                ? "Fail-safe service account sync active (connect OAuth in Calendar tab for Meet links)."
+                : "Connect Google Calendar in Calendar tab to block busy slots & issue Meet rooms.",
         },
         {
           id: "email",
@@ -326,8 +367,8 @@ export function SystemReadinessCard() {
     checks &&
       (checks.database !== "supabase" ||
         checks.databaseReachable === false ||
-        checks.payments !== "razorpay-live-or-test" ||
-        !checks.webhook ||
+        checks.paymentsMode !== "live" ||
+        !checks.webhookConfigured ||
         !checks.email ||
         !checks.adminPasscodeCustom)
   );
@@ -484,7 +525,7 @@ export function SystemReadinessCard() {
       ) : null}
 
       {checks ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {statusItems.map((item) => {
             const toneClasses = getToneClasses(item.tone);
             return (
@@ -514,11 +555,12 @@ export function SystemReadinessCard() {
           })}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[
             "Database",
             "Payments (INR/USD)",
-            "Payment Webhook",
+            "Razorpay Webhook (payment.captured)",
+            "Google Calendar Sync",
             "Transactional Email",
             "Desk Passcode",
           ].map((label) => (
