@@ -323,14 +323,16 @@ export function Navbar() {
               </div>
             ) : null}
 
-            <MagneticGoldButton className="hidden shrink-0 md:inline-block">
-              <Link
-                href="/book"
-                className="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-kumkum bg-kumkum px-3.5 py-2 text-xs font-semibold leading-snug text-ivory shadow-[var(--shadow-subtle)] transition-all hover:border-marigold hover:bg-kumkum-hover lg:px-4 lg:text-sm"
-              >
-                {copy.nav.bookCta}
-              </Link>
-            </MagneticGoldButton>
+            <div className="hidden shrink-0 md:block">
+              <MagneticGoldButton>
+                <Link
+                  href="/book"
+                  className="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-kumkum bg-kumkum px-3.5 py-2 text-xs font-semibold leading-snug text-ivory shadow-[var(--shadow-subtle)] transition-all hover:border-marigold hover:bg-kumkum-hover lg:px-4 lg:text-sm"
+                >
+                  {copy.nav.bookCta}
+                </Link>
+              </MagneticGoldButton>
+            </div>
 
             {/* Mobile 44x44px Hamburger Button */}
             <button
@@ -420,95 +422,6 @@ export function Navbar() {
 
               {/* Scrollable Visual Card-Grid App Sheet */}
               <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
-                {/* Quick Actions Dock (Book Slot, All Services, WhatsApp) */}
-                <div>
-                  <p className="font-ceremonial-eyebrow mb-2 px-0.5 text-[10px] font-bold text-marigold">
-                    Quick Actions
-                  </p>
-                  <div
-                    className="grid grid-cols-3 gap-1.5 rounded-2xl border border-[#C59B27]/50 bg-[#1A120E] p-1.5"
-                    style={{ boxShadow: "var(--shadow-temple-dark)" }}
-                  >
-                    <Link
-                      href="/book"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="inline-flex min-h-[46px] flex-col items-center justify-center gap-1 rounded-xl border border-[#D9B343]/55 bg-gradient-to-br from-[#9E3B24] to-[#7A2715] px-2 py-2 text-[11px] font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-colors hover:from-[#822E1A] hover:to-[#651E0F]"
-                    >
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        className="h-4 w-4 shrink-0 text-[#F0D278]"
-                      >
-                        <rect
-                          x="3"
-                          y="4.5"
-                          width="14"
-                          height="12.5"
-                          rx="2"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                        />
-                        <path
-                          d="M6.5 2.75V5.5M13.5 2.75V5.5M3 8.25H17"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                      <span className="truncate">Book Slot</span>
-                    </Link>
-
-                    <Link
-                      href="/services"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={`inline-flex min-h-[46px] flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-semibold transition-colors ${
-                        pathname === "/services"
-                          ? "border-[#D9B343] bg-[#281712] text-[#F0D278]"
-                          : "border-[#C59B27]/35 bg-[#281712]/80 text-[#FAF6F0] hover:border-[#D9B343]"
-                      }`}
-                    >
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        className="h-4 w-4 shrink-0 text-[#D9B343]"
-                      >
-                        <rect
-                          x="3"
-                          y="3"
-                          width="14"
-                          height="14"
-                          rx="2"
-                          stroke="currentColor"
-                          strokeWidth="1.4"
-                        />
-                        <polygon
-                          points="10,3 17,10 10,17 3,10"
-                          stroke="#FAF6F0"
-                          strokeOpacity="0.7"
-                          strokeWidth="1.2"
-                        />
-                      </svg>
-                      <span className="truncate">All Services</span>
-                    </Link>
-
-                    <a
-                      href={WHATSAPP_DESK_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="inline-flex min-h-[46px] flex-col items-center justify-center gap-1 rounded-xl border border-[#C59B27]/35 bg-[#281712]/80 px-2 py-2 text-[11px] font-semibold text-[#FAF6F0] transition-colors hover:border-[#D9B343]"
-                    >
-                      <SocialBrandIcon
-                        platform="whatsapp"
-                        className="h-4 w-4 shrink-0"
-                      />
-                      <span className="truncate">WhatsApp</span>
-                    </a>
-                  </div>
-                </div>
-
                 {/* Top 2 Flagship Fast-Book Tiles */}
                 <div>
                   <p className="font-ceremonial-eyebrow mb-2 px-0.5 text-[10px] font-bold text-marigold">

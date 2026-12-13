@@ -143,9 +143,8 @@ export function SacredTabPill({
       aria-selected={role === "tab" ? isActive : undefined}
       aria-pressed={role === "button" ? isActive : undefined}
       onClick={onClick}
-      className={`relative inline-flex cursor-pointer items-center justify-center whitespace-nowrap transition-colors ${radiusClassName} ${
-        isActive ? activeTextClassName : inactiveClassName
-      } ${className}`}
+      className={`relative inline-flex cursor-pointer items-center justify-center whitespace-nowrap transition-colors ${radiusClassName} ${isActive ? activeTextClassName : inactiveClassName
+        } ${className}`}
     >
       {isActive ? (
         <motion.span
@@ -260,11 +259,10 @@ export function MobileCarouselDots({
             className="inline-flex h-7 min-w-[20px] cursor-pointer items-center justify-center px-1"
           >
             <span
-              className={`block h-1.5 rounded-full transition-all duration-300 ${
-                isCurrent
-                  ? "w-5 bg-[#C59B27]"
-                  : "w-1.5 bg-[#C59B27]/35 hover:bg-[#C59B27]/60"
-              }`}
+              className={`block h-1.5 rounded-full transition-all duration-300 ${isCurrent
+                ? "w-5 bg-[#C59B27]"
+                : "w-1.5 bg-[#C59B27]/35 hover:bg-[#C59B27]/60"
+                }`}
             />
           </button>
         );
@@ -321,13 +319,19 @@ export function MagneticGoldButton({
     y.set(0);
   }, [x, y]);
 
+  const hasExplicitDisplay = /\b(hidden|block|inline-block|flex|inline-flex|grid)\b/.test(
+    className
+  );
+
   return (
     <motion.div
       ref={containerRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={prefersReduced ? undefined : { x: springX, y: springY }}
-      className={`group/mag relative inline-block will-change-transform ${className}`}
+      className={`group/mag relative will-change-transform ${
+        hasExplicitDisplay ? "" : "inline-block "
+      }${className}`}
     >
       <span
         aria-hidden="true"
