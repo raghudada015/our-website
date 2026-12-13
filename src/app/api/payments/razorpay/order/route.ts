@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { connection, type NextRequest } from "next/server";
 import { apiError, apiOk, isValidIsoDate, sanitizeTimeZone } from "@/lib/apiResponse";
 import {
@@ -135,7 +136,7 @@ export async function POST(request: NextRequest) {
     const bookingRef = generateBookingRef();
     const isLive = isRazorpayConfigured();
 
-    let orderId = `order_demo_${Date.now()}`;
+    let orderId = `order_demo_${Date.now().toString(36)}_${randomBytes(4).toString("hex")}`;
     let keyId: string | null = null;
 
     if (isLive) {

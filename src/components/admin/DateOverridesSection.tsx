@@ -9,6 +9,7 @@ import {
   istDateTimeToUtc,
 } from "@/lib/timezone";
 import type { TimeWindow } from "@/lib/types";
+import { AdminMutationBanner } from "./AdminMutationBanner";
 
 export function DateOverridesSection() {
   const { overrides, upsertDateOverride, removeDateOverride } = useAppStore();
@@ -21,14 +22,17 @@ export function DateOverridesSection() {
   const [reason, setReason] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [busyDateISO, setBusyDateISO] = useState<string | null>(null);
 
   const sortedOverrides = useMemo(
     () => [...overrides].sort((a, b) => a.date.localeCompare(b.date)),
     [overrides]
   );
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSaving) return;
     setErrorMsg(null);
     setSavedMsg(null);
 
@@ -61,7 +65,8 @@ export function DateOverridesSection() {
       }
     }
 
-    upsertDateOverride({
+    setIsSaving(true);
+    const result = await upsertDateOverride({
       id: `ovr-${dateISO}`,
       date: dateISO,
       anchorTimezone: ANCHOR_TIMEZONE,
@@ -73,11 +78,34 @@ export function DateOverridesSection() {
       isUnavailable: isFullDayClosed,
       customWindows: isFullDayClosed ? undefined : customWindows,
     });
+    setIsSaving(false);
 
+    if (!result.ok) {
+      setErrorMsg(
+        result.error ?? "Unable to save date override to Supabase. Retry."
+      );
+      return;
+    }
+
+    const savedDateLabel = dateISO;
     setDateISO("");
     setReason("");
-    setSavedMsg("Override Saved ✓");
-    window.setTimeout(() => setSavedMsg(null), 3000);
+    setSavedMsg(`Date override for ${savedDateLabel} saved.`);
+  };
+
+  const handleRemoveOverride = async (targetDateISO: string) => {
+    setErrorMsg(null);
+    setSavedMsg(null);
+    setBusyDateISO(targetDateISO);
+    const result = await removeDateOverride(targetDateISO);
+    setBusyDateISO(null);
+    if (!result.ok) {
+      setErrorMsg(
+        result.error ?? `Unable to remove date override for ${targetDateISO}.`
+      );
+      return;
+    }
+    setSavedMsg(`Removed override for ${targetDateISO}.`);
   };
 
   return (
@@ -101,20 +129,19 @@ export function DateOverridesSection() {
         </p>
       </div>
 
+      <AdminMutationBanner
+        successMessage={savedMsg}
+        errorMessage={errorMsg}
+        onDismissSuccess={() => setSavedMsg(null)}
+        onDismissError={() => setErrorMsg(null)}
+      />
+
       {/* Add / Update Override Form */}
       <form
-        onSubmit={handleSubmit}
+        onSubmit={(e) => void handleSubmit(e)}
         noValidate
         className="space-y-4 rounded-2xl border border-border-subtle bg-ivory p-5"
       >
-        {errorMsg ? (
-          <div
-            role="alert"
-            className="rounded-xl border border-kumkum bg-parchment px-4 py-3 text-xs font-semibold text-kumkum sm:text-sm"
-          >
-            {errorMsg}
-          </div>
-        ) : null}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
@@ -273,16 +300,11 @@ export function DateOverridesSection() {
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <button
             type="submit"
-            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-kumkum bg-kumkum px-5 py-2 text-xs font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover sm:text-sm"
+            disabled={isSaving}
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-kumkum bg-kumkum px-5 py-2 text-xs font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
           >
-            Save Override
+            {isSaving ? "Saving..." : "Save Override"}
           </button>
-
-          {savedMsg ? (
-            <span className="text-xs font-semibold text-kumkum sm:text-sm">
-              {savedMsg}
-            </span>
-          ) : null}
         </div>
       </form>
 
@@ -334,10 +356,11 @@ export function DateOverridesSection() {
 
                   <button
                     type="button"
-                    onClick={() => removeDateOverride(override.date)}
-                    className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-border-strong bg-parchment/60 px-4 py-1.5 text-xs font-semibold text-kumkum transition-colors hover:border-kumkum hover:bg-ivory"
+                    onClick={() => void handleRemoveOverride(override.date)}
+                    disabled={busyDateISO === override.date}
+                    className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-border-strong bg-parchment/60 px-4 py-1.5 text-xs font-semibold text-kumkum transition-colors hover:border-kumkum hover:bg-ivory disabled:opacity-50"
                   >
-                    Remove
+                    {busyDateISO === override.date ? "Removing..." : "Remove"}
                   </button>
                 </li>
               );

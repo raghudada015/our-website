@@ -10,9 +10,8 @@ import {
   useSafeReducedMotion,
 } from "@/components/ui/MotionPrimitives";
 import {
-  KundliChartArtwork,
+  ConsultationServiceArtwork,
   MorpankhPothiArtwork,
-  VastuMandalaArtwork,
 } from "@/components/ui/SacredIllustrations";
 import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
 import {
@@ -21,6 +20,12 @@ import {
   SACRED_COPY,
 } from "@/lib/i18n";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
+import {
+  formatDualFeePair,
+  getActiveConsultations,
+  getConsultationFeeRangeLabel,
+  getFlagshipServices,
+} from "@/lib/serviceHelpers";
 import { useDrawerBehavior } from "@/lib/useDrawerBehavior";
 import { useAppStore } from "./AppStoreProvider";
 import { NavbarBrandLockup } from "./NavbarBrandLockup";
@@ -52,7 +57,7 @@ const EXPLORE_SANCTUARY_LINKS: ReadonlyArray<{
   {
     href: "/services",
     title: "Services & Fees",
-    subtitle: "Kundli, Milan, Vastu & Palmistry • ₹501 / $25",
+    subtitle: "Kundli, Milan, Vastu, Pujas & Katha",
     kind: "services",
   },
   {
@@ -176,11 +181,27 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const prefersReduced = useSafeReducedMotion();
   const { currency, setCurrency, timezoneShort } = usePreferences();
-  const { locale, setLocale, preferredCurrency, setPreferredCurrency } =
-    useAppStore();
+  const {
+    services,
+    locale,
+    setLocale,
+    preferredCurrency,
+    setPreferredCurrency,
+  } = useAppStore();
   const copy = SACRED_COPY[locale];
 
   const activeCurrency = preferredCurrency || currency;
+
+  const activeConsultations = getActiveConsultations(services);
+  const { flagshipList, secondaryList } = getFlagshipServices(services);
+  const fastBookTiles = [...flagshipList, ...secondaryList].slice(0, 2);
+  const consultationsRangeLabel = getConsultationFeeRangeLabel(
+    activeConsultations,
+    activeCurrency
+  );
+  const servicesNavSubtitle = consultationsRangeLabel
+    ? `Consultations (${consultationsRangeLabel}) • Yagnas & Pujas`
+    : "Yagnas, Pujas & Bhagwat Katha Inquiries";
 
   const selectCurrency = (next: DisplayCurrency) => {
     setCurrency(next);
@@ -423,58 +444,78 @@ export function Navbar() {
               {/* Scrollable Visual Card-Grid App Sheet */}
               <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
                 {/* Top 2 Flagship Fast-Book Tiles */}
-                <div>
-                  <p className="font-ceremonial-eyebrow mb-2 px-0.5 text-[10px] font-bold text-marigold">
-                    Flagship Fast-Book
-                  </p>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <Link
-                      href="/book?service=complete-janma-kundli-life-guidance"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="temple-card-dark flex min-h-[104px] flex-col justify-between rounded-2xl p-3.5 transition-transform active:scale-[0.99]"
+                {fastBookTiles.length > 0 ? (
+                  <div>
+                    <p className="font-ceremonial-eyebrow mb-2 px-0.5 text-[10px] font-bold text-marigold">
+                      Flagship Fast-Book
+                    </p>
+                    <div
+                      className={`grid gap-2.5 ${
+                        fastBookTiles.length === 1 ? "grid-cols-1" : "grid-cols-2"
+                      }`}
                     >
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#C59B27]/40 bg-[#FAF6F0]">
-                          <KundliChartArtwork className="h-6 w-6" />
-                        </span>
-                        <span className="rounded-full bg-[#C59B27]/20 px-2 py-0.5 text-[10px] font-bold tabular-nums text-[#F0D278]">
-                          ₹501 / $25
-                        </span>
-                      </div>
-                      <div className="mt-2.5">
-                        <p className="font-display text-base font-semibold leading-tight text-[#FAF6F0]">
-                          Janma Kundli
-                        </p>
-                        <p className="mt-0.5 text-[10px] text-[#D5C5B2]">
-                          Flagship Reading →
-                        </p>
-                      </div>
-                    </Link>
-
-                    <Link
-                      href="/book?service=home-commercial-vastu-shastra-consultation"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="temple-card-ivory flex min-h-[104px] flex-col justify-between rounded-2xl p-3.5 transition-transform active:scale-[0.99]"
-                    >
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#C59B27]/45 bg-[#FAF6F0]">
-                          <VastuMandalaArtwork className="h-6 w-6" />
-                        </span>
-                        <span className="rounded-full bg-[#9E3B24]/12 px-2 py-0.5 text-[10px] font-bold tabular-nums text-kumkum">
-                          ₹2,100 / $51
-                        </span>
-                      </div>
-                      <div className="mt-2.5">
-                        <p className="font-display text-base font-semibold leading-tight text-ink">
-                          Vastu Shastra
-                        </p>
-                        <p className="mt-0.5 text-[10px] text-umber">
-                          Floor-Plan Review →
-                        </p>
-                      </div>
-                    </Link>
+                      {fastBookTiles.map((tile, idx) => {
+                        const isDarkTile = idx === 0;
+                        const feeBadge = formatDualFeePair(
+                          tile,
+                          activeCurrency === "GBP" ? "GBP" : "USD"
+                        );
+                        return (
+                          <Link
+                            key={tile.id}
+                            href={`/book?service=${tile.slug}`}
+                            onClick={() => setMobileMenuOpen(false)}
+                            className={`${
+                              isDarkTile ? "temple-card-dark" : "temple-card-ivory"
+                            } flex min-h-[104px] flex-col justify-between rounded-2xl p-3.5 transition-transform active:scale-[0.99]`}
+                          >
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span
+                                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border bg-[#FAF6F0] ${
+                                  isDarkTile
+                                    ? "border-[#C59B27]/40"
+                                    : "border-[#C59B27]/45"
+                                }`}
+                              >
+                                <ConsultationServiceArtwork
+                                  service={tile}
+                                  className="h-6 w-6"
+                                />
+                              </span>
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
+                                  isDarkTile
+                                    ? "bg-[#C59B27]/20 text-[#F0D278]"
+                                    : "bg-[#9E3B24]/12 text-kumkum"
+                                }`}
+                              >
+                                {feeBadge}
+                              </span>
+                            </div>
+                            <div className="mt-2.5">
+                              <p
+                                className={`line-clamp-2 font-display text-sm font-semibold leading-tight sm:text-base ${
+                                  isDarkTile ? "text-[#FAF6F0]" : "text-ink"
+                                }`}
+                              >
+                                {tile.title}
+                              </p>
+                              <p
+                                className={`mt-0.5 text-[10px] ${
+                                  isDarkTile ? "text-[#D5C5B2]" : "text-umber"
+                                }`}
+                              >
+                                {tile.durationMinutes > 0
+                                  ? `${tile.durationMinutes} min • Book →`
+                                  : "Book Slot →"}
+                              </p>
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
+                ) : null}
 
                 {/* Explore Sanctuary Vertical Navigation List */}
                 <nav aria-label="Mobile navigation">
@@ -484,6 +525,10 @@ export function Navbar() {
                   <div className="space-y-2">
                     {EXPLORE_SANCTUARY_LINKS.map((item) => {
                       const active = isActiveRoute(pathname, item.href);
+                      const subtitleText =
+                        item.kind === "services"
+                          ? servicesNavSubtitle
+                          : item.subtitle;
                       return (
                         <Link
                           key={item.href}
@@ -508,7 +553,7 @@ export function Navbar() {
                               {item.title}
                             </span>
                             <span className="mt-0.5 block text-[11px] leading-snug text-umber">
-                              {item.subtitle}
+                              {subtitleText}
                             </span>
                           </span>
                           <span

@@ -165,15 +165,25 @@ export function BookingFlowClient() {
     null
   );
 
+  const effectiveSelectedServiceId =
+    selectedServiceId || initialFixedService?.id || "";
+
+  const effectiveSelectedMode =
+    selectedMode ??
+    (effectiveSelectedServiceId &&
+    effectiveSelectedServiceId === initialFixedService?.id
+      ? resolveDefaultMode(initialFixedService)
+      : null);
+
   const selectedService = useMemo(
     () =>
       services.find(
         (item) =>
-          item.id === selectedServiceId &&
+          item.id === effectiveSelectedServiceId &&
           item.isActive &&
           isFixedSlotService(item)
       ) ?? null,
-    [services, selectedServiceId]
+    [services, effectiveSelectedServiceId]
   );
 
   const activeConfirmedBooking = useMemo(() => {
@@ -263,7 +273,7 @@ export function BookingFlowClient() {
     }
   };
 
-  const canContinueStep1 = Boolean(selectedService && selectedMode);
+  const canContinueStep1 = Boolean(selectedService && effectiveSelectedMode);
   const canContinueStep2 = Boolean(selectedService && selectedSlot);
 
   const goToStep = (nextStep: BookingStepNumber) => {
@@ -368,7 +378,7 @@ export function BookingFlowClient() {
           <div className="lg:hidden">
             <BookingSummaryCard
               selectedService={selectedService}
-              selectedMode={selectedMode}
+              selectedMode={effectiveSelectedMode}
               selectedDateLabel={selectedDateISO}
               selectedSlot={selectedSlot}
             />
@@ -379,8 +389,8 @@ export function BookingFlowClient() {
             {step === 1 ? (
               <div>
                 <StepServiceSelect
-                  selectedServiceId={selectedServiceId}
-                  selectedMode={selectedMode}
+                  selectedServiceId={effectiveSelectedServiceId}
+                  selectedMode={effectiveSelectedMode}
                   onSelectService={handleSelectService}
                   onSelectMode={setSelectedMode}
                   nonFixedNoticeServiceTitle={nonFixedNoticeServiceTitle}
@@ -402,7 +412,7 @@ export function BookingFlowClient() {
               <div>
                 <StepDateTimeSelect
                   service={selectedService}
-                  selectedMode={selectedMode}
+                  selectedMode={effectiveSelectedMode}
                   selectedDateISO={selectedDateISO}
                   selectedSlot={selectedSlot}
                   onSelectDate={handleSelectDate}
@@ -440,11 +450,11 @@ export function BookingFlowClient() {
               />
             ) : step === 4 &&
               selectedService &&
-              selectedMode &&
+              effectiveSelectedMode &&
               selectedSlot ? (
               <StepReviewPay
                 service={selectedService}
-                deliveryMode={selectedMode}
+                deliveryMode={effectiveSelectedMode}
                 slot={selectedSlot}
                 intakeData={intakeData}
                 onEditStep={(target) => setStep(target)}
@@ -458,7 +468,7 @@ export function BookingFlowClient() {
           <div className="hidden lg:col-span-4 lg:block">
             <BookingSummaryCard
               selectedService={selectedService}
-              selectedMode={selectedMode}
+              selectedMode={effectiveSelectedMode}
               selectedDateLabel={selectedDateISO}
               selectedSlot={selectedSlot}
             />

@@ -14,6 +14,7 @@ import type {
   GoogleCalendarStatus,
 } from "@/lib/types";
 import { WeeklyScheduleEditor } from "./WeeklyScheduleEditor";
+import { AdminMutationBanner } from "./AdminMutationBanner";
 
 interface UnifiedDeskCalendarProps {
   todayIstISO: string;
@@ -135,7 +136,10 @@ export function UnifiedDeskCalendar({
   const [blockEndDate, setBlockEndDate] = useState(todayIstISO);
   const [blockNotes, setBlockNotes] = useState("");
   const [blockError, setBlockError] = useState<string | null>(null);
+  const [agendaBlockError, setAgendaBlockError] = useState<string | null>(null);
   const [blockFeedback, setBlockFeedback] = useState<string | null>(null);
+  const [isSavingBlock, setIsSavingBlock] = useState(false);
+  const [busyBlockId, setBusyBlockId] = useState<string | null>(null);
 
   const monthMeta = useMemo(
     () => getMonthRangeISO(viewYear, viewMonth),
@@ -348,9 +352,11 @@ export function UnifiedDeskCalendar({
     }
   };
 
-  const handleAddPanditBlock = (event: FormEvent<HTMLFormElement>) => {
+  const handleAddPanditBlock = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSavingBlock) return;
     setBlockError(null);
+    setAgendaBlockError(null);
     setBlockFeedback(null);
 
     const trimmedTitle = blockTitle.trim();
@@ -373,7 +379,8 @@ export function UnifiedDeskCalendar({
       }
     }
 
-    addBlockedRange({
+    setIsSavingBlock(true);
+    const result = await addBlockedRange({
       title: trimmedTitle,
       reasonType: blockReasonType,
       startDate: selectedDateISO,
@@ -387,6 +394,14 @@ export function UnifiedDeskCalendar({
       isPublicOnCalendar: false,
       notes: blockNotes.trim() || undefined,
     });
+    setIsSavingBlock(false);
+
+    if (!result.ok) {
+      setBlockError(
+        result.error ?? "Unable to save calendar block to Supabase."
+      );
+      return;
+    }
 
     setBlockNotes("");
     setIsBlockFormOpen(false);
@@ -403,6 +418,25 @@ export function UnifiedDeskCalendar({
         void loadGoogleStatusAndEvents();
       }, 900);
     }
+  };
+
+  const handleRemoveAgendaBlock = async (
+    blockId: string,
+    blockTitleLabel: string,
+    prefix: string
+  ) => {
+    setAgendaBlockError(null);
+    setBlockFeedback(null);
+    setBusyBlockId(blockId);
+    const result = await removeBlockedRange(blockId);
+    setBusyBlockId(null);
+    if (!result.ok) {
+      setAgendaBlockError(
+        result.error ?? `Unable to update "${blockTitleLabel}" in Supabase.`
+      );
+      return;
+    }
+    setBlockFeedback(`${prefix} "${blockTitleLabel}".`);
   };
 
   const handleDisconnectGoogle = async () => {
@@ -802,19 +836,17 @@ export function UnifiedDeskCalendar({
               </button>
             </div>
 
-            {blockFeedback ? (
-              <div
-                role="status"
-                className="rounded-lg border border-[#2D6A4F]/40 bg-[#2D6A4F]/10 px-3.5 py-2.5 text-xs font-medium text-[#1B4332]"
-              >
-                {blockFeedback}
-              </div>
-            ) : null}
+            <AdminMutationBanner
+              successMessage={blockFeedback}
+              errorMessage={agendaBlockError}
+              onDismissSuccess={() => setBlockFeedback(null)}
+              onDismissError={() => setAgendaBlockError(null)}
+            />
 
             {/* Inline Quick Block / Event Form for Panditji */}
             {isBlockFormOpen ? (
               <form
-                onSubmit={handleAddPanditBlock}
+                onSubmit={(e) => void handleAddPanditBlock(e)}
                 className="space-y-3 rounded-xl border border-marigold bg-ivory p-3.5"
               >
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-kumkum">
@@ -956,9 +988,12 @@ export function UnifiedDeskCalendar({
 
                 <button
                   type="submit"
-                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-kumkum bg-kumkum px-4 py-2 text-xs font-semibold text-ivory hover:bg-kumkum-hover"
+                  disabled={isSavingBlock}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-kumkum bg-kumkum px-4 py-2 text-xs font-semibold text-ivory hover:bg-kumkum-hover disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Save &amp; Block on Calendar ✓
+                  {isSavingBlock
+                    ? "Saving to Live Site..."
+                    : "Save & Block on Calendar ✓"}
                 </button>
               </form>
             ) : null}
@@ -1045,10 +1080,17 @@ export function UnifiedDeskCalendar({
                           ) : null}
                           <button
                             type="button"
-                            onClick={() => removeBlockedRange(blk.id)}
-                            className="inline-flex min-h-[38px] items-center rounded-lg border border-kumkum/35 bg-ivory px-2.5 text-xs font-semibold text-kumkum hover:border-kumkum"
+                            onClick={() =>
+                              void handleRemoveAgendaBlock(
+                                blk.id,
+                                blk.title,
+                                "Unlocked date block"
+                              )
+                            }
+                            disabled={busyBlockId === blk.id}
+                            className="inline-flex min-h-[38px] items-center rounded-lg border border-kumkum/35 bg-ivory px-2.5 text-xs font-semibold text-kumkum hover:border-kumkum disabled:opacity-50"
                           >
-                            Unlock
+                            {busyBlockId === blk.id ? "..." : "Unlock"}
                           </button>
                         </div>
                       </div>
@@ -1080,10 +1122,17 @@ export function UnifiedDeskCalendar({
                         </div>
                         <button
                           type="button"
-                          onClick={() => removeBlockedRange(blk.id)}
-                          className="inline-flex min-h-[38px] shrink-0 items-center rounded-lg border border-kumkum/35 bg-ivory px-2.5 text-xs font-semibold text-kumkum hover:border-kumkum"
+                          onClick={() =>
+                            void handleRemoveAgendaBlock(
+                              blk.id,
+                              blk.title,
+                              "Removed block"
+                            )
+                          }
+                          disabled={busyBlockId === blk.id}
+                          className="inline-flex min-h-[38px] shrink-0 items-center rounded-lg border border-kumkum/35 bg-ivory px-2.5 text-xs font-semibold text-kumkum hover:border-kumkum disabled:opacity-50"
                         >
-                          Remove
+                          {busyBlockId === blk.id ? "..." : "Remove"}
                         </button>
                       </div>
                     </div>

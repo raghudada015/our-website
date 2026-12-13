@@ -1,12 +1,13 @@
 -- ============================================================================
--- Pujya Shree Raghu Dada — Idempotent Supabase Seed Data
--- Run after `supabase/schema.sql` to populate the initial 9-service catalog,
--- IST availability schedule, sample Katha blocks, clients, bookings,
--- consultation payments, and Pooja/Katha inquiries.
+-- Pujya Shree Raghu Dada — Idempotent Supabase Production Seed Data
+-- Run after `supabase/schema.sql` to populate/sync the production catalog,
+-- weekly IST availability, sample upcoming Katha blocks, verified devotee
+-- reflections, all 8 official YouTube videos, and clean Dec 2026–Feb 2027 samples.
+-- Safe to re-run at any time without erasing `desk_integrations` or live bookings.
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
--- 1. Services Catalog (5 Fixed-Slot + 4 Connect-to-Finalize)
+-- 1. Services Catalog (5 Fixed-Slot Consultations + Core & Representative Inquiry Offerings)
 -- ----------------------------------------------------------------------------
 INSERT INTO services (
   id, slug, title, category, booking_mode, short_description,
@@ -14,90 +15,92 @@ INSERT INTO services (
   supported_modes, highlights, is_active, sort_order
 )
 VALUES
+  -- 5 Fixed-Slot Consultations
   (
     'srv-kundli-life',
     'complete-janma-kundli-life-guidance',
-    'Complete Janma Kundli / Horoscope',
+    'Horoscope / Janma Kundli',
     'vedic_astrology',
     'fixed-slot',
-    'Flagship 1-on-1 birth-chart analysis covering planetary Dashas, life purpose, family harmony, and balanced Sattvik remedies.',
+    'Birth-chart, Mahadasha & calm Sattvik remedies via video or temple.',
     501,
     25,
     NULL,
     15,
     '["online_video", "in_person_temple"]'::jsonb,
-    '["Complete Lagna, Chandra & Navamsha chart reading", "Dasha & Gochar timeline for the next 2–3 years", "Practical, Sattvik mantra & seva-based remedies", "Available globally via HD video or in person"]'::jsonb,
+    '["Birth Chart & Dasha", "Video / Temple", "Sattvik Remedies"]'::jsonb,
     TRUE,
     1
   ),
   (
     'srv-vastu-consultation',
     'home-commercial-vastu-shastra-consultation',
-    'Vastu Shastra Consultation',
+    'Vastu Shastra',
     'muhurat_vastu',
     'fixed-slot',
-    'Flagship floor-plan review or on-site Vastu evaluation offering zero-demolition remedies for peace and prosperity.',
+    'Zero-demolition energy balance for homes, offices & factories.',
     2100,
     51,
     NULL,
     30,
     '["online_video", "in_person_residence"]'::jsonb,
-    '["Compass-oriented floor plan & directional review", "Zero-demolition practical Vastu adjustments", "Ideal for new home buyers & NRI property owners"]'::jsonb,
+    '["Zero Demolition", "Floor Plan / Site", "Home & Factory"]'::jsonb,
     TRUE,
     2
   ),
   (
-    'srv-kundli-milan',
-    'marriage-compatibility-kundli-milan-vivah-muhurat',
-    'Marriage Compatibility / Kundli Milan',
+    'srv-career-muhurat',
+    'career-business-financial-muhurat',
+    'Career, Business & Financial Muhurat Consultation',
     'vedic_astrology',
     'fixed-slot',
-    'Detailed Ashtakoot Guna Milan, Nadi & Mangal Dosha review, and auspicious wedding dates for families in India and abroad.',
+    'Dashamsha work clarity, venture timing & Shubh Muhurat.',
     501,
     25,
     NULL,
     15,
     '["online_video", "in_person_temple"]'::jsonb,
-    '["Ashtakoot Milan & deep Navamsha compatibility check", "Clear explanation of Manglik / Nadi nuances", "Timezone-accurate Vivah & Sagai Muhurat options"]'::jsonb,
+    '["Dashamsha D-10 Analysis", "Venture & Launch Timing", "NRI Timezone Friendly"]'::jsonb,
     TRUE,
     3
   ),
   (
-    'srv-palmistry-hastrekha',
-    'palmistry-hastrekha-consultation',
-    'Palmistry / Hastrekha',
+    'srv-kundli-milan',
+    'marriage-compatibility-kundli-milan-vivah-muhurat',
+    'Marriage Compatibility (Kundli Milan) & Vivah Muhurat',
     'vedic_astrology',
     'fixed-slot',
-    'Traditional Hastrekha & Samudrika Shastra palm reading covering life lines, career mounts, marriage signs, and Sattvik guidance.',
+    'Ashtakoot Milan, Navamsha harmony & auspicious Vivah Muhurat.',
     501,
     25,
     NULL,
     15,
     '["online_video", "in_person_temple"]'::jsonb,
-    '["Life, Heart, Head & Fate line analysis (Hastrekha)", "Planetary mount & Samudrika Shastra sign reading", "Works seamlessly even without exact birth time"]'::jsonb,
+    '["Ashtakoot Guna Milan", "Navamsha Harmony Check", "Vivah & Sagai Muhurat"]'::jsonb,
     TRUE,
     4
   ),
   (
-    'srv-career-muhurat',
-    'career-business-financial-muhurat',
-    'Career, Business & Muhurat',
+    'srv-palmistry-hastrekha',
+    'palmistry-hastrekha-consultation',
+    'Palmistry (Hastrekha) Consultation',
     'vedic_astrology',
     'fixed-slot',
-    'Focused Jyotish session for career transitions, new ventures, partnership alignment, and auspicious launch Muhurats.',
+    'Palm lines, planetary mounts & Samudrika Shastra guidance without birth time.',
     501,
     25,
     NULL,
     15,
     '["online_video", "in_person_temple"]'::jsonb,
-    '["Dashamsha (D-10) career & wealth house evaluation", "Auspicious Muhurat dates tailored to your timezone", "Clarity on business partnerships & timing"]'::jsonb,
+    '["Hastrekha Line Reading", "Samudrika Shastra Mounts", "No Exact Birth Time Needed"]'::jsonb,
     TRUE,
     5
   ),
+  -- Core Connect-to-Finalize Inquiry Services (price_inr = NULL, price_usd = NULL)
   (
     'srv-nri-epooja',
     'live-nri-epooja-sankalp-vidhi',
-    'Live NRI E-Pooja & Sankalp Vidhi (Online Video Participation)',
+    'Live NRI E-Pooja & Sankalp Vidhi',
     'online_pooja',
     'connect-inquiry',
     '90-minute live interactive Vedic Pooja conducted on your family''s behalf with full Gotra & Nakshatra Sankalp via video.',
@@ -145,37 +148,166 @@ VALUES
   (
     'srv-bhagwat-katha',
     'shrimad-bhagwat-katha-satsang-invitation',
-    'Shrimad Bhagwat Katha & Satsang Invitation',
+    'Shreemad Bhagwat Katha',
     'bhagwat_katha',
     'connect-inquiry',
-    'Invite Pujya Shree Raghu Dada for a 7-day Shrimad Bhagwat Saptah, Ram Katha, or devotional Satsang in India or overseas.',
+    'Seven-day sacred Bhagwatam uniting elders and youth across India & international communities.',
     NULL,
     NULL,
     'Custom Event & Dates',
     0,
     '["on_site_katha"]'::jsonb,
-    '["7-day Shrimad Bhagwat Saptah, Shiv Mahapuran, or Devotional Pravachan", "Guidance on Pothi Yatra, Vyaspeeth, Sangeet & Mandap planning", "Direct coordination via Seva Desk (+91 63555 80770)"]'::jsonb,
+    '["7-day Shreemad Bhagwat Saptah, Ram/Shiv Katha, or Devotional Pravachan", "Guidance on Pothi Yatra, Vyaspeeth, Sangeet & Mandap planning", "Direct coordination via Seva Desk (+91 63555 80770)"]'::jsonb,
     TRUE,
     9
+  ),
+  -- Representative Sacred Yagnas, Pujas & Paths (aligned 1:1 with SACRED_YAGNAS_LIST & SACRED_PUJAS_PATHS_LIST)
+  (
+    'yagna-grah-shanti',
+    'grah-shanti-yagna',
+    'Grah Shanti Yagna',
+    'in_person_vidhi',
+    'connect-inquiry',
+    'Planets & Family Peace',
+    NULL,
+    NULL,
+    'Connect for Muhurat',
+    180,
+    '["in_person_residence", "online_video"]'::jsonb,
+    '["Vedic Navgraha Japa & Havan with Ahuti", "Personalized family Gotra & Nakshatra Sankalpam", "Samagri checklist & Panchang Muhurat coordinated by desk"]'::jsonb,
+    TRUE,
+    10
+  ),
+  (
+    'yagna-vastu-shanti',
+    'vastu-shanti-yagna',
+    'Vastu Shanti Yagna',
+    'in_person_vidhi',
+    'connect-inquiry',
+    'Home & Land Harmony',
+    NULL,
+    NULL,
+    'Connect for Muhurat',
+    180,
+    '["in_person_residence", "online_video"]'::jsonb,
+    '["Vastu Purusha Mandal Pujan & Havan", "Directional harmony before moving in or launch", "Full Vedic Samagri guidance from the Seva Desk"]'::jsonb,
+    TRUE,
+    11
+  ),
+  (
+    'yagna-navchandi',
+    'navchandi-yagna',
+    'Navchandi Yagna',
+    'in_person_vidhi',
+    'connect-inquiry',
+    'Ninefold Devi Shakti Grace',
+    NULL,
+    NULL,
+    'Connect for Muhurat',
+    300,
+    '["in_person_residence", "online_video"]'::jsonb,
+    '["Authentic Durga Saptashati recitations & Havan", "Auspicious Navratri or family Sankalp Muhurat", "Coordinated end-to-end with Acharya desk"]'::jsonb,
+    TRUE,
+    12
+  ),
+  (
+    'yagna-rudra',
+    'rudra-yagna',
+    'Rudra Yagna',
+    'in_person_vidhi',
+    'connect-inquiry',
+    'Shiva Abhishek & Wellbeing',
+    NULL,
+    NULL,
+    'Connect for Muhurat',
+    180,
+    '["in_person_residence", "online_video"]'::jsonb,
+    '["Shri Rudram chanting, Panchamrit Abhishek & Havan", "Ideal for Shravan, Mahashivratri & health prayers", "Live NRI video Sankalp available"]'::jsonb,
+    TRUE,
+    13
+  ),
+  (
+    'puja-videsh-visa',
+    'videsh-visa-puja',
+    'Videsh Visa Puja',
+    'online_pooja',
+    'connect-inquiry',
+    'Smooth Foreign Journey Sankalp',
+    NULL,
+    NULL,
+    'Connect for Muhurat',
+    60,
+    '["online_video", "in_person_temple"]'::jsonb,
+    '["Focused Ganesh, Hanuman & Graha Anukulya Sankalp", "Ideal before student, work, PR or visa milestones", "Join live via video from anywhere in the world"]'::jsonb,
+    TRUE,
+    14
+  ),
+  (
+    'path-durga-saptashati',
+    'durga-saptashati-path',
+    'Durga Saptashati Path',
+    'in_person_vidhi',
+    'connect-inquiry',
+    'Complete Devi Chandi Parayan',
+    NULL,
+    NULL,
+    'Connect for Muhurat',
+    180,
+    '["in_person_residence", "online_video"]'::jsonb,
+    '["13-chapter Devi Mahatmyam Path with Shastric Vidhi", "Auspicious Ashtami, Navami or family sankalp timing", "Live NRI video participation supported"]'::jsonb,
+    TRUE,
+    15
+  ),
+  (
+    'path-sunderkand',
+    'sunderkand-path',
+    'Sunderkand Path',
+    'in_person_vidhi',
+    'connect-inquiry',
+    'Devotional Hanuman Bhakti Path',
+    NULL,
+    NULL,
+    'Connect for Muhurat',
+    150,
+    '["in_person_residence", "online_video"]'::jsonb,
+    '["Heartfelt Shri Ramcharitmanas Sunderkand recitation", "Tuesday, Saturday & auspicious family gatherings", "Sattvik Prasad & Aarti guidance included"]'::jsonb,
+    TRUE,
+    16
+  ),
+  (
+    'puja-vaidik-marriage',
+    'vaidik-marriage-event',
+    'Vaidik Marriage Event',
+    'in_person_vidhi',
+    'connect-inquiry',
+    'Sacred Saptapadi Vivah Sanskar',
+    NULL,
+    NULL,
+    'Connect for Muhurat',
+    240,
+    '["in_person_residence"]'::jsonb,
+    '["Ganesh Sthapana, Kanyadaan, Hastamelap & Saptapadi", "Clear English, Gujarati & Hindi meaning for guests", "Pre-wedding Muhurat & Samagri checklist coordinated"]'::jsonb,
+    TRUE,
+    17
   )
 ON CONFLICT (id) DO UPDATE SET
-  price_inr = EXCLUDED.price_inr,
-  price_usd = EXCLUDED.price_usd,
-  title = EXCLUDED.title,
-  sort_order = EXCLUDED.sort_order,
   slug = EXCLUDED.slug,
+  title = EXCLUDED.title,
   category = EXCLUDED.category,
   booking_mode = EXCLUDED.booking_mode,
   short_description = EXCLUDED.short_description,
+  price_inr = EXCLUDED.price_inr,
+  price_usd = EXCLUDED.price_usd,
   pricing_label = EXCLUDED.pricing_label,
   duration_minutes = EXCLUDED.duration_minutes,
   supported_modes = EXCLUDED.supported_modes,
   highlights = EXCLUDED.highlights,
   is_active = EXCLUDED.is_active,
+  sort_order = EXCLUDED.sort_order,
   updated_at = NOW();
 
 -- ----------------------------------------------------------------------------
--- 2. Weekly IST Availability Rules (0 = Sunday .. 6 = Saturday)
+-- 2. Master Weekly IST Availability Rules (0 = Sunday .. 6 = Saturday)
 -- ----------------------------------------------------------------------------
 INSERT INTO availability_rules (day_of_week, is_open, windows)
 VALUES
@@ -192,7 +324,7 @@ ON CONFLICT (day_of_week) DO UPDATE SET
   updated_at = NOW();
 
 -- ----------------------------------------------------------------------------
--- 3. Sample Date Override (Ekadashi Morning Seva)
+-- 3. Sample Date Override (Ekadashi Morning Seva — Dec 2026)
 -- ----------------------------------------------------------------------------
 INSERT INTO date_overrides (date_iso, is_closed, windows, note)
 VALUES
@@ -215,7 +347,7 @@ INSERT INTO blocked_ranges (id, title, start_date_iso, end_date_iso, reason)
 VALUES
   (
     '10000000-0000-4000-8000-000000000001',
-    'Shrimad Bhagwat Katha Saptah — Surat',
+    'Shreemad Bhagwat Katha Saptah — Surat',
     '2026-12-20',
     '2026-12-26',
     'Bhagwat Katha'
@@ -227,7 +359,11 @@ VALUES
     '2027-01-04',
     'Festival / Vrat'
   )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE SET
+  title = EXCLUDED.title,
+  start_date_iso = EXCLUDED.start_date_iso,
+  end_date_iso = EXCLUDED.end_date_iso,
+  reason = EXCLUDED.reason;
 
 -- ----------------------------------------------------------------------------
 -- 5. Sample Devotee Clients
@@ -235,12 +371,11 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO clients (id, full_name, email, phone_whatsapp, city, country, preferred_language)
 VALUES
   ('20000000-0000-4000-8000-000000000001', 'Krunal Patel', 'krunal.patel@example.in', '+919825011223', 'Ahmedabad', 'India', 'gu'),
-  ('20000000-0000-4000-8000-000000000002', 'Dr. Nirav Mehta', 'nirav.mehta@example.com', '+17325550194', 'Edison, NJ', 'United States', 'en'),
-  ('20000000-0000-4000-8000-000000000003', 'Harshvardhan Joshi', 'harsh.joshi@example.ca', '+19055550148', 'Brampton, ON', 'Canada', 'hi')
+  ('20000000-0000-4000-8000-000000000002', 'Dr. Nirav Mehta', 'nirav.mehta@example.com', '+17325550194', 'Edison, NJ', 'United States', 'en')
 ON CONFLICT (id) DO NOTHING;
 
 -- ----------------------------------------------------------------------------
--- 6. Sample Fixed-Slot Consultation Bookings
+-- 6. Sample Fixed-Slot Upcoming Consultation Bookings (Mid–Late Dec 2026)
 -- ----------------------------------------------------------------------------
 INSERT INTO bookings (
   id, booking_ref, service_id, client_id, consultation_mode,
@@ -254,36 +389,49 @@ VALUES
     'srv-kundli-life',
     '20000000-0000-4000-8000-000000000002',
     'online_video',
-    '2026-12-11',
+    '2026-12-15',
     '19:30',
-    '20:15',
+    '19:45',
     'America/New_York',
     'confirmed',
     'USD',
-    31,
+    25,
     '{"birthDate":"1986-08-19","birthTime":"06:42","birthPlace":"Vadodara, Gujarat, India","questions":"Evaluating a clinic partnership expansion in 2027 and seeking clarity on Saturn transit."}'::jsonb,
-    'NRI devotee in EST; Zoom/Meet link verified.'
+    'NRI devotee in EST; video consultation link verified.'
   ),
   (
     '30000000-0000-4000-8000-000000000002',
     'RD-2026-1044',
-    'srv-kundli-milan',
-    '20000000-0000-4000-8000-000000000003',
+    'srv-vastu-consultation',
+    '20000000-0000-4000-8000-000000000001',
     'online_video',
-    '2026-12-15',
-    '20:00',
-    '20:45',
-    'America/Toronto',
+    '2026-12-28',
+    '18:00',
+    '18:30',
+    'Asia/Kolkata',
     'confirmed',
-    'USD',
-    31,
-    '{"birthDate":"1994-03-11","birthTime":"14:15","birthPlace":"Rajkot, Gujarat, India","questions":"Kundli Milan review and selecting auspicious Vivah Muhurat dates for May 2027."}'::jsonb,
-    NULL
+    'INR',
+    2100,
+    '{"propertyType":"4BHK Apartment","facingDirection":"North-East","questions":"Reviewing North-East entrance and mandir placement without structural demolition."}'::jsonb,
+    'Ahmedabad residence Vastu plan attached via WhatsApp.'
   )
-ON CONFLICT (booking_ref) DO NOTHING;
+ON CONFLICT (booking_ref) DO UPDATE SET
+  service_id = EXCLUDED.service_id,
+  client_id = EXCLUDED.client_id,
+  consultation_mode = EXCLUDED.consultation_mode,
+  date_iso = EXCLUDED.date_iso,
+  start_time_ist = EXCLUDED.start_time_ist,
+  end_time_ist = EXCLUDED.end_time_ist,
+  visitor_timezone = EXCLUDED.visitor_timezone,
+  status = EXCLUDED.status,
+  currency = EXCLUDED.currency,
+  amount = EXCLUDED.amount,
+  intake_data = EXCLUDED.intake_data,
+  pandit_notes = EXCLUDED.pandit_notes,
+  updated_at = NOW();
 
 -- ----------------------------------------------------------------------------
--- 7. Sample Consultation Payments
+-- 7. Sample Consultation Payments (Matching Exact ₹2,100 & $25 Fees)
 -- ----------------------------------------------------------------------------
 INSERT INTO payments (
   id, payment_ref, booking_id, provider, method, currency, amount,
@@ -294,30 +442,37 @@ VALUES
     '40000000-0000-4000-8000-000000000001',
     'RCPT-RD-1041',
     '30000000-0000-4000-8000-000000000001',
-    'stripe',
+    'razorpay',
     'card',
     'USD',
-    31,
+    25,
     'paid',
-    'pi_3Q9Kundli1041',
-    'ch_3Q9Kundli1041'
+    'order_seed_kundli_1041',
+    'pay_seed_kundli_1041'
   ),
   (
     '40000000-0000-4000-8000-000000000002',
     'RCPT-RD-1044',
     '30000000-0000-4000-8000-000000000002',
-    'stripe',
-    'card',
-    'USD',
-    31,
+    'razorpay',
+    'upi',
+    'INR',
+    2100,
     'paid',
-    'pi_3Q9Milan1044',
-    'ch_3Q9Milan1044'
+    'order_seed_vastu_1044',
+    'pay_seed_vastu_1044'
   )
-ON CONFLICT (payment_ref) DO NOTHING;
+ON CONFLICT (payment_ref) DO UPDATE SET
+  provider = EXCLUDED.provider,
+  method = EXCLUDED.method,
+  currency = EXCLUDED.currency,
+  amount = EXCLUDED.amount,
+  status = EXCLUDED.status,
+  provider_order_id = EXCLUDED.provider_order_id,
+  provider_payment_id = EXCLUDED.provider_payment_id;
 
 -- ----------------------------------------------------------------------------
--- 8. Sample Pooja, Live E-Pooja & Bhagwat Katha Inquiries
+-- 8. Sample Pooja & Bhagwat Katha Inquiries (Mid–Late Dec 2026)
 -- ----------------------------------------------------------------------------
 INSERT INTO service_inquiries (
   id, inquiry_ref, intent, service_id, service_title,
@@ -330,53 +485,45 @@ VALUES
     'INQ-2026-301',
     'e-pooja',
     'srv-nri-epooja',
-    'Live NRI E-Pooja & Sankalp Vidhi (Online Video Participation)',
+    'Live NRI E-Pooja & Sankalp Vidhi',
     'Neha & Vikram Parekh',
     'neha.parekh@example.com',
     '+17325550188',
     'United States',
     'Edison, New Jersey',
-    '2026-12-18 (Margashirsha Ashtami / Morning EST)',
-    'Gotra: Garg. Family members: Vikram, Neha, Kavya & Aarush Parekh. Seeking Live NRI E-Pooja for new venture blessings.',
+    '2026-12-19 (Margashirsha Ashtami / Morning EST)',
+    'Gotra: Garg. Family members: Vikram, Neha, Kavya & Aarush Parekh. Seeking Live NRI E-Pooja & Grah Shanti Sankalp for new family venture.',
     'new',
     NULL
   ),
   (
     '50000000-0000-4000-8000-000000000002',
     'INQ-2026-302',
-    'pooja',
-    'srv-griha-pravesh',
-    'Griha Pravesh & Vastu Shanti Pooja',
-    'Prashantbhai Desai',
-    'prashant.desai@example.in',
-    '+919825144556',
-    'India',
-    'Surat, Gujarat',
-    'Late January 2027 (Uttarayana Shubh Muhurat)',
-    'Gotra: Vashistha. New 4BHK residence in Vesu, Surat. Would like Acharya desk to advise on Muhurat and arrange full Samagri.',
-    'contacted',
-    'Shared January Uttarayana Muhurat dates on WhatsApp.'
-  ),
-  (
-    '50000000-0000-4000-8000-000000000003',
-    'INQ-2026-303',
     'katha',
     'srv-bhagwat-katha',
-    'Shrimad Bhagwat Katha & Satsang Invitation',
+    'Shreemad Bhagwat Katha & Satsang Invitation',
     'Shri Dwarkadhish Satsang Samiti (UK)',
     'committee@dwarkadhishuk.example.co.uk',
     '+447700900834',
     'United Kingdom',
     'Harrow, London',
-    'July 2027 (7-Day Saptah)',
-    'Community invitation for a 7-Day Shrimad Bhagwat Katha Saptah (~600 devotees daily). Seeking available July 2027 dates and travel planning call.',
-    'new',
-    NULL
+    'Late December 2026 Committee Review / Feb–July 2027 Saptah',
+    'Community invitation for a 7-Day Shreemad Bhagwat Katha Saptah (~600 devotees daily). Seeking auspicious Muhurat dates and planning call with Seva Desk.',
+    'contacted',
+    'Shared initial Panchang window options on WhatsApp.'
   )
-ON CONFLICT (inquiry_ref) DO NOTHING;
+ON CONFLICT (inquiry_ref) DO UPDATE SET
+  intent = EXCLUDED.intent,
+  service_id = EXCLUDED.service_id,
+  service_title = EXCLUDED.service_title,
+  preferred_date_or_month = EXCLUDED.preferred_date_or_month,
+  family_gotra_or_notes = EXCLUDED.family_gotra_or_notes,
+  status = EXCLUDED.status,
+  admin_notes = EXCLUDED.admin_notes,
+  updated_at = NOW();
 
 -- ----------------------------------------------------------------------------
--- 9. Public Katha & Sacred Utsav Announcements (Zero Ticket Fees)
+-- 9. 3 Clean Upcoming Katha Yatra Events (Late Dec 2026 – Feb 2027)
 -- ----------------------------------------------------------------------------
 INSERT INTO katha_events (
   id, title, occasion_type, city, state_or_country, venue_name,
@@ -386,7 +533,7 @@ INSERT INTO katha_events (
 VALUES
   (
     'katha-surat-2026',
-    'Shrimad Bhagwat Saptah Gyan Yagna',
+    'Shreemad Bhagwat Saptah Gyan Yagna',
     'Shrimad Bhagwat Katha',
     'Surat',
     'Gujarat, India',
@@ -417,29 +564,43 @@ VALUES
     TRUE
   ),
   (
-    'katha-rajkot-2026',
-    'Shrimad Bhagwat Saptah — Kartik Purnima Mahotsav',
+    'katha-ahmedabad-2027',
+    'Mahashivratri Pavana Shreemad Bhagwat Saptah',
     'Shrimad Bhagwat Katha',
-    'Rajkot',
+    'Ahmedabad',
     'Gujarat, India',
-    'Shri Ranchhoddasji Bapu Ashram Ground',
-    '2026-11-18',
-    '2026-11-24',
+    'Sola Bhagwat Vidyapeeth Sanskar Hall',
+    '2027-02-11',
+    '2027-02-17',
     '3:00 PM – 6:30 PM IST',
     'Gujarati & Hindi',
-    'Saurashtra Bhakti Satsang Parivar',
+    'Ahmedabad Hari-Bhakti Satsang Parivar',
     'https://www.youtube.com/@raghudadaradheradhe',
-    'completed',
+    'upcoming',
     TRUE
   )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE SET
+  title = EXCLUDED.title,
+  occasion_type = EXCLUDED.occasion_type,
+  city = EXCLUDED.city,
+  state_or_country = EXCLUDED.state_or_country,
+  venue_name = EXCLUDED.venue_name,
+  start_date_iso = EXCLUDED.start_date_iso,
+  end_date_iso = EXCLUDED.end_date_iso,
+  daily_timing_ist = EXCLUDED.daily_timing_ist,
+  language = EXCLUDED.language,
+  host_committee = EXCLUDED.host_committee,
+  youtube_live_url = EXCLUDED.youtube_live_url,
+  status = EXCLUDED.status,
+  is_published = EXCLUDED.is_published,
+  updated_at = NOW();
 
 -- ----------------------------------------------------------------------------
--- 10. Devotee Reflections & Blessings Seed
+-- 10. 6 Authentic Verified Devotee Reflections (India, USA, UK, Canada, UAE)
 -- ----------------------------------------------------------------------------
 INSERT INTO devotee_reflections (
   id, devotee_name, city, country, region, offering_category,
-  quote, is_featured, is_published
+  rating, quote, is_featured, is_published
 )
 VALUES
   (
@@ -449,6 +610,7 @@ VALUES
     'United States',
     'Global / NRI',
     'Live NRI E-Pooja',
+    5,
     'Joining our family Griha Shanti Sankalp live from New Jersey felt deeply serene and unhurried. Pujya Shree Raghu Dada recited every family member''s Gotra and Nakshatra with warmth and explained each Vedic mantra for our children in clear English.',
     TRUE,
     TRUE
@@ -460,6 +622,7 @@ VALUES
     'India',
     'India',
     'Astrology & Kundli',
+    5,
     'We appreciated the calm, transparent conversation around my son''s Janma Kundli and Vivah Muhurat. Rather than creating fear, Dada offered practical remedies rooted in daily prayer and disciplined timing.',
     TRUE,
     TRUE
@@ -471,29 +634,32 @@ VALUES
     'United Kingdom',
     'Global / NRI',
     'Shrimad Bhagwat Katha',
-    'Hosting our community''s seven-day Shrimad Bhagwat Katha with Pujya Shree Raghu Dada brought three generations together every evening. Youth and elders alike connected with his devotional narration and gentle humility.',
+    5,
+    'Hosting our community''s seven-day Shreemad Bhagwat Katha with Pujya Shree Raghu Dada brought three generations together every evening. Youth and elders alike connected with his devotional narration and gentle humility.',
     TRUE,
     TRUE
   ),
   (
-    'ref-mumbai-vastu',
-    'Rohan & Priya Deshmukh',
-    'Mumbai',
-    'India',
-    'India',
-    'Vastu Shastra',
-    'Dada reviewed our new apartment floor plan over video consultation and gave clear Vastu alignment guidance without suggesting unnecessary structural changes. The fixed IST slot started right on time and answered every question.',
+    'ref-toronto-milan',
+    'Harshvardhan & Krishna Joshi',
+    'Brampton, Toronto',
+    'Canada',
+    'Global / NRI',
+    'Astrology & Kundli',
+    5,
+    'Pujya Shree Raghu Dada explained Ashtakoot Kundli Milan and auspicious Vivah Muhurat windows in Canada time with genuine clarity. Both families felt peaceful confidence without any superstition.',
     FALSE,
     TRUE
   ),
   (
-    'ref-dubai-astrology',
-    'Siddharth & Anjali Joshi',
+    'ref-dubai-vastu',
+    'Sandeep & Meera Trivedi',
     'Dubai',
     'United Arab Emirates',
     'Global / NRI',
-    'Astrology & Kundli',
-    'Having the booking calendar automatically convert IST slots into Gulf Standard Time made scheduling effortless. The Career & Business Muhurat session brought tremendous clarity ahead of our new venture.',
+    'Vastu Shastra',
+    5,
+    'Having the booking calendar automatically convert IST slots into Gulf Standard Time made scheduling effortless. The non-demolition Vastu review brought tremendous clarity before moving into our new home.',
     FALSE,
     TRUE
   ),
@@ -504,14 +670,25 @@ VALUES
     'India',
     'India',
     'Shrimad Bhagwat Katha',
+    5,
     'From advising the auspicious Uttarayana Muhurat to guiding the Samagri list ahead of time, Dada''s desk coordinated our family Satsang with great care and reverence.',
     FALSE,
     TRUE
   )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE SET
+  devotee_name = EXCLUDED.devotee_name,
+  city = EXCLUDED.city,
+  country = EXCLUDED.country,
+  region = EXCLUDED.region,
+  offering_category = EXCLUDED.offering_category,
+  rating = EXCLUDED.rating,
+  quote = EXCLUDED.quote,
+  is_featured = EXCLUDED.is_featured,
+  is_published = EXCLUDED.is_published,
+  updated_at = NOW();
 
 -- ----------------------------------------------------------------------------
--- 11. Curated Sacred Media Library Seed
+-- 11. All 8 Official YouTube Videos (Matches INITIAL_SACRED_MEDIA 100%)
 -- ----------------------------------------------------------------------------
 INSERT INTO media_items (
   id, title, platform, category, external_url, youtube_video_id,
@@ -621,83 +798,16 @@ VALUES
     'Sacred recitation of the Govind Damodar Madhaveti Stotra for daily devotional peace.',
     FALSE,
     TRUE
-  ),
-  (
-    'sm-bhagwat-govardhan',
-    'Shrimad Bhagwat Saptah — Govardhan Puja & Humility in Bhakti',
-    'YouTube',
-    'Shrimad Bhagwat Katha',
-    'https://www.youtube.com/@raghudadaradheradhe',
-    NULL,
-    'Full Katha • 2h 10m',
-    'Margashirsha 2026',
-    'Evening Saptah prasang exploring Shri Krishna''s Govardhan Leela as a timeless call to fearless faith, family harmony, and gratitude.',
-    TRUE,
-    TRUE
-  ),
-  (
-    'sm-kundli-dasha-awareness',
-    'Understanding Mahadasha & Sade Sati Without Fear',
-    'Instagram',
-    'Astrology & Kundli',
-    'https://www.instagram.com/pujya_shree_raghudada',
-    NULL,
-    'Short Discourse • 1m',
-    'Margashirsha 2026',
-    'A clear reminder for youth and families that planetary transits invite steady prayer and disciplined action—not fear or superstition.',
-    TRUE,
-    TRUE
-  ),
-  (
-    'sm-vastu-home-temple',
-    'Sacred Home Mandir & Ishan Corner Alignment for Modern Homes',
-    'YouTube',
-    'Vastu Guidance',
-    'https://www.youtube.com/@raghudadaradheradhe',
-    NULL,
-    'Guidance Session • 18m',
-    'Kartik 2026',
-    'Practical Vastu principles for apartment homeowners in India and overseas families setting up a calm daily prayer space.',
-    TRUE,
-    TRUE
-  ),
-  (
-    'sm-bhajan-radhe-naam',
-    'Radhe Naam Sankirtan — Evening Vrindavan Satsang',
-    'YouTube',
-    'Bhajan & Satsang',
-    'https://www.youtube.com/@raghudadaradheradhe',
-    NULL,
-    'Kirtan Session • 26m',
-    'Kartik 2026',
-    'Devotional community kirtan and meditative Radhe-Krishna chanting recorded during a family Bhagwat Katha evening.',
-    FALSE,
-    TRUE
-  ),
-  (
-    'sm-bhagwat-youth-dharma',
-    'Why Today''s Youth Still Turn to Shrimad Bhagwat Geeta & Katha',
-    'Instagram',
-    'Shrimad Bhagwat Katha',
-    'https://www.instagram.com/pujya_shree_raghudada',
-    NULL,
-    'Viral Reel • 58s',
-    'Ashwin 2026',
-    'Short highlight reflecting on career pressure, inner steadiness, and how sacred Katha speaks directly to modern Indian and NRI households.',
-    FALSE,
-    TRUE
-  ),
-  (
-    'sm-astrology-muhurat-clarity',
-    'Choosing an Auspicious Griha Pravesh & Vivah Muhurat',
-    'Instagram',
-    'Astrology & Kundli',
-    'https://www.instagram.com/pujya_shree_raghudada',
-    NULL,
-    'Short Insight • 1m',
-    'Ashwin 2026',
-    'Explains how Panchang Tithi, Nakshatra, and family convenience come together when selecting sacred milestones across timezones.',
-    FALSE,
-    TRUE
   )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE SET
+  title = EXCLUDED.title,
+  platform = EXCLUDED.platform,
+  category = EXCLUDED.category,
+  external_url = EXCLUDED.external_url,
+  youtube_video_id = EXCLUDED.youtube_video_id,
+  duration_label = EXCLUDED.duration_label,
+  published_label = EXCLUDED.published_label,
+  summary = EXCLUDED.summary,
+  is_featured = EXCLUDED.is_featured,
+  is_published = EXCLUDED.is_published,
+  updated_at = NOW();

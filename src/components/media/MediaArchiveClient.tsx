@@ -2,30 +2,39 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
+import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { SpotlightVideoCard } from "@/components/media/SpotlightVideoCard";
 import { SacredTabPill } from "@/components/ui/MotionPrimitives";
 import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
 import { MEDIA_ASSETS } from "@/lib/mediaAssets";
-import { MEDIA_ITEMS_SEED } from "@/lib/mockData";
-import type { MediaCategory, MediaItem, MediaPlatform } from "@/lib/types";
+import {
+  getPublishedDisplayMedia,
+  pickSpotlightMediaItem,
+  type LiveMediaDisplayItem,
+} from "@/lib/mediaHelpers";
+import type {
+  MediaCategory,
+  MediaPlatform,
+  SacredMediaCategory,
+} from "@/lib/types";
 
-type CategoryFilter = "all" | MediaCategory;
+type CategoryFilter = "all" | SacredMediaCategory;
 type PlatformFilter = "all" | MediaPlatform;
 
 const CATEGORY_TABS: ReadonlyArray<{ id: CategoryFilter; label: string }> = [
   { id: "all", label: "All" },
   { id: "Pooja & Yagya", label: "Pooja & Yagya" },
   { id: "Gau Seva", label: "Gau Seva" },
-  { id: "Bhagwat Katha", label: "Katha & Bhajan" },
-  { id: "Astrology Insight", label: "Astrology & Vastu" },
-  { id: "Viral Reel", label: "Viral Reels" },
+  { id: "Shrimad Bhagwat Katha", label: "Bhagwat Katha" },
+  { id: "Bhajan & Satsang", label: "Bhajan & Satsang" },
+  { id: "Astrology & Kundli", label: "Astrology & Kundli" },
+  { id: "Vastu Guidance", label: "Vastu Guidance" },
 ];
 
 const PLATFORM_PILLS: ReadonlyArray<{ id: PlatformFilter; label: string }> = [
   { id: "all", label: "All Platforms" },
   { id: "youtube", label: "YouTube" },
   { id: "instagram", label: "Instagram" },
-  { id: "facebook", label: "Facebook" },
 ];
 
 const PLATFORM_NAMES: Record<MediaPlatform, string> = {
@@ -42,7 +51,7 @@ const CATEGORY_FALLBACK_POSTERS: Record<MediaCategory, string> = {
   "Viral Reel": MEDIA_ASSETS.aboutPortrait.src,
 };
 
-function getPosterBadgeLabel(item: MediaItem): string {
+function getPosterBadgeLabel(item: LiveMediaDisplayItem): string {
   if (item.platform === "instagram") return "Reel";
   if (item.platform === "facebook") return "Clip";
   return item.aspect === "vertical" ? "Short" : "Video";
@@ -52,7 +61,7 @@ function ArchivePosterVisual({
   item,
   playable,
 }: {
-  item: MediaItem;
+  item: LiveMediaDisplayItem;
   playable: boolean;
 }) {
   const posterImageSrc = item.youtubeVideoId
@@ -139,7 +148,7 @@ function ArchivePosterVisual({
       {/* Bottom Title Overlay Inside Portrait Frame (Zero Below-Image Blocks) */}
       <span className="pointer-events-none relative z-10 mt-auto block p-3 sm:p-4">
         <span className="block font-ceremonial-eyebrow text-[9px] font-bold tracking-[0.16em] text-[#E8C973]">
-          {item.category}
+          {item.sacredCategory}
         </span>
         <span className="mt-1 line-clamp-2 block font-display text-base font-semibold leading-snug text-[#FAF6F0] drop-shadow-sm sm:text-lg">
           {item.title}
@@ -150,9 +159,12 @@ function ArchivePosterVisual({
 }
 
 export function MediaArchiveClient() {
+  const { mediaItems } = useAppStore();
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
   const [platformFilter, setPlatformFilter] = useState<PlatformFilter>("all");
-  const [playingItem, setPlayingItem] = useState<MediaItem | null>(null);
+  const [playingItem, setPlayingItem] = useState<LiveMediaDisplayItem | null>(
+    null
+  );
 
   useEffect(() => {
     if (!playingItem) return;
@@ -168,16 +180,22 @@ export function MediaArchiveClient() {
     };
   }, [playingItem]);
 
+  const publishedMedia = useMemo(
+    () => getPublishedDisplayMedia(mediaItems),
+    [mediaItems]
+  );
+
   const spotlightItem = useMemo(
-    () =>
-      MEDIA_ITEMS_SEED.find((item) => item.id === "med-yt-ambaji-maha-pooja") ??
-      MEDIA_ITEMS_SEED[0],
-    []
+    () => pickSpotlightMediaItem(publishedMedia),
+    [publishedMedia]
   );
 
   const filteredItems = useMemo(() => {
-    return MEDIA_ITEMS_SEED.filter((item) => {
-      if (categoryFilter !== "all" && item.category !== categoryFilter) {
+    return publishedMedia.filter((item) => {
+      if (
+        categoryFilter !== "all" &&
+        item.sacredCategory !== categoryFilter
+      ) {
         return false;
       }
       if (platformFilter !== "all" && item.platform !== platformFilter) {
@@ -185,15 +203,15 @@ export function MediaArchiveClient() {
       }
       return true;
     });
-  }, [categoryFilter, platformFilter]);
+  }, [categoryFilter, platformFilter, publishedMedia]);
 
   const getCategoryCount = (cat: CategoryFilter) => {
     const pool =
       platformFilter === "all"
-        ? MEDIA_ITEMS_SEED
-        : MEDIA_ITEMS_SEED.filter((item) => item.platform === platformFilter);
+        ? publishedMedia
+        : publishedMedia.filter((item) => item.platform === platformFilter);
     if (cat === "all") return pool.length;
-    return pool.filter((item) => item.category === cat).length;
+    return pool.filter((item) => item.sacredCategory === cat).length;
   };
 
   const resetFilters = () => {
@@ -207,13 +225,13 @@ export function MediaArchiveClient() {
       className="border-y border-[#C59B27]/30 bg-[#FAF6F0] py-10 md:py-16"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Featured 9:16 Ambaji Dham Maha Pooja Spotlight + Editorial Content */}
+        {/* Featured Spotlight Card + Editorial Content */}
         {spotlightItem ? (
           <SpotlightVideoCard
             item={spotlightItem}
             headingId="media-archive-heading"
             headingAs="h2"
-            onPlay={setPlayingItem}
+            onPlay={(item) => setPlayingItem(item as LiveMediaDisplayItem)}
           />
         ) : null}
 

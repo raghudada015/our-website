@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { connection, type NextRequest } from "next/server";
 import { apiError, apiOk } from "@/lib/apiResponse";
 import {
@@ -70,7 +71,8 @@ export async function POST(request: NextRequest) {
   }
 
   const resolvedPaymentId =
-    razorpayPaymentId || `pay_demo_${Date.now().toString(36)}`;
+    razorpayPaymentId ||
+    `pay_demo_${Date.now().toString(36)}_${randomBytes(4).toString("hex")}`;
   const input = parsed.data;
 
   try {

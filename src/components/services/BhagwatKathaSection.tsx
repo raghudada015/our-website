@@ -8,39 +8,12 @@ import { EditorialPhotoFrame } from "@/components/ui/EditorialPhotoFrame";
 import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
 import { downloadKathaEventIcs } from "@/lib/calendarIcs";
 import { MEDIA_ASSETS } from "@/lib/mediaAssets";
+import {
+  formatKathaDateSpan,
+  getPublicActiveKathaEvents,
+} from "@/lib/mediaHelpers";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
 import type { KathaEvent } from "@/lib/types";
-
-const MONTH_ABBR = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
-
-function formatKathaDateSpan(startISO: string, endISO: string): string {
-  const formatSingle = (iso: string) => {
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-    if (!match) return iso;
-    const year = match[1];
-    const monthIndex = Number(match[2]) - 1;
-    const day = Number(match[3]);
-    const monthName = MONTH_ABBR[monthIndex] ?? match[2];
-    return `${day} ${monthName} ${year}`;
-  };
-  if (!endISO || startISO === endISO) {
-    return formatSingle(startISO);
-  }
-  return `${formatSingle(startISO)} – ${formatSingle(endISO)}`;
-}
 
 const KATHA_CHIPS = [
   {
@@ -129,10 +102,19 @@ function PublishedKathaCard({ event }: { event: KathaEvent }) {
           {event.title}
         </h4>
 
-        <p className="mt-2 text-xs font-medium tabular-sacred text-[#5C534A]">
-          {formatKathaDateSpan(event.startDateISO, event.endDateISO)} •{" "}
-          {event.city}, {event.stateOrCountry}
+        <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9E3B24]">
+          {event.occasionType}
         </p>
+
+        <div className="mt-2.5 space-y-1 text-xs font-medium text-[#5C534A]">
+          <p className="text-[#1E1B18]">
+            {event.venueName} • {event.city}, {event.stateOrCountry}
+          </p>
+          <p className="tabular-sacred">
+            {formatKathaDateSpan(event.startDateISO, event.endDateISO)} •{" "}
+            {event.dailyTimingIST}
+          </p>
+        </div>
       </div>
 
       <div className="mt-4 flex items-center gap-2 border-t border-[#E2D6C5] pt-3.5">
@@ -160,21 +142,20 @@ function PublishedKathaCard({ event }: { event: KathaEvent }) {
 }
 
 export function BhagwatKathaSection() {
-  const { kathaEvents } = useAppStore();
+  const { services, kathaEvents } = useAppStore();
+
+  const activeKathaServices = useMemo(
+    () =>
+      services
+        .filter((s) => s.isActive && s.category === "bhagwat_katha")
+        .sort((a, b) => a.sortOrder - b.sortOrder),
+    [services]
+  );
+
+  const primaryKathaService = activeKathaServices[0] ?? null;
 
   const upcomingKathas = useMemo(
-    () =>
-      kathaEvents
-        .filter(
-          (event) =>
-            event.isPublished &&
-            (event.status === "live-now" || event.status === "upcoming")
-        )
-        .sort((a, b) => {
-          if (a.status === "live-now" && b.status !== "live-now") return -1;
-          if (b.status === "live-now" && a.status !== "live-now") return 1;
-          return a.startDateISO.localeCompare(b.startDateISO);
-        }),
+    () => getPublicActiveKathaEvents(kathaEvents),
     [kathaEvents]
   );
 
@@ -222,23 +203,26 @@ export function BhagwatKathaSection() {
                   id="bhagwat-katha-heading"
                   className="mt-2 font-display text-3xl font-semibold leading-tight text-[#FAF6F0] sm:text-4xl lg:text-[2.6rem]"
                 >
-                  Shreemad Bhagwat Katha
+                  {primaryKathaService?.title || "Shreemad Bhagwat Katha"}
                 </h2>
 
                 <p className="mt-2 text-sm text-[#D8CBB8] sm:text-base">
-                  {ACHARYA_PROFILE.lineage} — uniting elders and youth across
-                  India &amp; global Samaj committees.
+                  {primaryKathaService?.shortDescription ||
+                    `${ACHARYA_PROFILE.lineage} — uniting elders and youth across India & global Samaj committees.`}
                 </p>
 
                 {/* 3 Icon Chips */}
                 <div className="mt-5 flex flex-wrap gap-2">
-                  {KATHA_CHIPS.map((chip) => (
+                  {(primaryKathaService?.highlights?.length
+                    ? primaryKathaService.highlights.slice(0, 3)
+                    : KATHA_CHIPS.map((c) => c.label)
+                  ).map((label, idx) => (
                     <span
-                      key={chip.id}
+                      key={label}
                       className="inline-flex items-center gap-2 rounded-full border border-[#C59B27]/45 bg-[#120A07]/80 px-3.5 py-1.5 text-xs font-semibold text-[#FAF6F0]"
                     >
-                      {chip.icon}
-                      <span>{chip.label}</span>
+                      {KATHA_CHIPS[idx % KATHA_CHIPS.length].icon}
+                      <span>{label}</span>
                     </span>
                   ))}
                 </div>
@@ -250,15 +234,34 @@ export function BhagwatKathaSection() {
                     className="h-1.5 w-1.5 rounded-full bg-[#F0D278]"
                   />
                   <span>
-                    7-Day Saptah • India &amp; Global Tours • Dates via Desk
-                    Call
+                    {primaryKathaService?.pricingLabel ||
+                      "7-Day Saptah • India & Global Tours • Dates via Desk Call"}
                   </span>
                 </p>
+
+                {activeKathaServices.length > 1 ? (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {activeKathaServices.map((item) => (
+                      <Link
+                        key={item.id}
+                        href={`/contact?intent=katha&service=${encodeURIComponent(item.slug)}`}
+                        className="inline-flex items-center gap-1 rounded-full border border-[#F0D278]/45 bg-[#281712] px-3 py-1 text-xs font-semibold text-[#F0D278] hover:border-[#F0D278]"
+                      >
+                        <span>{item.title}</span>
+                        <span aria-hidden="true">→</span>
+                      </Link>
+                    ))}
+                  </div>
+                ) : null}
 
                 {/* Dual Action CTAs */}
                 <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                   <Link
-                    href="/contact?intent=katha"
+                    href={
+                      primaryKathaService
+                        ? `/contact?intent=katha&service=${encodeURIComponent(primaryKathaService.slug)}`
+                        : "/contact?intent=katha"
+                    }
                     className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-[#F0D278]/75 bg-[#9E3B24] px-6 py-3 text-sm font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-colors hover:bg-[#822E1A]"
                   >
                     <span>Request Katha Dates</span>

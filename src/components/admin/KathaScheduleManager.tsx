@@ -3,6 +3,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
+import { AdminMutationBanner } from "./AdminMutationBanner";
 import {
   ANCHOR_TIMEZONE,
   formatReadableDateInTimezone,
@@ -57,6 +58,7 @@ interface KathaFormState {
   youtubeLiveUrl: string;
   status: KathaEventStatus;
   isPublished: boolean;
+  autoBlockConsultationDates: boolean;
 }
 
 function createEmptyFormState(): KathaFormState {
@@ -75,6 +77,7 @@ function createEmptyFormState(): KathaFormState {
     youtubeLiveUrl: DEFAULT_YOUTUBE_URL,
     status: "upcoming",
     isPublished: true,
+    autoBlockConsultationDates: true,
   };
 }
 
@@ -112,7 +115,10 @@ export function KathaScheduleManager() {
     createEmptyFormState()
   );
   const [formError, setFormError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [busyEventId, setBusyEventId] = useState<string | null>(null);
 
   const sortedEvents = useMemo(() => {
     return [...kathaEvents].sort((a, b) => {
@@ -139,6 +145,11 @@ export function KathaScheduleManager() {
   const handleEditEvent = (event: KathaEvent) => {
     setFormError(null);
     setFeedbackMsg(null);
+    const isAlreadyBlocked = blockedRanges.some(
+      (range) =>
+        range.startDate <= event.startDateISO &&
+        range.endDate >= event.endDateISO
+    );
     setFormState({
       id: event.id,
       title: event.title,
@@ -154,6 +165,7 @@ export function KathaScheduleManager() {
       youtubeLiveUrl: event.youtubeLiveUrl || DEFAULT_YOUTUBE_URL,
       status: event.status,
       isPublished: event.isPublished,
+      autoBlockConsultationDates: isAlreadyBlocked,
     });
     setIsFormOpen(true);
   };
@@ -164,9 +176,11 @@ export function KathaScheduleManager() {
     setFormState(createEmptyFormState());
   };
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSaving) return;
     setFormError(null);
+    setActionError(null);
     setFeedbackMsg(null);
 
     const title = formState.title.trim();
@@ -214,18 +228,72 @@ export function KathaScheduleManager() {
       isPublished: formState.isPublished,
     };
 
-    upsertKathaEvent(nextEvent);
+    setIsSaving(true);
+    const result = await upsertKathaEvent(nextEvent);
+    if (!result.ok) {
+      setIsSaving(false);
+      setFormError(
+        result.error ?? "Unable to save Katha announcement to Supabase."
+      );
+      return;
+    }
+
+    const isAlreadyBlocked = blockedRanges.some(
+      (range) =>
+        range.startDate <= nextEvent.startDateISO &&
+        range.endDate >= nextEvent.endDateISO
+    );
+
+    let blockStatusNote = "";
+    if (
+      formState.autoBlockConsultationDates &&
+      nextEvent.isPublished &&
+      !isAlreadyBlocked
+    ) {
+      const reasonLabel = `${nextEvent.occasionType} — ${nextEvent.city}`;
+      const blockResult = await addBlockedRange({
+        title: reasonLabel,
+        reasonType: "bhagwat_katha",
+        startDate: nextEvent.startDateISO,
+        endDate: nextEvent.endDateISO,
+        anchorTimezone: ANCHOR_TIMEZONE,
+        kathaLocation: `${nextEvent.city}, ${nextEvent.stateOrCountry}`,
+        affectedServiceKinds: "all",
+        isPublicOnCalendar: true,
+        notes: `${reasonLabel} (${nextEvent.venueName})`,
+      });
+      if (!blockResult.ok) {
+        setActionError(
+          blockResult.error ??
+            `Saved "${nextEvent.title}", but could not auto-block /book consultation dates.`
+        );
+      } else {
+        blockStatusNote = " & auto-blocked consultation slots on /book";
+      }
+    }
+
+    setIsSaving(false);
     setIsFormOpen(false);
     setFormState(createEmptyFormState());
     setFeedbackMsg(
       formState.id
-        ? `Updated "${nextEvent.title}" announcement.`
-        : `Added "${nextEvent.title}" to Katha announcements.`
+        ? `Updated "${nextEvent.title}" in Katha Yatra Calendar${blockStatusNote}.`
+        : `Published "${nextEvent.title}" to Katha Yatra Calendar${blockStatusNote}.`
     );
   };
 
-  const handleDelete = (event: KathaEvent) => {
-    deleteKathaEvent(event.id);
+  const handleDelete = async (event: KathaEvent) => {
+    setActionError(null);
+    setFeedbackMsg(null);
+    setBusyEventId(event.id);
+    const result = await deleteKathaEvent(event.id);
+    setBusyEventId(null);
+    if (!result.ok) {
+      setActionError(
+        result.error ?? `Unable to remove "${event.title}" from Supabase.`
+      );
+      return;
+    }
     if (formState.id === event.id) {
       setIsFormOpen(false);
       setFormState(createEmptyFormState());
@@ -233,41 +301,71 @@ export function KathaScheduleManager() {
     setFeedbackMsg(`Removed "${event.title}" from Katha announcements.`);
   };
 
-  const handleGoLive = (targetEvent: KathaEvent) => {
-    setFormError(null);
+  const handleGoLive = async (targetEvent: KathaEvent) => {
+    setActionError(null);
+    setFeedbackMsg(null);
+    setBusyEventId(targetEvent.id);
+
     for (const existing of kathaEvents) {
       if (existing.id !== targetEvent.id && existing.status === "live-now") {
-        upsertKathaEvent({
+        const demoteResult = await upsertKathaEvent({
           ...existing,
           status: "upcoming",
         });
+        if (!demoteResult.ok) {
+          setBusyEventId(null);
+          setActionError(
+            demoteResult.error ??
+              `Could not switch previous live Katha "${existing.title}".`
+          );
+          return;
+        }
       }
     }
-    upsertKathaEvent({
+
+    const promoteResult = await upsertKathaEvent({
       ...targetEvent,
       status: "live-now",
       isPublished: true,
     });
+    setBusyEventId(null);
+    if (!promoteResult.ok) {
+      setActionError(
+        promoteResult.error ?? `Failed to mark "${targetEvent.title}" live.`
+      );
+      return;
+    }
     setFeedbackMsg(
       `"${targetEvent.title}" is now LIVE ON SITE across the top broadcast ribbon.`
     );
   };
 
-  const handleEndLive = (targetEvent: KathaEvent) => {
-    setFormError(null);
-    upsertKathaEvent({
+  const handleEndLive = async (targetEvent: KathaEvent) => {
+    setActionError(null);
+    setFeedbackMsg(null);
+    setBusyEventId(targetEvent.id);
+    const result = await upsertKathaEvent({
       ...targetEvent,
       status: "completed",
     });
+    setBusyEventId(null);
+    if (!result.ok) {
+      setActionError(
+        result.error ?? `Unable to mark "${targetEvent.title}" completed.`
+      );
+      return;
+    }
     setFeedbackMsg(
       `Ended live status for "${targetEvent.title}" and marked as Completed.`
     );
   };
 
-  const handleBlockDatesForEvent = (event: KathaEvent) => {
-    setFormError(null);
+  const handleBlockDatesForEvent = async (event: KathaEvent) => {
+    setActionError(null);
+    setFeedbackMsg(null);
+    setBusyEventId(event.id);
     const reasonLabel = `${event.occasionType} — ${event.city}`;
-    addBlockedRange({
+    const result = await addBlockedRange({
       title: reasonLabel,
       reasonType: "bhagwat_katha",
       startDate: event.startDateISO,
@@ -278,6 +376,13 @@ export function KathaScheduleManager() {
       isPublicOnCalendar: true,
       notes: reasonLabel,
     });
+    setBusyEventId(null);
+    if (!result.ok) {
+      setActionError(
+        result.error ?? `Could not block dates for "${event.title}".`
+      );
+      return;
+    }
     setFeedbackMsg(
       `Consultations blocked for "${event.title}" (${formatKathaDateRange(
         event.startDateISO,
@@ -319,18 +424,16 @@ export function KathaScheduleManager() {
         </button>
       </div>
 
-      {feedbackMsg ? (
-        <div
-          role="status"
-          className="border border-marigold/45 bg-parchment px-4 py-2.5 text-xs font-medium text-ink"
-        >
-          {feedbackMsg}
-        </div>
-      ) : null}
+      <AdminMutationBanner
+        successMessage={feedbackMsg}
+        errorMessage={actionError}
+        onDismissSuccess={() => setFeedbackMsg(null)}
+        onDismissError={() => setActionError(null)}
+      />
 
       {isFormOpen ? (
         <form
-          onSubmit={handleSubmit}
+          onSubmit={(e) => void handleSubmit(e)}
           className="border border-border-subtle bg-parchment/75 p-4 md:p-5 space-y-4"
         >
           <div className="flex items-center justify-between gap-3 border-b border-border-subtle pb-3">
@@ -633,34 +736,71 @@ export function KathaScheduleManager() {
           </div>
 
           <div className="flex flex-col gap-3 border-t border-border-subtle pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
-              <input
-                type="checkbox"
-                checked={formState.isPublished}
-                onChange={(e) =>
-                  setFormState((prev) => ({
-                    ...prev,
-                    isPublished: e.target.checked,
-                  }))
-                }
-                className="h-4 w-4 accent-kumkum"
-              />
-              <span>Published on Website (/ and /media)</span>
-            </label>
+            <div className="flex flex-col gap-2">
+              <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
+                <input
+                  type="checkbox"
+                  checked={formState.isPublished}
+                  onChange={(e) =>
+                    setFormState((prev) => ({
+                      ...prev,
+                      isPublished: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 accent-kumkum"
+                />
+                <span>
+                  Publish to Katha Yatra Calendar (Home,{" "}
+                  <span className="font-mono text-xs">/services</span> &amp;{" "}
+                  <span className="font-mono text-xs">/katha</span>)
+                </span>
+              </label>
+
+              <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-2.5 text-xs font-medium text-umber sm:text-sm">
+                <input
+                  type="checkbox"
+                  checked={formState.autoBlockConsultationDates}
+                  onChange={(e) =>
+                    setFormState((prev) => ({
+                      ...prev,
+                      autoBlockConsultationDates: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 accent-kumkum"
+                />
+                <span>
+                  Auto-block{" "}
+                  <span className="font-mono text-xs text-ink">/book</span>{" "}
+                  consultation slots for these Katha dates
+                </span>
+              </label>
+            </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={handleCancelForm}
-                className="inline-flex min-h-[44px] items-center justify-center border border-border-subtle bg-[#FAF6F0] px-4 py-2 text-xs font-semibold text-ink hover:border-marigold"
+                disabled={isSaving}
+                className="inline-flex min-h-[44px] items-center justify-center border border-border-subtle bg-[#FAF6F0] px-4 py-2 text-xs font-semibold text-ink hover:border-marigold disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="inline-flex min-h-[44px] items-center justify-center border border-kumkum bg-kumkum px-5 py-2 text-xs font-semibold text-ivory hover:bg-[#611515]"
+                disabled={isSaving}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 border border-kumkum bg-kumkum px-5 py-2 text-xs font-semibold text-ivory hover:bg-[#611515] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {formState.id ? "Save Changes" : "Publish Announcement"}
+                {isSaving ? (
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-ivory/35 border-t-ivory"
+                  />
+                ) : null}
+                {isSaving
+                  ? "Saving..."
+                  : formState.id
+                    ? "Save & Sync Katha"
+                    : "Publish to Katha Yatra Calendar"}
               </button>
             </div>
           </div>
@@ -769,10 +909,13 @@ export function KathaScheduleManager() {
                       ) : (
                         <button
                           type="button"
-                          onClick={() => handleBlockDatesForEvent(event)}
-                          className="inline-flex min-h-[44px] items-center justify-center border border-kumkum bg-[#FAF6F0] px-3.5 py-1.5 text-xs font-semibold text-kumkum transition-colors hover:bg-kumkum hover:text-ivory"
+                          onClick={() => void handleBlockDatesForEvent(event)}
+                          disabled={busyEventId === event.id}
+                          className="inline-flex min-h-[44px] items-center justify-center border border-kumkum bg-[#FAF6F0] px-3.5 py-1.5 text-xs font-semibold text-kumkum transition-colors hover:bg-kumkum hover:text-ivory disabled:opacity-50"
                         >
-                          Block Consultation Slots for Dates
+                          {busyEventId === event.id
+                            ? "Updating..."
+                            : "Block Consultation Slots for Dates"}
                         </button>
                       )}
                     </div>
@@ -795,19 +938,25 @@ export function KathaScheduleManager() {
                         </span>
                         <button
                           type="button"
-                          onClick={() => handleEndLive(event)}
-                          className="inline-flex min-h-[44px] items-center justify-center border border-border-strong bg-[#FAF6F0] px-3.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-kumkum hover:text-kumkum"
+                          onClick={() => void handleEndLive(event)}
+                          disabled={busyEventId === event.id}
+                          className="inline-flex min-h-[44px] items-center justify-center border border-border-strong bg-[#FAF6F0] px-3.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-kumkum hover:text-kumkum disabled:opacity-50"
                         >
-                          End Live / Mark Completed
+                          {busyEventId === event.id
+                            ? "Updating..."
+                            : "End Live / Mark Completed"}
                         </button>
                       </>
                     ) : (
                       <button
                         type="button"
-                        onClick={() => handleGoLive(event)}
-                        className="inline-flex min-h-[44px] items-center justify-center border border-[#C88A2B] bg-[#FAF6F0] px-3.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-[#F3ECE1] hover:text-kumkum"
+                        onClick={() => void handleGoLive(event)}
+                        disabled={busyEventId === event.id}
+                        className="inline-flex min-h-[44px] items-center justify-center border border-[#C88A2B] bg-[#FAF6F0] px-3.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-[#F3ECE1] hover:text-kumkum disabled:opacity-50"
                       >
-                        Go Live on Site
+                        {busyEventId === event.id
+                          ? "Updating..."
+                          : "Go Live on Site"}
                       </button>
                     )}
                   </div>
@@ -817,16 +966,18 @@ export function KathaScheduleManager() {
                   <button
                     type="button"
                     onClick={() => handleEditEvent(event)}
-                    className="inline-flex min-h-[44px] items-center justify-center border border-border-subtle bg-[#FAF6F0] px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold"
+                    disabled={busyEventId === event.id}
+                    className="inline-flex min-h-[44px] items-center justify-center border border-border-subtle bg-[#FAF6F0] px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold disabled:opacity-50"
                   >
                     Edit
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleDelete(event)}
-                    className="inline-flex min-h-[44px] items-center justify-center border border-kumkum/30 bg-[#FAF6F0] px-4 py-2 text-xs font-semibold text-kumkum transition-colors hover:bg-kumkum/10"
+                    onClick={() => void handleDelete(event)}
+                    disabled={busyEventId === event.id}
+                    className="inline-flex min-h-[44px] items-center justify-center border border-kumkum/30 bg-[#FAF6F0] px-4 py-2 text-xs font-semibold text-kumkum transition-colors hover:bg-kumkum/10 disabled:opacity-50"
                   >
-                    Delete
+                    {busyEventId === event.id ? "Working..." : "Delete"}
                   </button>
                 </div>
               </li>

@@ -7,6 +7,7 @@ import type { Client } from "@/lib/types";
 import { AdminAccessGate } from "./AdminAccessGate";
 import { AdminGlobalSearch } from "./AdminGlobalSearch";
 import { AdminShell, type AdminTabId } from "./AdminShell";
+import { AvailabilityManager } from "./AvailabilityManager";
 import { BookingDetailDrawer } from "./BookingDetailDrawer";
 import { BookingsManager } from "./BookingsManager";
 import { ClientDetailDrawer } from "./ClientDetailDrawer";
@@ -14,14 +15,15 @@ import { InquiriesManager } from "./InquiriesManager";
 import { InquiryDetailDrawer } from "./InquiryDetailDrawer";
 import { OverviewDashboard } from "./OverviewDashboard";
 import { PaymentsClientsManager } from "./PaymentsClientsManager";
-import { ServicesManager } from "./ServicesManager";
+import { ReflectionsManager } from "./ReflectionsManager";
 
 function parseTabParam(raw: string | null): AdminTabId {
   if (
     raw === "overview" ||
     raw === "bookings" ||
     raw === "inquiries" ||
-    raw === "services" ||
+    raw === "schedule" ||
+    raw === "content" ||
     raw === "clients"
   ) {
     return raw;
@@ -31,7 +33,7 @@ function parseTabParam(raw: string | null): AdminTabId {
 
 export function AdminPortalClient() {
   const searchParams = useSearchParams();
-  const { bookings, inquiries } = useAppStore();
+  const { bookings, inquiries, devoteeReflections } = useAppStore();
 
   const [activeTab, setActiveTab] = useState<AdminTabId>(() =>
     parseTabParam(searchParams.get("tab"))
@@ -59,6 +61,11 @@ export function AdminPortalClient() {
     [inquiries]
   );
 
+  const pendingReflectionsCount = useMemo(
+    () => devoteeReflections.filter((r) => !r.isPublished).length,
+    [devoteeReflections]
+  );
+
   const handleSelectTab = (nextTab: AdminTabId) => {
     setActiveTab(nextTab);
     if (typeof window !== "undefined") {
@@ -77,6 +84,7 @@ export function AdminPortalClient() {
             onSelectTab={handleSelectTab}
             upcomingBookingsCount={upcomingBookingsCount}
             newInquiriesCount={newInquiriesCount}
+            pendingReflectionsCount={pendingReflectionsCount}
             onOpenSearch={() => setIsSearchOpen(true)}
             onLock={onLock}
           >
@@ -100,8 +108,10 @@ export function AdminPortalClient() {
               <InquiriesManager
                 onJumpToCalendar={() => handleSelectTab("overview")}
               />
-            ) : activeTab === "services" ? (
-              <ServicesManager />
+            ) : activeTab === "schedule" ? (
+              <AvailabilityManager />
+            ) : activeTab === "content" ? (
+              <ReflectionsManager />
             ) : (
               <PaymentsClientsManager />
             )}

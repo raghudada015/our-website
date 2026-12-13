@@ -6,58 +6,17 @@ import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
 import { CountryFlag } from "@/components/ui/CountryFlag";
 import { SacredTabPill } from "@/components/ui/MotionPrimitives";
-import {
-  BusinessShubhLabhArtwork,
-  HastrekhaPalmArtwork,
-  KundliChartArtwork,
-  MarriageMilanArtwork,
-  VastuMandalaArtwork,
-} from "@/components/ui/SacredIllustrations";
+import { ConsultationServiceArtwork } from "@/components/ui/SacredIllustrations";
 import {
   formatServicePriceLabel,
   getConsultationSessionLabel,
   isFixedSlotService,
 } from "@/lib/currency";
+import {
+  getConsultationFeeRangeLabel,
+  getFlagshipServices,
+} from "@/lib/serviceHelpers";
 import type { DeliveryMode, Service } from "@/lib/types";
-
-function renderBookingArtwork(service: Service, sizeClass = "h-10 w-10") {
-  if (service.category === "muhurat_vastu" || service.slug.includes("vastu")) {
-    return <VastuMandalaArtwork className={sizeClass} />;
-  }
-  if (service.slug.includes("marriage") || service.slug.includes("milan")) {
-    return <MarriageMilanArtwork className={sizeClass} />;
-  }
-  if (service.slug.includes("palm") || service.slug.includes("hastrekha")) {
-    return <HastrekhaPalmArtwork className={sizeClass} />;
-  }
-  if (
-    service.slug.includes("career") ||
-    service.slug.includes("business") ||
-    service.id === "srv-career-muhurat"
-  ) {
-    return <BusinessShubhLabhArtwork className={sizeClass} />;
-  }
-  return <KundliChartArtwork className={sizeClass} />;
-}
-
-function getShortBookingLine(service: Service): string {
-  if (service.id === "srv-kundli-life") {
-    return "Complete birth chart, Mahadasha timing & Sattvik remedies.";
-  }
-  if (service.id === "srv-vastu-consultation") {
-    return "Zero-demolition Vastu balance for homes, offices & factories.";
-  }
-  if (service.id === "srv-kundli-milan") {
-    return "Ashtakoot Guna Milan, Navamsha & Vivah Muhurat.";
-  }
-  if (service.id === "srv-palmistry-hastrekha") {
-    return "Palm lines & mounts—works without exact birth time.";
-  }
-  if (service.id === "srv-career-muhurat") {
-    return "Dashamsha work clarity & venture launch Muhurat.";
-  }
-  return service.shortDescription;
-}
 
 interface StepServiceSelectProps {
   selectedServiceId: string;
@@ -123,23 +82,25 @@ export function StepServiceSelect({
     [services]
   );
 
-  const flagshipServices = useMemo(
-    () =>
-      fixedSlotServices.filter(
-        (s) =>
-          s.id === "srv-kundli-life" || s.id === "srv-vastu-consultation"
+  const {
+    flagshipServices,
+    secondaryServices,
+    inrFeeRange,
+    usdFeeRange,
+    secondaryFeeLabel,
+  } = useMemo(() => {
+    const partitioned = getFlagshipServices(fixedSlotServices);
+    return {
+      flagshipServices: partitioned.flagshipList,
+      secondaryServices: partitioned.secondaryList,
+      inrFeeRange: getConsultationFeeRangeLabel(fixedSlotServices, "INR"),
+      usdFeeRange: getConsultationFeeRangeLabel(fixedSlotServices, "USD"),
+      secondaryFeeLabel: getConsultationFeeRangeLabel(
+        partitioned.secondaryList,
+        displayCurrency
       ),
-    [fixedSlotServices]
-  );
-
-  const secondaryServices = useMemo(
-    () =>
-      fixedSlotServices.filter(
-        (s) =>
-          s.id !== "srv-kundli-life" && s.id !== "srv-vastu-consultation"
-      ),
-    [fixedSlotServices]
-  );
+    };
+  }, [displayCurrency, fixedSlotServices]);
 
   const selectedService = useMemo(
     () =>
@@ -178,8 +139,8 @@ export function StepServiceSelect({
           </p>
           <p className="mt-1 text-xs text-[#D8CBB8] sm:text-sm">
             {isIndiaRegion
-              ? `India Residents • INR ₹501 / ₹2,100 • Timezone: ${timezoneShort}`
-              : `Overseas NRI • USD $25 / $51 • Auto-syncs to ${timezoneShort}`}
+              ? `India Residents${inrFeeRange ? ` • INR ${inrFeeRange}` : ""} • Timezone: ${timezoneShort}`
+              : `Overseas NRI${usdFeeRange ? ` • USD ${usdFeeRange}` : ""} • Auto-syncs to ${timezoneShort}`}
           </p>
         </div>
 
@@ -237,178 +198,214 @@ export function StepServiceSelect({
         </div>
       </div>
 
-      {/* Clear Flagship vs Secondary Consultation Hierarchy */}
-      <div role="radiogroup" aria-label="Available fixed-slot consultations">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="font-display text-2xl font-semibold text-[#1E1B18]">
-            Flagship Consultations
-          </h2>
-          <span className="font-ceremonial-eyebrow text-[10px] font-bold text-[#9E3B24]">
-            Most Popular
-          </span>
+      {fixedSlotServices.length === 0 ? (
+        <div className="temple-card-ivory gold-shimmer-border rounded-2xl p-6 text-center">
+          <p className="font-display text-2xl font-semibold text-[#1E1B18]">
+            Consultation Slots Are Currently Paused
+          </p>
+          <p className="mt-1.5 text-sm text-[#5C534A]">
+            Please reach out directly to schedule your personal consultation with
+            our Seva Desk.
+          </p>
+          <Link
+            href="/contact?intent=general"
+            className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#9E3B24] px-6 text-xs font-semibold text-[#FAF6F0]"
+          >
+            Contact Seva Desk →
+          </Link>
         </div>
+      ) : (
+        <div role="radiogroup" aria-label="Available fixed-slot consultations">
+          {flagshipServices.length > 0 ? (
+            <>
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="font-display text-2xl font-semibold text-[#1E1B18]">
+                  Flagship Consultations
+                </h2>
+                <span className="font-ceremonial-eyebrow text-[10px] font-bold text-[#9E3B24]">
+                  Most Popular
+                </span>
+              </div>
 
-        {/* Row 1: 2 Flagship Consultations */}
-        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {flagshipServices.map((service) => {
-            const isSelected = service.id === selectedServiceId;
-            const priceFormatted = formatServicePriceLabel(
-              service,
-              displayCurrency
-            );
-            const isKundli = service.id === "srv-kundli-life";
-
-            return (
-              <button
-                key={service.id}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                onClick={() => onSelectService(service)}
-                className={`gold-shimmer-border flex flex-col justify-between rounded-2xl border p-5 text-left transition-all cursor-pointer ${
-                  isSelected
-                    ? "border-[#9E3B24] bg-[#1A120E] text-[#FAF6F0] shadow-[var(--shadow-temple-dark)] ring-2 ring-[#F0D278]/70"
-                    : "border-[#C59B27]/45 bg-[#FAF6F0] text-[#1E1B18] hover:border-[#C59B27] hover:shadow-[var(--shadow-card)]"
+              {/* Row 1: Flagship Consultations */}
+              <div
+                className={`mt-3 grid grid-cols-1 gap-4 ${
+                  flagshipServices.length > 1 ? "sm:grid-cols-2" : ""
                 }`}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <span
-                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border p-1.5 ${
-                      isSelected
-                        ? "border-[#F0D278]/60 bg-[#281712]"
-                        : "border-[#C59B27]/50 bg-[#F2E9DC]"
-                    }`}
-                  >
-                    {renderBookingArtwork(service, "h-full w-full")}
-                  </span>
+                {flagshipServices.map((service) => {
+                  const isSelected = service.id === selectedServiceId;
+                  const priceFormatted = formatServicePriceLabel(
+                    service,
+                    displayCurrency
+                  );
+                  const isKundli = service.id === "srv-kundli-life";
 
-                  <div className="text-right">
-                    <span
-                      className={`inline-block rounded-full px-2.5 py-0.5 font-ceremonial-eyebrow text-[9px] font-bold ${
+                  return (
+                    <button
+                      key={service.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      onClick={() => onSelectService(service)}
+                      className={`gold-shimmer-border flex cursor-pointer flex-col justify-between rounded-2xl border p-5 text-left transition-all ${
                         isSelected
-                          ? "bg-[#9E3B24] text-[#FAF6F0]"
-                          : "border border-[#C59B27]/45 bg-[#F2E9DC] text-[#9E3B24]"
+                          ? "border-[#9E3B24] bg-[#1A120E] text-[#FAF6F0] shadow-[var(--shadow-temple-dark)] ring-2 ring-[#F0D278]/70"
+                          : "border-[#C59B27]/45 bg-[#FAF6F0] text-[#1E1B18] hover:border-[#C59B27] hover:shadow-[var(--shadow-card)]"
                       }`}
                     >
-                      {isKundli ? "Most Requested" : "Home & Commercial"}
-                    </span>
-                    <p
-                      className={`mt-1.5 font-display text-3xl font-bold leading-none tabular-sacred ${
-                        isSelected ? "text-[#F0D278]" : "text-[#9E3B24]"
-                      }`}
-                    >
-                      {priceFormatted}
-                    </p>
-                  </div>
-                </div>
+                      <div className="flex items-start justify-between gap-3">
+                        <span
+                          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border p-1.5 ${
+                            isSelected
+                              ? "border-[#F0D278]/60 bg-[#281712]"
+                              : "border-[#C59B27]/50 bg-[#F2E9DC]"
+                          }`}
+                        >
+                          <ConsultationServiceArtwork
+                            service={service}
+                            className="h-full w-full"
+                          />
+                        </span>
 
-                <div className="mt-4">
-                  <h3
-                    className={`font-display text-2xl font-semibold leading-snug ${
-                      isSelected ? "text-[#FAF6F0]" : "text-[#1E1B18]"
-                    }`}
-                  >
-                    {isKundli ? "Janma Kundli / Horoscope" : "Vastu Shastra"}
-                  </h3>
-                  <p
-                    className={`mt-1 text-xs leading-snug ${
-                      isSelected ? "text-[#D8CBB8]" : "text-[#5C534A]"
-                    }`}
-                  >
-                    {getShortBookingLine(service)}
-                  </p>
-                </div>
+                        <div className="text-right">
+                          <span
+                            className={`inline-block rounded-full px-2.5 py-0.5 font-ceremonial-eyebrow text-[9px] font-bold ${
+                              isSelected
+                                ? "bg-[#9E3B24] text-[#FAF6F0]"
+                                : "border border-[#C59B27]/45 bg-[#F2E9DC] text-[#9E3B24]"
+                            }`}
+                          >
+                            {service.badge ||
+                              (isKundli ? "Most Requested" : "Home & Commercial")}
+                          </span>
+                          <p
+                            className={`mt-1.5 font-display text-3xl font-bold leading-none tabular-sacred ${
+                              isSelected ? "text-[#F0D278]" : "text-[#9E3B24]"
+                            }`}
+                          >
+                            {priceFormatted}
+                          </p>
+                        </div>
+                      </div>
 
-                <div
-                  className={`mt-4 flex items-center justify-between border-t pt-3 text-xs font-semibold ${
-                    isSelected
-                      ? "border-[#C59B27]/25 text-[#E8C973]"
-                      : "border-[#E2D6C5] text-[#5C534A]"
-                  }`}
-                >
-                  <span>{getConsultationSessionLabel(service, displayCurrency)}</span>
-                  <span
-                    className={
-                      isSelected ? "text-[#FAF6F0]" : "text-[#9E3B24]"
-                    }
-                  >
-                    {isSelected ? "Selected ✓" : "Select →"}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+                      <div className="mt-4">
+                        <h3
+                          className={`font-display text-2xl font-semibold leading-snug ${
+                            isSelected ? "text-[#FAF6F0]" : "text-[#1E1B18]"
+                          }`}
+                        >
+                          {service.title}
+                        </h3>
+                        <p
+                          className={`mt-1 line-clamp-2 text-xs leading-snug ${
+                            isSelected ? "text-[#D8CBB8]" : "text-[#5C534A]"
+                          }`}
+                        >
+                          {service.shortDescription}
+                        </p>
+                      </div>
 
-        {/* Row 2: 3 Secondary ₹501 / $25 Consultations */}
-        {secondaryServices.length > 0 ? (
-          <div className="mt-6">
-            <p className="font-ceremonial-eyebrow text-[11px] font-bold text-[#9E3B24]">
-              Additional Sacred Consultations ({isIndiaRegion ? "₹501" : "$25"})
-            </p>
-            <div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {secondaryServices.map((service) => {
-                const isSelected = service.id === selectedServiceId;
-                const priceFormatted = formatServicePriceLabel(
-                  service,
-                  displayCurrency
-                );
-
-                return (
-                  <button
-                    key={service.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    onClick={() => onSelectService(service)}
-                    className={`flex cursor-pointer flex-col justify-between rounded-2xl border p-4 text-left transition-all ${
-                      isSelected
-                        ? "border-[#9E3B24] bg-[#1A120E] text-[#FAF6F0] shadow-[var(--shadow-subtle)] ring-2 ring-[#F0D278]/70"
-                        : "border-[#C59B27]/35 bg-[#FAF6F0] text-[#1E1B18] hover:border-[#C59B27]"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border p-1 ${
+                      <div
+                        className={`mt-4 flex items-center justify-between border-t pt-3 text-xs font-semibold ${
                           isSelected
-                            ? "border-[#F0D278]/60 bg-[#281712]"
-                            : "border-[#C59B27]/45 bg-[#F2E9DC]"
+                            ? "border-[#C59B27]/25 text-[#E8C973]"
+                            : "border-[#E2D6C5] text-[#5C534A]"
                         }`}
                       >
-                        {renderBookingArtwork(service, "h-full w-full")}
-                      </span>
-                      <span
-                        className={`font-display text-xl font-bold tabular-sacred ${
-                          isSelected ? "text-[#F0D278]" : "text-[#9E3B24]"
-                        }`}
-                      >
-                        {priceFormatted}
-                      </span>
-                    </div>
+                        <span>
+                          {getConsultationSessionLabel(service, displayCurrency)}
+                        </span>
+                        <span
+                          className={
+                            isSelected ? "text-[#FAF6F0]" : "text-[#9E3B24]"
+                          }
+                        >
+                          {isSelected ? "Selected ✓" : "Select →"}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          ) : null}
 
-                    <div className="mt-3">
-                      <h3
-                        className={`font-display text-lg font-semibold leading-snug ${
-                          isSelected ? "text-[#FAF6F0]" : "text-[#1E1B18]"
-                        }`}
-                      >
-                        {service.title}
-                      </h3>
-                      <p
-                        className={`mt-1 line-clamp-2 text-xs leading-snug ${
-                          isSelected ? "text-[#D8CBB8]" : "text-[#5C534A]"
-                        }`}
-                      >
-                        {getShortBookingLine(service)}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
+          {/* Row 2: Secondary Consultations (Live Fees & Newly Added Services) */}
+          {secondaryServices.length > 0 ? (
+            <div className={flagshipServices.length > 0 ? "mt-6" : ""}>
+              <p className="font-ceremonial-eyebrow text-[11px] font-bold text-[#9E3B24]">
+                {secondaryFeeLabel
+                  ? `Additional Sacred Consultations (${secondaryFeeLabel})`
+                  : "Additional Sacred Consultations"}
+              </p>
+              <div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {secondaryServices.map((service) => {
+                  const isSelected = service.id === selectedServiceId;
+                  const priceFormatted = formatServicePriceLabel(
+                    service,
+                    displayCurrency
+                  );
+
+                  return (
+                    <button
+                      key={service.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      onClick={() => onSelectService(service)}
+                      className={`flex cursor-pointer flex-col justify-between rounded-2xl border p-4 text-left transition-all ${
+                        isSelected
+                          ? "border-[#9E3B24] bg-[#1A120E] text-[#FAF6F0] shadow-[var(--shadow-subtle)] ring-2 ring-[#F0D278]/70"
+                          : "border-[#C59B27]/35 bg-[#FAF6F0] text-[#1E1B18] hover:border-[#C59B27]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border p-1 ${
+                            isSelected
+                              ? "border-[#F0D278]/60 bg-[#281712]"
+                              : "border-[#C59B27]/45 bg-[#F2E9DC]"
+                          }`}
+                        >
+                          <ConsultationServiceArtwork
+                            service={service}
+                            className="h-full w-full"
+                          />
+                        </span>
+                        <span
+                          className={`font-display text-xl font-bold tabular-sacred ${
+                            isSelected ? "text-[#F0D278]" : "text-[#9E3B24]"
+                          }`}
+                        >
+                          {priceFormatted}
+                        </span>
+                      </div>
+
+                      <div className="mt-3">
+                        <h3
+                          className={`font-display text-lg font-semibold leading-snug ${
+                            isSelected ? "text-[#FAF6F0]" : "text-[#1E1B18]"
+                          }`}
+                        >
+                          {service.title}
+                        </h3>
+                        <p
+                          className={`mt-1 line-clamp-2 text-xs leading-snug ${
+                            isSelected ? "text-[#D8CBB8]" : "text-[#5C534A]"
+                          }`}
+                        >
+                          {service.shortDescription}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ) : null}
-      </div>
+          ) : null}
+        </div>
+      )}
 
       {/* Consultation Mode Picker */}
       {selectedService ? (

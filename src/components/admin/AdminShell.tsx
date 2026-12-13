@@ -10,7 +10,8 @@ export type AdminTabId =
   | "overview"
   | "bookings"
   | "inquiries"
-  | "services"
+  | "schedule"
+  | "content"
   | "clients";
 
 interface AdminNavItem {
@@ -27,18 +28,23 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   },
   {
     id: "bookings",
-    label: "Bookings",
+    label: "Consultations",
     description: "Astrology & Vastu Slots",
   },
   {
     id: "inquiries",
-    label: "Pooja & Katha",
+    label: "Pooja & Katha Inquiries",
     description: "Connect Inquiries & Approvals",
   },
   {
-    id: "services",
-    label: "Services & Pricing",
-    description: "Fees & Inquiry Offerings",
+    id: "schedule",
+    label: "Schedule & Katha Yatra",
+    description: "IST Hours, Overrides & Kathas",
+  },
+  {
+    id: "content",
+    label: "Devotee Reviews",
+    description: "Testimonials & Blessings",
   },
   {
     id: "clients",
@@ -52,6 +58,7 @@ interface AdminShellProps {
   onSelectTab: (tab: AdminTabId) => void;
   upcomingBookingsCount: number;
   newInquiriesCount: number;
+  pendingReflectionsCount?: number;
   onOpenSearch?: () => void;
   onLock: () => void;
   children: ReactNode;
@@ -74,6 +81,7 @@ export function AdminShell({
   onSelectTab,
   upcomingBookingsCount,
   newInquiriesCount,
+  pendingReflectionsCount = 0,
   onOpenSearch,
   onLock,
   children,
@@ -132,6 +140,9 @@ export function AdminShell({
     let count: number | null = null;
     if (tabId === "bookings") count = upcomingBookingsCount;
     if (tabId === "inquiries") count = newInquiriesCount;
+    if (tabId === "content" && pendingReflectionsCount > 0) {
+      count = pendingReflectionsCount;
+    }
     if (count === null) return null;
 
     return (
@@ -139,7 +150,7 @@ export function AdminShell({
         className={`ml-auto inline-flex min-w-[24px] items-center justify-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
           isActive
             ? "bg-ivory text-kumkum"
-            : tabId === "inquiries" && count > 0
+            : (tabId === "inquiries" || tabId === "content") && count > 0
               ? "bg-kumkum text-ivory"
               : "border border-border-subtle bg-ivory text-umber"
         }`}
@@ -317,6 +328,58 @@ export function AdminShell({
           </button>
         </div>
       </header>
+
+      {/* Mobile 1-Tap Scrollable Quick Tab Bar (< lg) */}
+      <nav
+        aria-label="Mobile quick sections"
+        className="no-print flex items-center gap-1.5 overflow-x-auto border-b border-border-subtle bg-parchment/80 px-3 py-2 no-scrollbar lg:hidden"
+      >
+        {ADMIN_NAV_ITEMS.map((item) => {
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onSelectTab(item.id)}
+              aria-current={isActive ? "page" : undefined}
+              className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+                isActive
+                  ? "border-kumkum bg-kumkum text-ivory"
+                  : "border-border-subtle bg-ivory text-ink hover:border-marigold"
+              }`}
+            >
+              <span>{item.label}</span>
+              {item.id === "bookings" && upcomingBookingsCount > 0 ? (
+                <span
+                  className={`rounded-full px-1.5 text-[10px] ${
+                    isActive ? "bg-ivory text-kumkum" : "bg-parchment text-umber"
+                  }`}
+                >
+                  {upcomingBookingsCount}
+                </span>
+              ) : null}
+              {item.id === "inquiries" && newInquiriesCount > 0 ? (
+                <span
+                  className={`rounded-full px-1.5 text-[10px] ${
+                    isActive ? "bg-ivory text-kumkum" : "bg-kumkum text-ivory"
+                  }`}
+                >
+                  {newInquiriesCount}
+                </span>
+              ) : null}
+              {item.id === "content" && pendingReflectionsCount > 0 ? (
+                <span
+                  className={`rounded-full px-1.5 text-[10px] ${
+                    isActive ? "bg-ivory text-kumkum" : "bg-kumkum text-ivory"
+                  }`}
+                >
+                  {pendingReflectionsCount}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+      </nav>
 
       {/* Mobile Slide-Over Drawer */}
       {mobileDrawerOpen ? (

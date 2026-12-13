@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { EditorialBackground } from "@/components/ui/EditorialBackground";
 import { EditorialPhotoFrame } from "@/components/ui/EditorialPhotoFrame";
 import { SacredRitualEmblem } from "@/components/ui/SacredIllustrations";
@@ -11,6 +12,7 @@ import {
   SACRED_PUJAS_PATHS_LIST,
   SACRED_YAGNAS_LIST,
 } from "@/lib/mockData";
+import { mergeInquiryCatalogWithServices } from "@/lib/serviceHelpers";
 
 export type PoojaSectionFilter = "all" | "yagnas" | "pujas";
 
@@ -42,6 +44,14 @@ export function PoojaCatalogSection({
 }: {
   sectionFilter?: PoojaSectionFilter;
 }) {
+  const { services } = useAppStore();
+  const merged = mergeInquiryCatalogWithServices({
+    services,
+    yagnasSeed: SACRED_YAGNAS_LIST,
+    pujasSeed: SACRED_PUJAS_PATHS_LIST,
+  });
+  const liveYagnas = merged.yagnas;
+  const livePujasPaths = merged.pujasPaths;
   const showYagnas = sectionFilter === "all" || sectionFilter === "yagnas";
   const showPujas = sectionFilter === "all" || sectionFilter === "pujas";
 
@@ -65,13 +75,13 @@ export function PoojaCatalogSection({
                 <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                   <div>
                     <p className="font-ceremonial-eyebrow text-xs font-bold text-[#F0D278]">
-                      Block A • 8 Sacred Yagnas (यज्ञ विधी)
+                      Block A • {liveYagnas.length} Sacred Yagnas (यज्ञ विधी)
                     </p>
                     <h2
                       id="yagnas-catalog-heading"
                       className="mt-2 font-display text-3xl font-semibold leading-tight text-[#FAF6F0] md:text-4xl"
                     >
-                      8 Scriptural Vedic Yagnas
+                      {liveYagnas.length} Scriptural Vedic Yagnas
                     </h2>
                     <p className="mt-1.5 text-sm text-[#D8CBB8]">
                       No rigid online pricing — Muhurat, Samagri &amp; Dakshina
@@ -99,11 +109,14 @@ export function PoojaCatalogSection({
                 </div>
               </div>
 
-              {/* 8 Yagna Illustrated Cards (grid-cols-2 md:grid-cols-4) */}
+              {/* Live Yagna Illustrated Cards (grid-cols-2 md:grid-cols-4) */}
               <div className="mt-6 grid grid-cols-2 gap-3.5 md:grid-cols-4">
-                {SACRED_YAGNAS_LIST.map((item) => {
+                {liveYagnas.map((item) => {
                   const blessingTag =
                     YAGNA_BLESSING_TAGS[item.id] ?? item.subtitle;
+                  const inquiryHref = `/contact?intent=pooja&ritual=${encodeURIComponent(
+                    item.title
+                  )}`;
 
                   return (
                     <article
@@ -126,7 +139,7 @@ export function PoojaCatalogSection({
                         <h3 className="mt-3 font-display text-lg font-semibold leading-snug text-[#1E1B18] sm:text-xl">
                           {item.title}
                         </h3>
-                        <p className="mt-1 text-[11px] font-medium leading-snug text-[#5C534A] sm:text-xs">
+                        <p className="mt-1 line-clamp-2 text-[11px] font-medium leading-snug text-[#5C534A] sm:text-xs">
                           {blessingTag}
                         </p>
                         <span className="mt-2.5 inline-flex items-center rounded-full border border-[#C59B27]/45 bg-[#FAF6F0] px-2.5 py-0.5 text-[10px] font-semibold text-[#9E3B24]">
@@ -134,10 +147,10 @@ export function PoojaCatalogSection({
                         </span>
                       </div>
 
-                      <div className="mt-3.5 border-t border-[#E2D6C5] pt-3">
+                      <div className="mt-3.5 flex items-center gap-2 border-t border-[#E2D6C5] pt-3">
                         <Link
-                          href={`/contact?intent=pooja&ritual=${encodeURIComponent(item.title)}`}
-                          className="inline-flex min-h-[38px] w-full items-center justify-center gap-1 rounded-full bg-[#9E3B24] px-3 py-1.5 text-xs font-semibold text-[#FAF6F0] transition-colors hover:bg-[#822E1A] sm:min-h-[42px]"
+                          href={inquiryHref}
+                          className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-full bg-[#9E3B24] px-3 py-1.5 text-xs font-semibold text-[#FAF6F0] transition-colors hover:bg-[#822E1A] sm:min-h-[42px]"
                         >
                           <span>Inquire</span>
                           <span aria-hidden="true">→</span>
@@ -170,13 +183,14 @@ export function PoojaCatalogSection({
               <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
                 <div className="lg:col-span-7">
                   <p className="font-ceremonial-eyebrow text-xs font-bold text-[#9E3B24]">
-                    Block B • 9 Sacred Pujas, Paths &amp; Events
+                    Block B • {livePujasPaths.length} Sacred Pujas, Paths &amp;
+                    Events
                   </p>
                   <h2
                     id="pujas-catalog-heading"
                     className="text-sacred-gradient mt-2 font-display text-3xl font-semibold leading-tight tracking-tight md:text-4xl"
                   >
-                    Home, Business, Path &amp; Videsh Visa Pujas
+                    Home, Business, Path, E-Pooja &amp; Visa Vidhis
                   </h2>
                   <p className="mt-2 text-sm text-[#5C534A] sm:text-base">
                     On-site across India or Live Video Sankalp from our altar
@@ -220,12 +234,15 @@ export function PoojaCatalogSection({
                 </div>
               </div>
 
-              {/* 9 Pujas, Paths & Events Visual Gallery (grid-cols-2 md:grid-cols-3) */}
+              {/* Live Pujas, Paths & Live NRI E-Pooja Gallery (grid-cols-2 md:grid-cols-3) */}
               <div className="mt-8 grid grid-cols-2 gap-3.5 md:grid-cols-3">
-                {SACRED_PUJAS_PATHS_LIST.map((item) => {
+                {livePujasPaths.map((item) => {
                   const isVisaSpecial = item.slug === "videsh-visa-puja";
                   const blessingTag =
                     PUJA_BLESSING_TAGS[item.id] ?? item.subtitle;
+                  const inquiryHref = `/contact?intent=pooja&ritual=${encodeURIComponent(
+                    item.title
+                  )}`;
 
                   return (
                     <article
@@ -269,7 +286,7 @@ export function PoojaCatalogSection({
                           {item.title}
                         </h3>
                         <p
-                          className={`mt-1 text-[11px] font-medium leading-snug sm:text-xs ${
+                          className={`mt-1 line-clamp-2 text-[11px] font-medium leading-snug sm:text-xs ${
                             isVisaSpecial ? "text-[#E8C973]" : "text-[#5C534A]"
                           }`}
                         >
@@ -287,15 +304,15 @@ export function PoojaCatalogSection({
                       </div>
 
                       <div
-                        className={`mt-3.5 border-t pt-3 ${
+                        className={`mt-3.5 flex items-center gap-2 border-t pt-3 ${
                           isVisaSpecial
                             ? "border-[#C59B27]/25"
                             : "border-[#E2D6C5]"
                         }`}
                       >
                         <Link
-                          href={`/contact?intent=${item.intent}&ritual=${encodeURIComponent(item.title)}`}
-                          className={`inline-flex min-h-[38px] w-full items-center justify-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors sm:min-h-[42px] ${
+                          href={inquiryHref}
+                          className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors sm:min-h-[42px] ${
                             isVisaSpecial
                               ? "border border-[#F0D278]/75 bg-[#FAF6F0] text-[#1A120E] hover:bg-[#F0D278]"
                               : "bg-[#9E3B24] text-[#FAF6F0] hover:bg-[#822E1A]"

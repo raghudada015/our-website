@@ -205,9 +205,9 @@ export function getServiceEditorialDetails(
   return {
     sanskritEyebrow: mapped.sanskritEyebrow,
     whatIsCovered:
-      mapped.whatIsCovered.length >= 4
-        ? mapped.whatIsCovered.slice(0, 4)
-        : service.highlights.slice(0, 4),
+      service.highlights.length > 0
+        ? service.highlights.slice(0, 4)
+        : mapped.whatIsCovered.slice(0, 4),
     howItWorks,
     devoteeNote,
   };

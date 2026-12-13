@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { EditorialBackground } from "@/components/ui/EditorialBackground";
 import {
   Reveal,
@@ -10,14 +11,9 @@ import {
 } from "@/components/ui/MotionPrimitives";
 import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
+import { getConsultationFeeRangeLabel } from "@/lib/serviceHelpers";
 
-const FAQ_ITEMS = [
-  {
-    id: "faq-nri-timezone",
-    question: "How NRI timezones & fees work",
-    answer:
-      "India sessions start at ₹501 (Kundli) or ₹2,100 (Vastu); NRI sessions are $25 or $51. Slots anchor to IST and auto-convert to your local time.",
-  },
+const STATIC_FAQ_ITEMS = [
   {
     id: "faq-custom-muhurat",
     question: "Why Yagnas, Pujas & Katha have custom Muhurat & Dakshina",
@@ -45,8 +41,24 @@ const FAQ_ITEMS = [
 ] as const;
 
 export function FaqSection() {
-  const [openId, setOpenId] = useState<string | null>(FAQ_ITEMS[0].id);
+  const { services } = useAppStore();
+  const [openId, setOpenId] = useState<string | null>("faq-nri-timezone");
   const prefersReduced = useSafeReducedMotion();
+
+  const indiaRange = getConsultationFeeRangeLabel(services, "INR");
+  const usdRange = getConsultationFeeRangeLabel(services, "USD");
+
+  const faqItems = [
+    {
+      id: "faq-nri-timezone",
+      question: "How NRI timezones & fees work",
+      answer:
+        indiaRange && usdRange
+          ? `India sessions are ${indiaRange}; NRI sessions are ${usdRange}. Slots anchor to IST and auto-convert to your local time.`
+          : "Fixed-slot consultations display transparent India (INR) and Overseas/NRI (USD/GBP) fees. Slots anchor to IST and auto-convert to your local time.",
+    },
+    ...STATIC_FAQ_ITEMS,
+  ];
 
   const toggleItem = (id: string) => {
     setOpenId((prev) => (prev === id ? null : id));
@@ -103,7 +115,7 @@ export function FaqSection() {
             {/* Right Column: Bite-Sized 5-Question Hairline Accordion */}
             <div className="lg:col-span-8">
               <div className="divide-y divide-[#C59B27]/25 border-y border-[#C59B27]/25">
-                {FAQ_ITEMS.map((item, idx) => {
+                {faqItems.map((item, idx) => {
                   const isOpen = openId === item.id;
                   const triggerId = `${item.id}-trigger`;
                   const panelId = `${item.id}-panel`;

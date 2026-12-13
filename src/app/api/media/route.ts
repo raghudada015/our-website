@@ -26,7 +26,7 @@ export async function GET() {
         .select("*")
         .eq("is_published", true)
         .order("is_featured", { ascending: false })
-        .order("created_at", { ascending: false });
+        .order("updated_at", { ascending: false });
 
       if (error) {
         console.error("GET /api/media Supabase error:", error);

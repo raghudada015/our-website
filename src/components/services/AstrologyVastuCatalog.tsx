@@ -5,13 +5,16 @@ import { useMemo } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
 import {
-  BusinessShubhLabhArtwork,
-  HastrekhaPalmArtwork,
+  ConsultationServiceArtwork,
   KundliChartArtwork,
-  MarriageMilanArtwork,
   VastuMandalaArtwork,
 } from "@/components/ui/SacredIllustrations";
-import { formatServicePriceLabel, isFixedSlotService } from "@/lib/currency";
+import {
+  formatServicePriceLabel,
+  getConsultationSessionLabel,
+  isFixedSlotService,
+} from "@/lib/currency";
+import { getFlagshipServices } from "@/lib/serviceHelpers";
 import { generateSlotsForDate } from "@/lib/slotEngine";
 import {
   ANCHOR_TIMEZONE,
@@ -19,7 +22,6 @@ import {
   getTimezoneShortCode,
   istDateTimeToUtc,
 } from "@/lib/timezone";
-import type { Service } from "@/lib/types";
 
 export type AstrologyVastuFilter = "all" | "astrology" | "vastu";
 
@@ -36,35 +38,6 @@ function formatShortClock(utcIso: string, tz: string): string {
     .trim();
   const code = getTimezoneShortCode(tz, d);
   return `${time} ${code}`;
-}
-
-function renderSupportingArtwork(service: Service) {
-  if (service.slug.includes("marriage") || service.slug.includes("milan")) {
-    return <MarriageMilanArtwork className="h-9 w-9" />;
-  }
-  if (service.slug.includes("palm") || service.slug.includes("hastrekha")) {
-    return <HastrekhaPalmArtwork className="h-9 w-9" />;
-  }
-  return <BusinessShubhLabhArtwork className="h-9 w-9" />;
-}
-
-function getOneLineCaption(service: Service): string {
-  if (service.id === "srv-kundli-life") {
-    return "Birth-chart, Mahadasha & calm Sattvik remedies via video or temple.";
-  }
-  if (service.id === "srv-vastu-consultation") {
-    return "Zero-demolition energy balance for homes, offices & factories.";
-  }
-  if (service.id === "srv-kundli-milan") {
-    return "Ashtakoot Milan, Navamsha harmony & auspicious Vivah Muhurat.";
-  }
-  if (service.id === "srv-palmistry-hastrekha") {
-    return "Palm lines & planetary mounts—even without exact birth time.";
-  }
-  if (service.id === "srv-career-muhurat") {
-    return "Dashamsha work clarity, venture timing & Shubh Muhurat.";
-  }
-  return service.shortDescription;
 }
 
 const FLAGSHIP_CHIPS = {
@@ -85,7 +58,8 @@ export function AstrologyVastuCatalog({
     blockedRanges,
     bookings,
   } = useAppStore();
-  const { timeZone, clientSessionTimestamp } = usePreferences();
+  const { timeZone, currency, clientSessionTimestamp } = usePreferences();
+  const activeCurrency = preferredCurrency || currency;
 
   const consultationServices = useMemo(
     () =>
@@ -166,15 +140,11 @@ export function AstrologyVastuCatalog({
     bookings,
   ]);
 
-  const flagshipKundli = consultationServices.find(
-    (s) => s.id === "srv-kundli-life"
-  );
-  const flagshipVastu = consultationServices.find(
-    (s) => s.id === "srv-vastu-consultation"
-  );
-  const supportingServices = consultationServices.filter(
-    (s) => s.id !== "srv-kundli-life" && s.id !== "srv-vastu-consultation"
-  );
+  const {
+    flagshipKundli,
+    flagshipVastu,
+    secondaryList: supportingServices,
+  } = getFlagshipServices(consultationServices);
 
   return (
     <section
@@ -201,8 +171,26 @@ export function AstrologyVastuCatalog({
           </p>
         </div>
 
-        {/* Row 1: 2 Flagship Visual Hero Cards */}
-        {(flagshipKundli || flagshipVastu) && (
+        {consultationServices.length === 0 ? (
+          <div className="temple-card-ivory gold-shimmer-border mt-7 rounded-2xl p-8 text-center">
+            <p className="font-display text-2xl font-semibold text-[#1E1B18]">
+              Fixed-Slot Consultations Currently Paused
+            </p>
+            <p className="mt-2 text-sm text-[#5C534A]">
+              Please inquire with our Seva Desk directly to arrange a private
+              reading date.
+            </p>
+            <Link
+              href="/contact?intent=general"
+              className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#9E3B24] px-6 text-xs font-semibold text-[#FAF6F0]"
+            >
+              Contact Seva Desk →
+            </Link>
+          </div>
+        ) : (
+          <>
+            {/* Row 1: 2 Flagship Visual Hero Cards */}
+            {(flagshipKundli || flagshipVastu) && (
           <div className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2">
             {flagshipKundli ? (
               <article className="temple-card-dark gold-shimmer-border group flex flex-col justify-between overflow-hidden rounded-3xl p-6 sm:p-7">
@@ -220,32 +208,36 @@ export function AstrologyVastuCatalog({
                       <p className="gold-foil-text mt-2 font-display text-4xl font-bold leading-none tabular-sacred sm:text-5xl">
                         {formatServicePriceLabel(
                           flagshipKundli,
-                          preferredCurrency
+                          activeCurrency
                         )}
                       </p>
                       <p className="mt-1.5 text-[11px] font-medium tabular-sacred text-[#E8C973]">
-                        {preferredCurrency === "INR"
-                          ? "India Dakshina • Video / Call"
-                          : "NRI 15-Min Call & Chart"}
+                        {getConsultationSessionLabel(
+                          flagshipKundli,
+                          activeCurrency
+                        )}
                       </p>
                     </div>
                   </div>
 
-                  {/* Ultra-Scannable Title + 1 Line */}
+                  {/* Ultra-Scannable Title + Live Summary */}
                   <div className="mt-5">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="font-display text-2xl font-semibold text-[#FAF6F0] sm:text-3xl">
-                        Horoscope / Janma Kundli
+                        {flagshipKundli.title}
                       </h3>
                     </div>
-                    <p className="mt-1 truncate text-sm text-[#D8CBB8]">
-                      {getOneLineCaption(flagshipKundli)}
+                    <p className="mt-1 line-clamp-1 text-sm text-[#D8CBB8]">
+                      {flagshipKundli.shortDescription}
                     </p>
                   </div>
 
                   {/* 3 Short Icon Chips */}
                   <div className="mt-4 flex flex-wrap gap-2">
-                    {FLAGSHIP_CHIPS.kundli.map((chip) => (
+                    {(flagshipKundli.highlights.length > 0
+                      ? flagshipKundli.highlights.slice(0, 3)
+                      : FLAGSHIP_CHIPS.kundli
+                    ).map((chip) => (
                       <span
                         key={chip}
                         className="inline-flex items-center gap-1.5 rounded-full border border-[#C59B27]/35 bg-[#281712] px-3 py-1 text-[11px] font-semibold text-[#FAF6F0]"
@@ -254,7 +246,7 @@ export function AstrologyVastuCatalog({
                           aria-hidden="true"
                           className="h-1.5 w-1.5 rounded-full bg-[#F0D278]"
                         />
-                        <span>{chip}</span>
+                        <span className="line-clamp-1">{chip}</span>
                       </span>
                     ))}
                   </div>
@@ -304,30 +296,34 @@ export function AstrologyVastuCatalog({
                       <p className="mt-2 font-display text-4xl font-bold leading-none tabular-sacred text-[#9E3B24] sm:text-5xl">
                         {formatServicePriceLabel(
                           flagshipVastu,
-                          preferredCurrency
+                          activeCurrency
                         )}
                       </p>
                       <p className="mt-1.5 text-[11px] font-medium tabular-sacred text-[#5C534A]">
-                        {preferredCurrency === "INR"
-                          ? "India Consultation • Blueprint"
-                          : "Global NRI Vastu Review"}
+                        {getConsultationSessionLabel(
+                          flagshipVastu,
+                          activeCurrency
+                        )}
                       </p>
                     </div>
                   </div>
 
-                  {/* Ultra-Scannable Title + 1 Line */}
+                  {/* Ultra-Scannable Title + Live Summary */}
                   <div className="mt-5">
                     <h3 className="font-display text-2xl font-semibold text-[#1E1B18] sm:text-3xl">
-                      Vastu Shastra
+                      {flagshipVastu.title}
                     </h3>
-                    <p className="mt-1 truncate text-sm text-[#5C534A]">
-                      {getOneLineCaption(flagshipVastu)}
+                    <p className="mt-1 line-clamp-1 text-sm text-[#5C534A]">
+                      {flagshipVastu.shortDescription}
                     </p>
                   </div>
 
                   {/* 3 Short Icon Chips */}
                   <div className="mt-4 flex flex-wrap gap-2">
-                    {FLAGSHIP_CHIPS.vastu.map((chip) => (
+                    {(flagshipVastu.highlights.length > 0
+                      ? flagshipVastu.highlights.slice(0, 3)
+                      : FLAGSHIP_CHIPS.vastu
+                    ).map((chip) => (
                       <span
                         key={chip}
                         className="inline-flex items-center gap-1.5 rounded-full border border-[#C59B27]/35 bg-[#FAF6F0] px-3 py-1 text-[11px] font-semibold text-[#1E1B18]"
@@ -336,7 +332,7 @@ export function AstrologyVastuCatalog({
                           aria-hidden="true"
                           className="h-1.5 w-1.5 rounded-full bg-[#9E3B24]"
                         />
-                        <span>{chip}</span>
+                        <span className="line-clamp-1">{chip}</span>
                       </span>
                     ))}
                   </div>
@@ -372,7 +368,7 @@ export function AstrologyVastuCatalog({
           </div>
         )}
 
-        {/* Row 2: 3 Compact Supporting Consultation Cards */}
+        {/* Row 2: Compact Supporting Consultation Cards (Includes Newly Added Services) */}
         {supportingServices.length > 0 ? (
           <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
             {supportingServices.map((service) => (
@@ -383,18 +379,21 @@ export function AstrologyVastuCatalog({
                 <div>
                   <div className="flex items-center justify-between gap-3">
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/50 bg-[#FAF6F0] p-1.5">
-                      {renderSupportingArtwork(service)}
+                      <ConsultationServiceArtwork
+                        service={service}
+                        className="h-9 w-9"
+                      />
                     </span>
                     <span className="rounded-full border border-[#C59B27]/45 bg-[#FAF6F0] px-3 py-1 font-display text-xl font-bold leading-none tabular-sacred text-[#9E3B24]">
-                      {formatServicePriceLabel(service, preferredCurrency)}
+                      {formatServicePriceLabel(service, activeCurrency)}
                     </span>
                   </div>
 
                   <h3 className="mt-4 font-display text-xl font-semibold text-[#1E1B18]">
                     {service.title}
                   </h3>
-                  <p className="mt-1 line-clamp-1 text-xs font-medium text-[#5C534A]">
-                    {getOneLineCaption(service)}
+                  <p className="mt-1 line-clamp-2 text-xs font-medium text-[#5C534A]">
+                    {service.shortDescription}
                   </p>
                 </div>
 
@@ -417,6 +416,8 @@ export function AstrologyVastuCatalog({
             ))}
           </div>
         ) : null}
+          </>
+        )}
       </div>
     </section>
   );

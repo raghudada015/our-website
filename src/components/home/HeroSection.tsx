@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useAppStore } from "@/components/layout/AppStoreProvider";
+import { usePreferences } from "@/components/layout/PreferencesProvider";
 import {
   EditorialBackground,
   HeroSuryaMandalaLayer,
@@ -14,8 +16,18 @@ import {
 } from "@/components/ui/MotionPrimitives";
 import { MEDIA_ASSETS } from "@/lib/mediaAssets";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
+import {
+  getActiveConsultations,
+  getStartingConsultationFee,
+} from "@/lib/serviceHelpers";
 
 export function HeroSection() {
+  const { services, preferredCurrency } = useAppStore();
+  const { currency } = usePreferences();
+  const activeCurrency = preferredCurrency || currency;
+  const activeConsultations = getActiveConsultations(services);
+  const startingFee = getStartingConsultationFee(services, activeCurrency);
+  const hasBookableConsultations = activeConsultations.length > 0;
   return (
     <section aria-labelledby="hero-heading">
       <EditorialBackground
@@ -131,10 +143,19 @@ export function HeroSection() {
                 <div className="grid grid-cols-2 gap-2.5 sm:mx-auto sm:max-w-md lg:mx-0 lg:flex lg:max-w-none lg:items-center lg:gap-3.5">
                   <MagneticGoldButton className="w-full lg:w-auto">
                     <Link
-                      href="/book"
+                      href={hasBookableConsultations ? "/book" : "/contact?intent=pooja"}
                       className="inline-flex min-h-[46px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#9E3B24] bg-[#9E3B24] px-3 py-2.5 text-xs font-semibold leading-snug text-[#FAF6F0] shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-[#C59B27] hover:bg-[#822E1A] sm:min-h-[48px] sm:px-7 sm:py-3.5 sm:text-sm"
                     >
-                      <span>Book Reading</span>
+                      <span>
+                        {hasBookableConsultations
+                          ? "Book Reading"
+                          : "Schedule Guidance"}
+                      </span>
+                      {startingFee ? (
+                        <span className="hidden rounded-full bg-[#FAF6F0]/15 px-2 py-0.5 text-[11px] font-bold tabular-nums text-[#F0D278] sm:inline-flex">
+                          From {startingFee}
+                        </span>
+                      ) : null}
                       <span aria-hidden="true" className="text-[#E5C158]">
                         →
                       </span>

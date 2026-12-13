@@ -5,12 +5,33 @@ import { usePreferences } from "@/components/layout/PreferencesProvider";
 import { CountryFlag } from "@/components/ui/CountryFlag";
 import { EditorialBackground } from "@/components/ui/EditorialBackground";
 import { SacredTabPill } from "@/components/ui/MotionPrimitives";
+import { formatServicePriceLabel } from "@/lib/currency";
+import {
+  getConsultationFeeRangeLabel,
+  getFlagshipServices,
+} from "@/lib/serviceHelpers";
 
 export function ServicesHeroSection() {
-  const { preferredCurrency, setPreferredCurrency } = useAppStore();
-  const { setCurrency, timezoneShort } = usePreferences();
+  const { services, preferredCurrency, setPreferredCurrency } = useAppStore();
+  const { currency, setCurrency, timezoneShort } = usePreferences();
 
-  const isIndiaCurrency = preferredCurrency === "INR";
+  const activeCurrency = preferredCurrency || currency;
+  const isIndiaCurrency = activeCurrency === "INR";
+
+  const { flagshipKundli, flagshipVastu } = getFlagshipServices(services);
+  const feeRangeLabel = getConsultationFeeRangeLabel(services, activeCurrency);
+  const trackParts = [
+    flagshipKundli
+      ? `${formatServicePriceLabel(flagshipKundli, activeCurrency)} ${flagshipKundli.title.split("/")[0]?.trim()}`
+      : null,
+    flagshipVastu
+      ? `${formatServicePriceLabel(flagshipVastu, activeCurrency)} ${flagshipVastu.title.split(" ")[0]?.trim()}`
+      : null,
+  ].filter(Boolean);
+  const liveTrackText =
+    trackParts.length > 0
+      ? trackParts.join(" • ")
+      : feeRangeLabel || "Consultation Pricing Synced Live";
 
   const selectRegionCurrency = (next: "INR" | "USD") => {
     setPreferredCurrency(next);
@@ -104,8 +125,8 @@ export function ServicesHeroSection() {
                 />
                 <span>
                   {isIndiaCurrency
-                    ? "India Track: ₹501 Kundli • ₹2,100 Vastu • Anchor IST"
-                    : `Overseas NRI: $25 Kundli • $51 Vastu • Syncs to ${timezoneShort}`}
+                    ? `India Track: ${liveTrackText} • Anchor IST`
+                    : `Overseas NRI: ${liveTrackText} • Syncs to ${timezoneShort}`}
                 </span>
               </p>
             </div>

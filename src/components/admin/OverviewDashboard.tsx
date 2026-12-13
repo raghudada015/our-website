@@ -468,10 +468,10 @@ export function OverviewDashboard({
               </h2>
               <button
                 type="button"
-                onClick={() => onNavigateTab("inquiries")}
+                onClick={() => onNavigateTab("schedule")}
                 className="inline-flex min-h-[44px] items-center px-1 text-xs font-semibold text-kumkum underline decoration-marigold/60 underline-offset-4"
               >
-                Inquiries &amp; Kathas →
+                Schedule &amp; Kathas →
               </button>
             </div>
 

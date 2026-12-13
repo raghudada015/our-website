@@ -8,7 +8,7 @@ export const metadata: Metadata = {
       "Services | Astrology, Vastu, 8 Yagnas, 9 Pujas & Bhagwat Katha — Pujya Shree Raghu Dada",
   },
   description:
-    "Explore fixed-slot Astrology & Vastu consultations (₹501 / ₹2,100 in India; $25 / $51 NRI), 8 Sacred Yagnas, 9 Pujas & Paths, and Shreemad Bhagwat Katha.",
+    "Explore fixed-slot Astrology & Vastu consultations with live INR & NRI timezone pricing, Sacred Yagnas, Pujas & Paths, and Shreemad Bhagwat Katha.",
 };
 
 export default function ServicesPage() {

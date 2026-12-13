@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { EditorialBackground } from "@/components/ui/EditorialBackground";
 import { EditorialPhotoFrame } from "@/components/ui/EditorialPhotoFrame";
 import {
@@ -10,43 +11,43 @@ import {
 } from "@/components/ui/MotionPrimitives";
 import { SacredRitualEmblem } from "@/components/ui/SacredIllustrations";
 import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
+import { downloadKathaEventIcs } from "@/lib/calendarIcs";
 import { MEDIA_ASSETS } from "@/lib/mediaAssets";
+import {
+  formatKathaDateSpan,
+  getPublicActiveKathaEvents,
+} from "@/lib/mediaHelpers";
 import {
   ACHARYA_PROFILE,
   SACRED_PUJAS_PATHS_LIST,
   SACRED_YAGNAS_LIST,
   SHREEMAD_BHAGWAT_KATHA_SPEC,
 } from "@/lib/mockData";
+import { mergeInquiryCatalogWithServices } from "@/lib/serviceHelpers";
 
 type TempleShowcaseTab = "yagnas" | "pujas" | "katha";
 
-const SHOWCASE_TABS: ReadonlyArray<{ id: TempleShowcaseTab; label: string }> = [
-  { id: "yagnas", label: "8 Sacred Yagnas (यज्ञ)" },
-  { id: "pujas", label: "9 Pujas & Paths (पूजा / पाठ)" },
-  { id: "katha", label: "Shreemad Bhagwat Katha" },
-];
-
 const YAGNA_PURPOSE_TAGS: Record<string, string> = {
-  "yagna-grah-shanti": "Planetary Peace & Harmony",
-  "yagna-vastu-shanti": "Land & Home Purification",
-  "yagna-navchandi": "Ninefold Devi Shakti Shield",
-  "yagna-ganesh": "Auspicious Vignaharta New Start",
-  "yagna-vishnu": "Abundance & Sattvik Grace",
+  "yagna-grah-shanti": "Planets & Family Peace",
+  "yagna-vastu-shanti": "Home & Land Harmony",
+  "yagna-navchandi": "Ninefold Devi Shakti Grace",
+  "yagna-ganesh": "Obstacle-Free Auspicious Starts",
+  "yagna-vishnu": "Sattvik Abundance & Prosperity",
   "yagna-rudra": "Shiva Abhishek & Wellbeing",
-  "yagna-laghurudra": "Elevenfold Rudri Sacred Havan",
-  "yagna-satchandi": "Supreme Obstacle Removal Vidhi",
+  "yagna-laghurudra": "Elevenfold Rudri Healing Chant",
+  "yagna-satchandi": "Supreme Devi Shakti Protection",
 };
 
 const PUJA_PURPOSE_TAGS: Record<string, string> = {
-  "puja-home": "Griha Peace & Harmony",
-  "puja-office": "Workplace Clarity & Growth",
-  "puja-showroom": "Auspicious Store Grand Opening",
-  "puja-factory": "Machinery & Safe Operations",
-  "puja-festival": "Navratri, Diwali & Mahotsav",
-  "path-durga-saptashati": "Devi Mahatmyam Sacred Chanting",
-  "path-sunderkand": "Hanuman Chalisa & Bhakti",
-  "puja-vaidik-marriage": "Pure Saptapadi Vivah Sanskar",
-  "puja-videsh-visa": "Foreign Travel & Settlement",
+  "puja-home": "Calm Griha Pujan Blessings",
+  "puja-office": "Workspace Clarity & Growth",
+  "puja-showroom": "Auspicious Showroom Opening",
+  "puja-factory": "Industrial & Machinery Protection",
+  "puja-festival": "Navratri & Diwali Vidhi",
+  "path-durga-saptashati": "Complete Devi Chandi Parayan",
+  "path-sunderkand": "Devotional Hanuman Bhakti Path",
+  "puja-vaidik-marriage": "Sacred Saptapadi Vivah Sanskar",
+  "puja-videsh-visa": "Smooth Foreign Journey Sankalp",
 };
 
 function KathaPillIcon({ kind }: { kind: "pothi" | "lang" | "youth" }) {
@@ -76,6 +77,40 @@ function KathaPillIcon({ kind }: { kind: "pothi" | "lang" | "youth" }) {
 
 export function SacredCeremoniesKathaSection() {
   const [activeTab, setActiveTab] = useState<TempleShowcaseTab>("yagnas");
+  const { services, kathaEvents } = useAppStore();
+
+  const merged = mergeInquiryCatalogWithServices({
+    services,
+    yagnasSeed: SACRED_YAGNAS_LIST,
+    pujasSeed: SACRED_PUJAS_PATHS_LIST,
+  });
+
+  const upcomingKathas = getPublicActiveKathaEvents(kathaEvents);
+  const nextScheduledKatha = upcomingKathas[0] ?? null;
+
+  const liveYagnas = merged.yagnas;
+  const livePujasPaths = merged.pujasPaths;
+  const primaryKathaService = merged.kathaServices[0] ?? null;
+
+  const SHOWCASE_TABS: ReadonlyArray<{ id: TempleShowcaseTab; label: string }> =
+    [
+      { id: "yagnas", label: `${liveYagnas.length} Sacred Yagnas (यज्ञ)` },
+      {
+        id: "pujas",
+        label: `${livePujasPaths.length} Pujas & Paths (पूजा / पाठ)`,
+      },
+      ...(merged.hasActiveKatha
+        ? [
+            {
+              id: "katha" as const,
+              label: "Shreemad Bhagwat Katha",
+            },
+          ]
+        : []),
+    ];
+
+  const effectiveTab =
+    activeTab === "katha" && !merged.hasActiveKatha ? "yagnas" : activeTab;
 
   return (
     <section
@@ -100,17 +135,44 @@ export function SacredCeremoniesKathaSection() {
                   id="ceremonies-katha-heading"
                   className="gold-foil-text mt-1.5 font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-[2.65rem]"
                 >
-                  8 Sacred Yagnas, 9 Pujas &amp; Bhagwat Katha
+                  {liveYagnas.length} Sacred Yagnas, {livePujasPaths.length}{" "}
+                  Pujas &amp; Bhagwat Katha
                 </h2>
               </div>
 
-              <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#D9B343]/40 bg-[#FAF6F0]/10 px-3.5 py-1.5 text-xs font-semibold text-[#F0D278] backdrop-blur-md">
-                <span
-                  className="h-1.5 w-1.5 rounded-full bg-[#D9B343]"
-                  aria-hidden="true"
-                />
-                <span>Panchang Muhurat &amp; Direct Desk Planning</span>
-              </span>
+              {nextScheduledKatha ? (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("katha")}
+                  className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-full border border-[#F0D278]/55 bg-[#281712]/90 px-3.5 py-1.5 text-xs font-semibold text-[#F0D278] backdrop-blur-md transition-colors hover:border-[#F0D278] hover:bg-[#3A1E15]"
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      nextScheduledKatha.status === "live-now"
+                        ? "animate-pulse bg-[#E5C158]"
+                        : "bg-[#D9B343]"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {nextScheduledKatha.status === "live-now"
+                      ? `Live Now: ${nextScheduledKatha.city}`
+                      : `Next Katha: ${nextScheduledKatha.city} • ${formatKathaDateSpan(
+                          nextScheduledKatha.startDateISO,
+                          nextScheduledKatha.endDateISO
+                        )}`}
+                  </span>
+                  <span aria-hidden="true">→</span>
+                </button>
+              ) : (
+                <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#D9B343]/40 bg-[#FAF6F0]/10 px-3.5 py-1.5 text-xs font-semibold text-[#F0D278] backdrop-blur-md">
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-[#D9B343]"
+                    aria-hidden="true"
+                  />
+                  <span>Panchang Muhurat &amp; Direct Desk Planning</span>
+                </span>
+              )}
             </div>
           </Reveal>
 
@@ -121,7 +183,7 @@ export function SacredCeremoniesKathaSection() {
             className="mt-7 -mx-4 flex items-center gap-2.5 overflow-x-auto px-4 pr-8 pb-1 no-scrollbar mobile-tab-fade sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pr-0"
           >
             {SHOWCASE_TABS.map((tab) => {
-              const isSelected = activeTab === tab.id;
+              const isSelected = effectiveTab === tab.id;
               return (
                 <SacredTabPill
                   key={tab.id}
@@ -139,10 +201,10 @@ export function SacredCeremoniesKathaSection() {
             })}
           </div>
 
-          {/* Tab 1: 8 Sacred Yagnas */}
-          {activeTab === "yagnas" ? (
+          {/* Tab 1: Sacred Yagnas */}
+          {effectiveTab === "yagnas" ? (
             <div className="mt-7 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-              {SACRED_YAGNAS_LIST.map((item) => {
+              {liveYagnas.map((item) => {
                 const purposeTag = YAGNA_PURPOSE_TAGS[item.id] ?? item.subtitle;
                 const inquiryHref = `/contact?intent=pooja&ritual=${encodeURIComponent(
                   item.title
@@ -163,7 +225,7 @@ export function SacredCeremoniesKathaSection() {
                           />
                         </span>
                         <span className="rounded-full border border-[#D9B343]/35 bg-[#D9B343]/12 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#F0D278] sm:text-[10px]">
-                          Vedic Yagna
+                          Yagna Vidhi
                         </span>
                       </div>
 
@@ -171,14 +233,14 @@ export function SacredCeremoniesKathaSection() {
                         {item.title}
                       </h3>
 
-                      <p className="mt-1 text-xs font-medium leading-snug text-[#D5C5B2]">
+                      <p className="mt-1 line-clamp-2 text-xs font-medium leading-snug text-[#D5C5B2]">
                         {purposeTag}
                       </p>
                     </div>
 
                     <div className="mt-4 flex items-center justify-between border-t border-[#C59B27]/20 pt-3">
-                      <span className="hidden text-[10px] font-medium text-[#D5C5B2]/80 sm:inline">
-                        {item.microTag.split("•")[0]?.trim()}
+                      <span className="hidden truncate text-[10px] font-medium text-[#D5C5B2]/85 sm:inline">
+                        Connect for Muhurat
                       </span>
                       <span className="inline-flex items-center gap-1 text-xs font-bold text-[#F0D278] transition-transform group-hover:translate-x-0.5">
                         <span>Inquire</span>
@@ -191,82 +253,92 @@ export function SacredCeremoniesKathaSection() {
             </div>
           ) : null}
 
-          {/* Tab 2: 9 Pujas & Paths */}
-          {activeTab === "pujas" ? (
-            <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-3">
-              {SACRED_PUJAS_PATHS_LIST.map((item) => {
-                const isVisaHighlight = item.id === "puja-videsh-visa";
-                const isNriSankalpBadge =
-                  item.id === "puja-videsh-visa" || item.id === "puja-home";
-                const purposeTag = PUJA_PURPOSE_TAGS[item.id] ?? item.subtitle;
-                const inquiryHref = `/contact?intent=pooja&ritual=${encodeURIComponent(
-                  item.title
-                )}`;
+          {/* Tab 2: 9 Sacred Pujas, Paths & Events */}
+          {effectiveTab === "pujas" ? (
+            <div className="mt-7 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F0D278]/45 bg-[#281712]/85 px-4 py-3 text-[#FAF6F0]">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#F0D278]"
+                  />
+                  <span className="text-xs font-semibold sm:text-sm">
+                    Live NRI Video Sankalp Available Worldwide
+                  </span>
+                </div>
+                <Link
+                  href="/contact?intent=e-pooja"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#F0D278]/70 bg-[#9E3B24] px-4 py-1 text-xs font-semibold text-[#FAF6F0] transition-colors hover:bg-[#822E1A]"
+                >
+                  <span>Plan E-Pooja</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+              </div>
 
-                return (
-                  <Link
-                    key={item.id}
-                    href={inquiryHref}
-                    className={`temple-card-dark gold-shimmer-border group flex flex-col justify-between rounded-2xl p-3.5 transition-all hover:-translate-y-0.5 hover:border-[#F0D278]/80 sm:p-5 ${
-                      isVisaHighlight
-                        ? "ring-1 ring-[#F0D278]/65 bg-gradient-to-br from-[#3A1E15] to-[#1A120E]"
-                        : ""
-                    }`}
-                  >
-                    <div>
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/55 bg-[#FAF6F0] p-1">
-                          <SacredRitualEmblem
-                            iconKey={item.iconKey}
-                            className="h-full w-full"
-                          />
-                        </span>
-                        <div className="flex flex-col items-end gap-1">
-                          {isVisaHighlight ? (
-                            <span className="rounded-full bg-gradient-to-r from-[#F0D278] to-[#D9B343] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#1A120E] sm:text-[10px]">
-                              Videsh Visa Special
-                            </span>
-                          ) : null}
-                          {isNriSankalpBadge ? (
-                            <span className="rounded-full border border-[#D9B343]/45 bg-[#D9B343]/15 px-2 py-0.5 text-[9px] font-semibold text-[#F0D278] sm:text-[10px]">
-                              Live NRI Video Sankalp
-                            </span>
-                          ) : (
-                            <span className="rounded-full border border-[#C59B27]/30 bg-[#FAF6F0]/8 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#D5C5B2] sm:text-[10px]">
-                              {item.slug.includes("path")
-                                ? "Sacred Path"
-                                : "Puja Vidhi"}
-                            </span>
-                          )}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-3">
+                {livePujasPaths.map((item) => {
+                  const isVisaSpecial = item.slug === "videsh-visa-puja";
+                  const purposeTag = PUJA_PURPOSE_TAGS[item.id] ?? item.subtitle;
+                  const inquiryHref = `/contact?intent=pooja&ritual=${encodeURIComponent(
+                    item.title
+                  )}`;
+
+                  return (
+                    <Link
+                      key={item.id}
+                      href={inquiryHref}
+                      className={`temple-card-dark gold-shimmer-border group flex flex-col justify-between rounded-2xl p-3.5 transition-all hover:-translate-y-0.5 hover:border-[#F0D278]/80 sm:p-5 ${
+                        isVisaSpecial
+                          ? "ring-1 ring-[#F0D278]/65 bg-gradient-to-br from-[#3A1E15] to-[#1A120E]"
+                          : ""
+                      }`}
+                    >
+                      <div>
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/55 bg-[#FAF6F0] p-1">
+                            <SacredRitualEmblem
+                              iconKey={item.iconKey}
+                              className="h-full w-full"
+                            />
+                          </span>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider sm:text-[10px] ${
+                              isVisaSpecial
+                                ? "bg-gradient-to-r from-[#F0D278] to-[#D9B343] text-[#1A120E]"
+                                : "border border-[#C59B27]/35 bg-[#FAF6F0]/10 text-[#E8C973]"
+                            }`}
+                          >
+                            {isVisaSpecial ? "NRI Sankalp" : "On Call"}
+                          </span>
                         </div>
+
+                        <h3 className="mt-3.5 font-display text-lg font-semibold leading-snug text-[#FAF6F0] group-hover:text-[#F0D278] sm:text-xl">
+                          {item.title}
+                        </h3>
+
+                        <p className="mt-1 line-clamp-2 text-xs font-medium leading-snug text-[#D5C5B2]">
+                          {purposeTag}
+                        </p>
                       </div>
 
-                      <h3 className="mt-3.5 font-display text-lg font-semibold leading-snug text-[#FAF6F0] group-hover:text-[#F0D278] sm:text-xl">
-                        {item.title}
-                      </h3>
-
-                      <p className="mt-1 text-xs font-medium leading-snug text-[#D5C5B2]">
-                        {purposeTag}
-                      </p>
-                    </div>
-
-                    <div className="mt-4 flex items-center justify-between border-t border-[#C59B27]/20 pt-3">
-                      <span className="hidden text-[10px] font-medium text-[#D5C5B2]/80 sm:inline">
-                        {item.microTag.split("•")[0]?.trim()}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#F0D278] transition-transform group-hover:translate-x-0.5">
-                        <span>Inquire</span>
-                        <span aria-hidden="true">→</span>
-                      </span>
-                    </div>
-                  </Link>
-                );
-              })}
+                      <div className="mt-4 flex items-center justify-between border-t border-[#C59B27]/20 pt-3">
+                        <span className="hidden truncate text-[10px] font-medium text-[#D5C5B2]/85 sm:inline">
+                          Connect for Muhurat
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-[#F0D278] transition-transform group-hover:translate-x-0.5">
+                          <span>Inquire</span>
+                          <span aria-hidden="true">→</span>
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
           ) : null}
 
           {/* Tab 3: Shreemad Bhagwat Katha Cinematic Split Feature */}
-          {activeTab === "katha" ? (
+          {effectiveTab === "katha" && merged.hasActiveKatha ? (
             <div className="temple-card-dark gold-shimmer-border mt-7 rounded-3xl p-5 sm:p-8 lg:p-10">
               <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-10">
                 {/* Vyaspeeth Stage Photo */}
@@ -290,7 +362,7 @@ export function SacredCeremoniesKathaSection() {
                           className="h-1.5 w-1.5 rounded-full bg-[#D9B343]"
                           aria-hidden="true"
                         />
-                        <span>7-Day Saptah • India &amp; Global Tours</span>
+                        <span>Custom Event &amp; Dates</span>
                       </span>
                     </div>
                   </div>
@@ -303,12 +375,28 @@ export function SacredCeremoniesKathaSection() {
                   </span>
 
                   <h3 className="mt-3.5 font-display text-3xl font-semibold leading-tight text-[#FAF6F0] sm:text-4xl">
-                    {SHREEMAD_BHAGWAT_KATHA_SPEC.title}
+                    {primaryKathaService?.title ||
+                      SHREEMAD_BHAGWAT_KATHA_SPEC.title}
                   </h3>
 
                   <p className="mt-2.5 text-sm leading-relaxed text-[#D5C5B2] sm:text-base">
-                    {SHREEMAD_BHAGWAT_KATHA_SPEC.subtitle}
+                    {primaryKathaService?.shortDescription ||
+                      SHREEMAD_BHAGWAT_KATHA_SPEC.subtitle}
                   </p>
+
+                  {merged.kathaServices.length > 1 ? (
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {merged.kathaServices.map((extra) => (
+                        <Link
+                          key={extra.id}
+                          href={`/contact?intent=katha&service=${encodeURIComponent(extra.slug)}`}
+                          className="rounded-full border border-[#F0D278]/45 bg-[#281712] px-3 py-1 text-xs font-semibold text-[#F0D278] hover:border-[#F0D278]"
+                        >
+                          {extra.title} →
+                        </Link>
+                      ))}
+                    </div>
+                  ) : null}
 
                   {/* 3 Icon Pills */}
                   <div className="mt-5 flex flex-wrap gap-2">
@@ -325,6 +413,65 @@ export function SacredCeremoniesKathaSection() {
                       <span>Youth-Engaging Yuvakathakar</span>
                     </span>
                   </div>
+
+                  {/* Next Scheduled Katha Live Card */}
+                  {nextScheduledKatha ? (
+                    <div className="mt-5 rounded-2xl border border-[#F0D278]/45 bg-[#120A07]/80 p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#9E3B24] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#FAF6F0]">
+                          {nextScheduledKatha.status === "live-now"
+                            ? "Live Katha Now"
+                            : "Next Scheduled Katha"}
+                        </span>
+                        <span className="text-[11px] font-medium text-[#E8C973]">
+                          {nextScheduledKatha.language}
+                        </span>
+                      </div>
+
+                      <h4 className="mt-2 font-display text-xl font-semibold leading-snug text-[#FAF6F0]">
+                        {nextScheduledKatha.title}
+                      </h4>
+                      <p className="mt-1 text-xs text-[#D5C5B2]">
+                        {nextScheduledKatha.venueName} •{" "}
+                        {nextScheduledKatha.city},{" "}
+                        {nextScheduledKatha.stateOrCountry}
+                      </p>
+                      <p className="mt-0.5 text-xs font-semibold tabular-sacred text-[#F0D278]">
+                        {formatKathaDateSpan(
+                          nextScheduledKatha.startDateISO,
+                          nextScheduledKatha.endDateISO
+                        )}{" "}
+                        • {nextScheduledKatha.dailyTimingIST}
+                      </p>
+
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => downloadKathaEventIcs(nextScheduledKatha)}
+                          className="inline-flex min-h-[34px] cursor-pointer items-center justify-center rounded-full border border-[#C59B27]/50 bg-[#281712] px-3 py-1 text-[11px] font-semibold text-[#FAF6F0] hover:border-[#F0D278]"
+                        >
+                          Save (.ics)
+                        </button>
+                        {nextScheduledKatha.youtubeLiveUrl ? (
+                          <a
+                            href={nextScheduledKatha.youtubeLiveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-full bg-[#9E3B24] px-3 py-1 text-[11px] font-semibold text-[#FAF6F0] hover:bg-[#822E1A]"
+                          >
+                            <span>YouTube Live</span>
+                            <span aria-hidden="true">↗</span>
+                          </a>
+                        ) : null}
+                        <Link
+                          href="/katha"
+                          className="ml-auto text-[11px] font-semibold text-[#F0D278] underline decoration-[#C59B27]/60 underline-offset-4 hover:text-[#FAF6F0]"
+                        >
+                          Full Yatra Calendar →
+                        </Link>
+                      </div>
+                    </div>
+                  ) : null}
 
                   {/* CTAs */}
                   <div className="mt-6 flex flex-col gap-3 border-t border-[#C59B27]/25 pt-5 sm:flex-row sm:flex-wrap sm:items-center">

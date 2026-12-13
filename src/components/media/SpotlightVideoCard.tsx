@@ -43,16 +43,31 @@ export function SpotlightVideoCard({
     ? `https://i.ytimg.com/vi/${item.youtubeVideoId}/hqdefault.jpg`
     : MEDIA_ASSETS.galleryVedicPooja.src;
 
+  const isAmbajiSpotlight =
+    item.id === "sm-ambaji-maha-pooja" || item.id === "med-yt-ambaji-maha-pooja";
+  const isLandscape = item.aspect === "landscape";
+  const dynamicHighlights = isAmbajiSpotlight
+    ? SPOTLIGHT_HIGHLIGHTS
+    : [
+        { label: "Category", value: item.category },
+        { label: "Duration", value: item.durationOrViews },
+        { label: "Access", value: "Live & On Demand" },
+      ];
+
   return (
     <div className="temple-card-dark gold-shimmer-border overflow-hidden rounded-3xl p-4 shadow-[var(--shadow-temple-dark)] sm:p-6 lg:p-8">
       <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-10">
-        {/* Left: True 9:16 Vertical Short Card with Original YouTube Thumbnail */}
+        {/* Left: Aspect-Aware Spotlight Card with Original YouTube Thumbnail */}
         <div className="flex justify-center lg:col-span-5">
           <button
             type="button"
             onClick={() => item.youtubeVideoId && onPlay(item)}
-            aria-label={`Play featured 9:16 video: ${item.title}`}
-            className="group/play relative block aspect-[9/16] w-full max-w-[260px] cursor-pointer overflow-hidden rounded-[22px] border border-[#C59B27]/55 bg-[#120A07] text-left shadow-[var(--shadow-temple-dark)] transition-transform duration-300 hover:-translate-y-0.5 hover:border-[#F0D278] sm:max-w-[290px] lg:max-w-[305px]"
+            aria-label={`Play featured ${isLandscape ? "16:9" : "9:16"} video: ${item.title}`}
+            className={`group/play relative block cursor-pointer overflow-hidden rounded-[22px] border border-[#C59B27]/55 bg-[#120A07] text-left shadow-[var(--shadow-temple-dark)] transition-transform duration-300 hover:-translate-y-0.5 hover:border-[#F0D278] ${
+              isLandscape
+                ? "aspect-video w-full"
+                : "aspect-[9/16] w-full max-w-[260px] sm:max-w-[290px] lg:max-w-[305px]"
+            }`}
           >
             {item.youtubeVideoId ? (
               /* eslint-disable-next-line @next/next/no-img-element */
@@ -88,10 +103,12 @@ export function SpotlightVideoCard({
                   platform={item.platform}
                   className="h-3.5 w-3.5 shrink-0"
                 />
-                <span>YouTube Short</span>
+                <span>
+                  {isLandscape ? "YouTube Video" : "YouTube Short"}
+                </span>
               </span>
               <span className="rounded-full border border-[#E5C158]/45 bg-[#120A07]/80 px-2.5 py-0.5 font-ceremonial-eyebrow text-[10px] font-bold tracking-[0.16em] text-[#F0D278] backdrop-blur-md">
-                9:16
+                {isLandscape ? "16:9" : "9:16"}
               </span>
             </span>
 
@@ -177,7 +194,7 @@ export function SpotlightVideoCard({
 
           {/* 3 Scannable Visual Highlight Tiles (Desktop & Tablet) */}
           <div className="hidden gap-2.5 md:grid md:grid-cols-3">
-            {SPOTLIGHT_HIGHLIGHTS.map((highlight) => (
+            {dynamicHighlights.map((highlight) => (
               <div
                 key={highlight.label}
                 className="rounded-2xl border border-[#C59B27]/25 bg-[#120A07]/70 px-3.5 py-3"

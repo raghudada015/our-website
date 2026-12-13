@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
+import { usePreferences } from "@/components/layout/PreferencesProvider";
 import { AstrologyVastuCatalog } from "@/components/services/AstrologyVastuCatalog";
 import { BhagwatKathaSection } from "@/components/services/BhagwatKathaSection";
 import { PoojaCatalogSection } from "@/components/services/PoojaCatalogSection";
@@ -13,32 +14,34 @@ import {
 } from "@/components/ui/MotionPrimitives";
 import {
   BhagwatVyaspeethArtwork,
-  HastrekhaPalmArtwork,
-  KundliChartArtwork,
-  MarriageMilanArtwork,
-  VastuMandalaArtwork,
+  ConsultationServiceArtwork,
   VedicHavanArtwork,
 } from "@/components/ui/SacredIllustrations";
+import { formatServicePriceLabel } from "@/lib/currency";
+import {
+  SACRED_PUJAS_PATHS_LIST,
+  SACRED_YAGNAS_LIST,
+} from "@/lib/mockData";
+import {
+  getActiveConsultations,
+  getConsultationFeeRangeLabel,
+  mergeInquiryCatalogWithServices,
+} from "@/lib/serviceHelpers";
+import type { Service } from "@/lib/types";
 
 type SacredMenuTab = "consultations" | "yagnas" | "pujas" | "katha";
-type ChooserNeedId =
-  | "kundli"
-  | "vastu"
-  | "milan"
-  | "palmistry"
-  | "yagnas-pujas"
-  | "katha";
 
 interface ChooserRecommendation {
-  id: ChooserNeedId;
+  id: string;
   shortLabel: string;
-  needHint: string;
   targetTitle: string;
   badgeText: string;
   primaryHref: string;
   primaryLabel: string;
   switchTab: SacredMenuTab;
   description: string;
+  service?: Service;
+  kind: "consultation" | "ritual" | "katha";
 }
 
 function MenuTabIcon({ id }: { id: SacredMenuTab }) {
@@ -111,32 +114,37 @@ function SparkleGuideIcon() {
   );
 }
 
-function ChooserArtwork({ id }: { id: ChooserNeedId }) {
-  switch (id) {
-    case "kundli":
-      return <KundliChartArtwork className="h-7 w-7" />;
-    case "vastu":
-      return <VastuMandalaArtwork className="h-7 w-7" />;
-    case "milan":
-      return <MarriageMilanArtwork className="h-7 w-7" />;
-    case "palmistry":
-      return <HastrekhaPalmArtwork className="h-7 w-7" />;
-    case "yagnas-pujas":
-      return <VedicHavanArtwork className="h-7 w-7" />;
-    case "katha":
-      return <BhagwatVyaspeethArtwork className="h-7 w-7" />;
+function ChooserArtwork({ item }: { item: ChooserRecommendation }) {
+  if (item.kind === "consultation" && item.service) {
+    return <ConsultationServiceArtwork service={item.service} className="h-7 w-7" />;
   }
+  if (item.kind === "katha") {
+    return <BhagwatVyaspeethArtwork className="h-7 w-7" />;
+  }
+  return <VedicHavanArtwork className="h-7 w-7" />;
+}
+
+function getShortChooserNeedLabel(service: Service): string {
+  const lower = `${service.slug} ${service.title}`.toLowerCase();
+  if (lower.includes("vastu")) return "Home / Office Vastu";
+  if (lower.includes("marriage") || lower.includes("milan")) return "Marriage / Milan";
+  if (lower.includes("palm") || lower.includes("hastrekha")) return "No Birth Time";
+  if (lower.includes("kundli") || lower.includes("horoscope")) return "Birth Chart & Life";
+  if (lower.includes("career") || lower.includes("business")) return "Career & Muhurat";
+  return service.title.split(/[/•-]/)[0]?.trim() || service.title;
 }
 
 export function ServicesCatalogExplorer() {
   const [activeTab, setActiveTab] = useState<SacredMenuTab>("consultations");
   const [mobileDropdownOpen, setMobileDropdownOpen] = useState(false);
   const [chooserOpen, setChooserOpen] = useState(false);
-  const [selectedNeed, setSelectedNeed] = useState<ChooserNeedId>("kundli");
+  const [selectedNeed, setSelectedNeed] = useState<string>("");
   const catalogTopRef = useRef<HTMLDivElement>(null);
   const mobileDropdownRef = useRef<HTMLDivElement>(null);
   const prefersReduced = useSafeReducedMotion();
-  const { preferredCurrency } = useAppStore();
+  const { services, preferredCurrency } = useAppStore();
+  const { currency } = usePreferences();
+  const activeCurrency = preferredCurrency || currency;
 
   useEffect(() => {
     const syncWithHash = () => {
@@ -203,25 +211,20 @@ export function ServicesCatalogExplorer() {
     }
   };
 
-  const consultationsTabLabel =
-    preferredCurrency === "INR"
-      ? "Consultations (₹501 / ₹2,100)"
-      : preferredCurrency === "GBP"
-        ? "Consultations (£20 / £40)"
-        : "Consultations ($25 / $51)";
+  const activeConsultations = getActiveConsultations(services);
+  const feeRangeLabel = getConsultationFeeRangeLabel(
+    activeConsultations,
+    activeCurrency
+  );
+  const mergedInquiry = mergeInquiryCatalogWithServices({
+    services,
+    yagnasSeed: SACRED_YAGNAS_LIST,
+    pujasSeed: SACRED_PUJAS_PATHS_LIST,
+  });
 
-  const kundliFee =
-    preferredCurrency === "INR"
-      ? "₹501"
-      : preferredCurrency === "GBP"
-        ? "£20"
-        : "$25";
-  const vastuFee =
-    preferredCurrency === "INR"
-      ? "₹2,100"
-      : preferredCurrency === "GBP"
-        ? "£40"
-        : "$51";
+  const consultationsTabLabel = feeRangeLabel
+    ? `Consultations (${feeRangeLabel})`
+    : "Consultations";
 
   const MENU_TABS: ReadonlyArray<{
     id: SacredMenuTab;
@@ -231,101 +234,98 @@ export function ServicesCatalogExplorer() {
     {
       id: "consultations",
       label: consultationsTabLabel,
-      subtitle: "Janma Kundli, Milan, Vastu & Palmistry",
+      subtitle:
+        activeConsultations.length > 0
+          ? activeConsultations
+              .slice(0, 4)
+              .map((s) => s.title.split("/")[0]?.trim())
+              .join(", ")
+          : "All consultations currently paused",
     },
     {
       id: "yagnas",
-      label: "8 Sacred Yagnas",
-      subtitle: "Grah Shanti, Vastu Shanti, Navchandi & Rudra",
+      label: `${mergedInquiry.yagnas.length} Sacred Yagnas`,
+      subtitle: mergedInquiry.yagnas
+        .slice(0, 3)
+        .map((y) => y.title.replace(" Yagna", ""))
+        .join(", "),
     },
     {
       id: "pujas",
-      label: "9 Pujas & Paths",
+      label: `${mergedInquiry.pujasPaths.length} Pujas & Paths`,
       subtitle: "Home, Office, Videsh Visa Puja & Live E-Pooja",
     },
-    {
-      id: "katha",
-      label: "Bhagwat Katha",
-      subtitle: "7-Day Saptah & Global Satsang Tours",
-    },
+    ...(mergedInquiry.hasActiveKatha
+      ? [
+          {
+            id: "katha" as const,
+            label: "Shreemad Bhagwat Katha",
+            subtitle: "Custom Event & Dates • 7-Day Saptah & Global Satsang Tours",
+          },
+        ]
+      : []),
   ];
 
+  const effectiveActiveTab =
+    activeTab === "katha" && !mergedInquiry.hasActiveKatha
+      ? "consultations"
+      : activeTab;
+
   const activeMenuTab =
-    MENU_TABS.find((tab) => tab.id === activeTab) ?? MENU_TABS[0];
+    MENU_TABS.find((tab) => tab.id === effectiveActiveTab) ?? MENU_TABS[0];
+
+  const primaryKathaService = mergedInquiry.kathaServices[0];
 
   const CHOOSER_OPTIONS: readonly ChooserRecommendation[] = [
-    {
-      id: "kundli",
-      shortLabel: "Birth Chart & Life",
-      needHint: "Dashas, Career & Clarity",
-      targetTitle: "Complete Janma Kundli / Horoscope",
-      badgeText: `${kundliFee} • Fixed Slot`,
-      primaryHref: "/book?service=complete-janma-kundli-life-guidance",
-      primaryLabel: `Book Kundli (${kundliFee})`,
-      switchTab: "consultations",
-      description:
-        "Complete birth chart, current Mahadasha analysis & Sattvik remedies via video or in person.",
-    },
-    {
-      id: "vastu",
-      shortLabel: "Home / Office Vastu",
-      needHint: "Zero-Demolition Alignment",
-      targetTitle: "Vastu Shastra Consultation",
-      badgeText: `${vastuFee} • Flagship`,
-      primaryHref: "/book?service=home-commercial-vastu-shastra-consultation",
-      primaryLabel: `Book Vastu (${vastuFee})`,
-      switchTab: "consultations",
-      description:
-        "Compass floor-plan evaluation & non-structural harmony for residences, shops & factories.",
-    },
-    {
-      id: "milan",
-      shortLabel: "Marriage / Milan",
-      needHint: "Ashtakoot & Vivah Dates",
-      targetTitle: "Marriage Compatibility / Kundli Milan",
-      badgeText: `${kundliFee} • Fixed Slot`,
-      primaryHref: "/book?service=marriage-compatibility-kundli-milan-vivah-muhurat",
-      primaryLabel: `Book Milan (${kundliFee})`,
-      switchTab: "consultations",
-      description:
-        "Ashtakoot Guna score, Navamsha strength & timezone-aware Vivah Muhurat dates.",
-    },
-    {
-      id: "palmistry",
-      shortLabel: "No Birth Time",
-      needHint: "Palm & Mount Reading",
-      targetTitle: "Palmistry / Hastrekha",
-      badgeText: `${kundliFee} • Photo Friendly`,
-      primaryHref: "/book?service=palmistry-hastrekha-consultation",
-      primaryLabel: `Book Hastrekha (${kundliFee})`,
-      switchTab: "consultations",
-      description:
-        "Hastrekha & Samudrika Shastra palm reading even if exact birth time is unknown.",
-    },
-    {
-      id: "yagnas-pujas",
-      shortLabel: "Yagnas & Visa Puja",
-      needHint: "Live Sankalp & On-Site",
-      targetTitle: "8 Sacred Yagnas & 9 Pujas",
-      badgeText: "Muhurat & Dakshina on Call",
-      primaryHref: "/contact?intent=pooja",
-      primaryLabel: "Connect with Seva Desk",
-      switchTab: "yagnas",
-      description:
-        "Grah Shanti, Vastu Shanti, Navchandi, Videsh Visa Puja & Live NRI E-Pooja arranged personally.",
-    },
-    {
-      id: "katha",
-      shortLabel: "Bhagwat Katha",
-      needHint: "7-Day Saptah & Satsang",
-      targetTitle: "Shreemad Bhagwat Katha",
-      badgeText: "Date Inquiry",
-      primaryHref: "/contact?intent=katha",
-      primaryLabel: "Request Katha Dates",
-      switchTab: "katha",
-      description:
-        "7-Day Saptah, 3–5 Day discourses & Overseas NRI Satsang invitations for families and Samaj.",
-    },
+    ...activeConsultations.slice(0, 4).map((service) => {
+      const priceText = formatServicePriceLabel(service, activeCurrency);
+      return {
+        id: service.id,
+        shortLabel: getShortChooserNeedLabel(service),
+        targetTitle: service.title,
+        badgeText: `${priceText} • ${service.isFeatured ? "Flagship" : "Fixed Slot"}`,
+        primaryHref: `/book?service=${service.slug}`,
+        primaryLabel: `Book Now (${priceText})`,
+        switchTab: "consultations" as const,
+        description: service.shortDescription,
+        service,
+        kind: "consultation" as const,
+      };
+    }),
+    ...(mergedInquiry.yagnas.length > 0 || mergedInquiry.pujasPaths.length > 0
+      ? [
+          {
+            id: "yagnas-pujas",
+            shortLabel: "Yagnas & Visa Puja",
+            targetTitle: `${mergedInquiry.yagnas.length} Yagnas & ${mergedInquiry.pujasPaths.length} Pujas`,
+            badgeText: "Muhurat & Dakshina on Call",
+            primaryHref: "/contact?intent=pooja",
+            primaryLabel: "Connect with Seva Desk",
+            switchTab: "yagnas" as const,
+            description:
+              "Grah Shanti, Vastu Shanti, Navchandi, Videsh Visa Puja & Live NRI E-Pooja arranged personally.",
+            kind: "ritual" as const,
+          },
+        ]
+      : []),
+    ...(mergedInquiry.hasActiveKatha
+      ? [
+          {
+            id: "katha",
+            shortLabel: "Shreemad Bhagwat Katha",
+            targetTitle:
+              primaryKathaService?.title || "Shreemad Bhagwat Katha",
+            badgeText: "Custom Event & Dates",
+            primaryHref: "/contact?intent=katha",
+            primaryLabel: "Request Katha Dates",
+            switchTab: "katha" as const,
+            description:
+              primaryKathaService?.shortDescription ||
+              "7-Day Saptah, 3–5 Day discourses & Overseas NRI Satsang invitations for families and Samaj.",
+            kind: "katha" as const,
+          },
+        ]
+      : []),
   ];
 
   const activeRecommendation =
@@ -397,7 +397,7 @@ export function ServicesCatalogExplorer() {
                   >
                     <div className="space-y-1">
                       {MENU_TABS.map((tab) => {
-                        const isSelected = activeTab === tab.id;
+                        const isSelected = effectiveActiveTab === tab.id;
                         return (
                           <button
                             key={tab.id}
@@ -475,7 +475,7 @@ export function ServicesCatalogExplorer() {
               className="flex flex-wrap items-center gap-2"
             >
               {MENU_TABS.map((tab) => {
-                const isSelected = activeTab === tab.id;
+                const isSelected = effectiveActiveTab === tab.id;
                 return (
                   <SacredTabPill
                     key={tab.id}
@@ -510,15 +510,21 @@ export function ServicesCatalogExplorer() {
       <div ref={catalogTopRef} />
 
       {/* Active Category Panel */}
-      {activeTab === "consultations" && (
+      {effectiveActiveTab === "consultations" && (
         <AstrologyVastuCatalog categoryFilter="all" />
       )}
 
-      {activeTab === "yagnas" && <PoojaCatalogSection sectionFilter="yagnas" />}
+      {effectiveActiveTab === "yagnas" && (
+        <PoojaCatalogSection sectionFilter="yagnas" />
+      )}
 
-      {activeTab === "pujas" && <PoojaCatalogSection sectionFilter="pujas" />}
+      {effectiveActiveTab === "pujas" && (
+        <PoojaCatalogSection sectionFilter="pujas" />
+      )}
 
-      {activeTab === "katha" && <BhagwatKathaSection />}
+      {effectiveActiveTab === "katha" && mergedInquiry.hasActiveKatha && (
+        <BhagwatKathaSection />
+      )}
 
       {/* Compact Quick Chooser Drawer / Modal */}
       {chooserOpen ? (
@@ -566,7 +572,8 @@ export function ServicesCatalogExplorer() {
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 {CHOOSER_OPTIONS.map((option) => {
-                  const isActive = selectedNeed === option.id;
+                  const isActive =
+                    activeRecommendation?.id === option.id;
                   return (
                     <button
                       key={option.id}
@@ -586,7 +593,7 @@ export function ServicesCatalogExplorer() {
                             : "border-[#C59B27]/40 bg-[#F2E9DC]"
                         }`}
                       >
-                        <ChooserArtwork id={option.id} />
+                        <ChooserArtwork item={option} />
                       </span>
                       <span className="mt-2 block text-xs font-semibold leading-tight">
                         {option.shortLabel}
@@ -597,45 +604,47 @@ export function ServicesCatalogExplorer() {
               </div>
 
               {/* Recommendation Card */}
-              <div className="temple-card-dark rounded-2xl p-4 sm:p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-ceremonial-eyebrow text-[10px] font-bold text-[#F0D278]">
-                    Recommended Path
-                  </span>
-                  <span className="rounded-full border border-[#F0D278]/50 bg-[#120A07]/85 px-2.5 py-0.5 text-[11px] font-semibold tabular-sacred text-[#F0D278]">
-                    {activeRecommendation.badgeText}
-                  </span>
+              {activeRecommendation ? (
+                <div className="temple-card-dark rounded-2xl p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-ceremonial-eyebrow text-[10px] font-bold text-[#F0D278]">
+                      Recommended Path
+                    </span>
+                    <span className="rounded-full border border-[#F0D278]/50 bg-[#120A07]/85 px-2.5 py-0.5 text-[11px] font-semibold tabular-sacred text-[#F0D278]">
+                      {activeRecommendation.badgeText}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-2 font-display text-2xl font-semibold text-[#FAF6F0]">
+                    {activeRecommendation.targetTitle}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[#E8DCCB] sm:text-sm">
+                    {activeRecommendation.description}
+                  </p>
+
+                  <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                    <Link
+                      href={activeRecommendation.primaryHref}
+                      onClick={() => setChooserOpen(false)}
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full border border-[#F0D278]/75 bg-[#9E3B24] px-4 py-2 text-xs font-semibold text-[#FAF6F0] transition-colors hover:bg-[#822E1A]"
+                    >
+                      <span>{activeRecommendation.primaryLabel}</span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleSelectTab(activeRecommendation.switchTab);
+                        setChooserOpen(false);
+                      }}
+                      className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border border-[#C59B27]/50 bg-[#281712] px-4 py-2 text-xs font-semibold text-[#F0D278] transition-colors hover:border-[#F0D278]"
+                    >
+                      View in Menu
+                    </button>
+                  </div>
                 </div>
-
-                <h3 className="mt-2 font-display text-2xl font-semibold text-[#FAF6F0]">
-                  {activeRecommendation.targetTitle}
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#E8DCCB] sm:text-sm">
-                  {activeRecommendation.description}
-                </p>
-
-                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                  <Link
-                    href={activeRecommendation.primaryHref}
-                    onClick={() => setChooserOpen(false)}
-                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full border border-[#F0D278]/75 bg-[#9E3B24] px-4 py-2 text-xs font-semibold text-[#FAF6F0] transition-colors hover:bg-[#822E1A]"
-                  >
-                    <span>{activeRecommendation.primaryLabel}</span>
-                    <span aria-hidden="true">→</span>
-                  </Link>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleSelectTab(activeRecommendation.switchTab);
-                      setChooserOpen(false);
-                    }}
-                    className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border border-[#C59B27]/50 bg-[#281712] px-4 py-2 text-xs font-semibold text-[#F0D278] transition-colors hover:border-[#F0D278]"
-                  >
-                    View in Menu
-                  </button>
-                </div>
-              </div>
+              ) : null}
             </div>
           </div>
         </div>

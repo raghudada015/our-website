@@ -1,5 +1,5 @@
 import { useId } from "react";
-import type { SacredRitualIconKey } from "@/lib/types";
+import type { SacredRitualIconKey, Service } from "@/lib/types";
 
 /**
  * Bespoke Multi-Layered Sacred SVG Artwork Library
@@ -924,4 +924,36 @@ export function SacredRitualEmblem({
     case "vyaspeeth":
       return <MorpankhPothiArtwork className={className} />;
   }
+}
+
+/**
+ * Shared artwork mapper for any live Service record across Navbar, Home, Services, and Booking.
+ */
+export function ConsultationServiceArtwork({
+  service,
+  className = "h-11 w-11",
+}: {
+  service: Pick<Service, "id" | "slug" | "category" | "kind">;
+  className?: string;
+}) {
+  const keyText = `${service.id} ${service.slug}`.toLowerCase();
+  if (service.category === "bhagwat_katha" || keyText.includes("katha")) {
+    return <MorpankhPothiArtwork className={className} />;
+  }
+  if (service.kind === "pooja_vidhi" || keyText.includes("pooja") || keyText.includes("puja") || keyText.includes("yagna")) {
+    return <VedicHavanArtwork className={className} />;
+  }
+  if (service.category === "muhurat_vastu" || keyText.includes("vastu")) {
+    return <VastuMandalaArtwork className={className} />;
+  }
+  if (keyText.includes("marriage") || keyText.includes("milan") || keyText.includes("vivah")) {
+    return <MarriageMilanArtwork className={className} />;
+  }
+  if (keyText.includes("palm") || keyText.includes("hastrekha")) {
+    return <HastrekhaPalmArtwork className={className} />;
+  }
+  if (keyText.includes("career") || keyText.includes("business")) {
+    return <BusinessShubhLabhArtwork className={className} />;
+  }
+  return <KundliChartArtwork className={className} />;
 }

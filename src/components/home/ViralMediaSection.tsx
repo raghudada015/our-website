@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { EditorialBackground } from "@/components/ui/EditorialBackground";
 import {
   MobileCarouselDots,
@@ -16,8 +17,13 @@ import {
   type SocialPlatformKind,
 } from "@/components/ui/SocialBrandIcons";
 import { MEDIA_ASSETS } from "@/lib/mediaAssets";
-import { ACHARYA_PROFILE, MEDIA_ITEMS_SEED } from "@/lib/mockData";
-import type { MediaCategory, MediaItem, MediaPlatform } from "@/lib/types";
+import {
+  getPublishedDisplayMedia,
+  pickSpotlightMediaItem,
+  type LiveMediaDisplayItem,
+} from "@/lib/mediaHelpers";
+import { ACHARYA_PROFILE } from "@/lib/mockData";
+import type { MediaCategory, MediaPlatform } from "@/lib/types";
 
 type HomeMediaTab =
   | "all"
@@ -75,22 +81,33 @@ const SOCIAL_FOLLOW_LINKS: ReadonlyArray<{
   },
 ];
 
-function matchesHomeTab(item: MediaItem, tab: HomeMediaTab): boolean {
+function matchesHomeTab(
+  item: LiveMediaDisplayItem,
+  tab: HomeMediaTab
+): boolean {
   if (tab === "all") {
     return Boolean(item.youtubeVideoId);
   }
-  if (tab === "pooja-yagya") return item.category === "Pooja & Yagya";
-  if (tab === "gau-seva") return item.category === "Gau Seva";
+  if (tab === "pooja-yagya") {
+    return item.sacredCategory === "Pooja & Yagya";
+  }
+  if (tab === "gau-seva") {
+    return item.sacredCategory === "Gau Seva";
+  }
   if (tab === "katha-bhajan") {
-    return item.category === "Bhagwat Katha" || item.category === "Viral Reel";
+    return (
+      item.sacredCategory === "Shrimad Bhagwat Katha" ||
+      item.sacredCategory === "Bhajan & Satsang"
+    );
   }
   return (
-    item.category === "Astrology Insight" ||
-    item.id === "med-yt-astrology-puja-yagya"
+    item.sacredCategory === "Astrology & Kundli" ||
+    item.sacredCategory === "Vastu Guidance" ||
+    item.id === "sm-astrology-puja-yagya"
   );
 }
 
-function getPosterBadgeLabel(item: MediaItem): string {
+function getPosterBadgeLabel(item: LiveMediaDisplayItem): string {
   if (item.platform === "instagram") return "Reel";
   if (item.platform === "facebook") return "Clip";
   return item.aspect === "vertical" ? "Short" : "Video";
@@ -100,7 +117,7 @@ function PosterCardVisual({
   item,
   playable,
 }: {
-  item: MediaItem;
+  item: LiveMediaDisplayItem;
   playable: boolean;
 }) {
   const posterImageSrc = item.youtubeVideoId
@@ -185,7 +202,7 @@ function PosterCardVisual({
       {/* Bottom Title Overlay Inside Portrait Frame (Zero Text Below Poster) */}
       <span className="pointer-events-none relative z-10 mt-auto block p-3.5 sm:p-4">
         <span className="block font-ceremonial-eyebrow text-[9px] font-bold tracking-[0.18em] text-[#E8C973]">
-          {item.category}
+          {item.sacredCategory}
         </span>
         <span className="mt-1 line-clamp-2 block font-display text-lg font-semibold leading-snug text-[#FAF6F0] drop-shadow-sm">
           {item.title}
@@ -196,14 +213,20 @@ function PosterCardVisual({
 }
 
 export function ViralMediaSection() {
+  const { mediaItems } = useAppStore();
   const [activeTab, setActiveTab] = useState<HomeMediaTab>("all");
-  const [playingItem, setPlayingItem] = useState<MediaItem | null>(null);
+  const [playingItem, setPlayingItem] = useState<LiveMediaDisplayItem | null>(
+    null
+  );
+
+  const publishedMedia = useMemo(
+    () => getPublishedDisplayMedia(mediaItems),
+    [mediaItems]
+  );
 
   const spotlightItem = useMemo(
-    () =>
-      MEDIA_ITEMS_SEED.find((item) => item.id === "med-yt-ambaji-maha-pooja") ??
-      MEDIA_ITEMS_SEED[0],
-    []
+    () => pickSpotlightMediaItem(publishedMedia),
+    [publishedMedia]
   );
 
   useEffect(() => {
@@ -220,14 +243,14 @@ export function ViralMediaSection() {
     };
   }, [playingItem]);
 
-  const displayedItems = useMemo(
-    () =>
-      MEDIA_ITEMS_SEED.filter((item) => matchesHomeTab(item, activeTab)).slice(
-        0,
-        8
-      ),
-    [activeTab]
-  );
+  const displayedItems = useMemo(() => {
+    const matched = publishedMedia.filter((item) =>
+      matchesHomeTab(item, activeTab)
+    );
+    if (matched.length > 0) return matched.slice(0, 8);
+    if (activeTab === "all") return publishedMedia.slice(0, 8);
+    return [];
+  }, [activeTab, publishedMedia]);
 
   const { trackRef, activeIndex, onScroll, scrollToIndex } = useSnapCarousel(
     displayedItems.length
@@ -273,13 +296,13 @@ export function ViralMediaSection() {
             </div>
           </Reveal>
 
-          {/* 1. Featured 9:16 Ambaji Dham Maha Pooja Spotlight + Editorial Content */}
+          {/* 1. Featured Spotlight Video + Editorial Content */}
           {spotlightItem ? (
             <Reveal delay={0.05} className="mt-7">
               <SpotlightVideoCard
                 item={spotlightItem}
                 headingAs="h3"
-                onPlay={setPlayingItem}
+                onPlay={(item) => setPlayingItem(item as LiveMediaDisplayItem)}
               />
             </Reveal>
           ) : null}

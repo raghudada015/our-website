@@ -149,6 +149,46 @@ export type CreateServiceInquiryResult = {
   inquiry: ServiceInquiry;
 };
 
+export type AdminMutationResult = {
+  ok: boolean;
+  error?: string;
+};
+
+async function executeAdminJsonRequest<T>(
+  url: string,
+  options: RequestInit,
+  fallbackError: string
+): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+  try {
+    const res = await fetch(url, options);
+    const json = (await res.json().catch(() => null)) as
+      | (T & { ok?: boolean; error?: string })
+      | null;
+
+    if (!res.ok || !json?.ok) {
+      if (res.status === 401) {
+        return {
+          ok: false,
+          error:
+            json?.error ||
+            "Your Seva Desk session expired (401). Please unlock the portal again and retry.",
+        };
+      }
+      return {
+        ok: false,
+        error: json?.error || fallbackError,
+      };
+    }
+
+    return { ok: true, data: json };
+  } catch {
+    return {
+      ok: false,
+      error: "Network error — could not reach the server. Changes were not saved.",
+    };
+  }
+}
+
 export interface AddBlockedRangeInput
   extends Omit<BlockedDateRange, "id" | "createdAt" | "updatedAt"> {
   id?: string;
@@ -219,25 +259,30 @@ export interface AppStoreContextValue extends AppStoreSnapshot {
       language?: KathaLanguage;
     };
   }) => Promise<{ ok: boolean; error?: string }>;
-  upsertService: (service: Service) => void;
-  toggleServiceActive: (serviceId: string) => void;
+  upsertService: (service: Service) => Promise<AdminMutationResult>;
+  toggleServiceActive: (serviceId: string) => Promise<AdminMutationResult>;
+  deleteService: (serviceId: string) => Promise<AdminMutationResult>;
   updateAvailabilityRule: (
     dayOfWeek: DayOfWeek,
     patch: Partial<Omit<AvailabilityRule, "dayOfWeek">>
-  ) => void;
-  addBlockedRange: (range: AddBlockedRangeInput) => BlockedDateRange;
-  removeBlockedRange: (rangeId: string) => void;
-  upsertDateOverride: (override: DateAvailabilityOverride) => void;
-  removeDateOverride: (dateISO: ISODateString) => void;
-  upsertKathaEvent: (event: KathaEvent) => void;
-  deleteKathaEvent: (id: string) => void;
+  ) => Promise<AdminMutationResult>;
+  addBlockedRange: (
+    range: AddBlockedRangeInput
+  ) => Promise<AdminMutationResult & { block?: BlockedDateRange }>;
+  removeBlockedRange: (rangeId: string) => Promise<AdminMutationResult>;
+  upsertDateOverride: (
+    override: DateAvailabilityOverride
+  ) => Promise<AdminMutationResult>;
+  removeDateOverride: (dateISO: ISODateString) => Promise<AdminMutationResult>;
+  upsertKathaEvent: (event: KathaEvent) => Promise<AdminMutationResult>;
+  deleteKathaEvent: (id: string) => Promise<AdminMutationResult>;
   upsertDevoteeReflection: (
     item: DevoteeReflection,
     options?: { skipAdminSync?: boolean }
-  ) => void;
-  deleteDevoteeReflection: (id: string) => void;
-  upsertMediaItem: (item: SacredMediaItem) => void;
-  deleteMediaItem: (id: string) => void;
+  ) => Promise<AdminMutationResult>;
+  deleteDevoteeReflection: (id: string) => Promise<AdminMutationResult>;
+  upsertMediaItem: (item: SacredMediaItem) => Promise<AdminMutationResult>;
+  deleteMediaItem: (id: string) => Promise<AdminMutationResult>;
   setLocale: (next: DevotionalLocale) => void;
   preferredCurrency: "INR" | "USD" | "GBP";
   setPreferredCurrency: (currency: "INR" | "USD" | "GBP") => void;
@@ -1602,158 +1647,296 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  const upsertService = useCallback((service: Service) => {
-    const nowIso = new Date().toISOString();
-    const source = getClientSnapshot().dataSource;
-
-    commitStoreState((prev) => {
-      const exists = prev.services.some((s) => s.id === service.id);
-      const nextServices = exists
-        ? prev.services.map((s) =>
-            s.id === service.id ? { ...service, updatedAt: nowIso } : s
-          )
-        : [...prev.services, { ...service, updatedAt: nowIso }];
-
-      return {
-        ...prev,
-        services: [...nextServices].sort((a, b) => a.sortOrder - b.sortOrder),
-      };
-    });
-
-    if (source === "supabase") {
-      const isFixed = service.bookingMode === "fixed-slot" && service.pricing;
-      void fetch("/api/admin/services", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: service.id,
-          slug: service.slug,
-          title: service.title,
-          category: service.category,
-          bookingMode: service.bookingMode,
-          shortDescription: service.shortDescription,
-          priceINR: isFixed ? Math.round(service.pricing!.inrMinor / 100) : null,
-          priceUSD: isFixed ? Math.round(service.pricing!.usdMinor / 100) : null,
-          pricingLabel: service.pricingLabel ?? null,
-          durationMinutes: service.durationMinutes,
-          supportedModes: service.deliveryModes,
-          highlights: service.highlights,
-          isActive: service.isActive,
-          sortOrder: service.sortOrder,
-        }),
-      }).catch(() => undefined);
-    }
-  }, []);
-
-  const toggleServiceActive = useCallback((serviceId: string) => {
-    const nowIso = new Date().toISOString();
-    const current = getClientSnapshot();
-    const target = current.services.find((s) => s.id === serviceId);
-    const nextIsActive = target ? !target.isActive : true;
-
-    commitStoreState((prev) => ({
-      ...prev,
-      services: prev.services.map((s) =>
-        s.id === serviceId
-          ? { ...s, isActive: !s.isActive, updatedAt: nowIso }
-          : s
-      ),
-    }));
-
-    if (current.dataSource === "supabase") {
-      void fetch("/api/admin/services", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          serviceId,
-          isActive: nextIsActive,
-        }),
-      }).catch(() => undefined);
-    }
-  }, []);
-
-  const updateAvailabilityRule = useCallback(
-    (
-      dayOfWeek: DayOfWeek,
-      patch: Partial<Omit<AvailabilityRule, "dayOfWeek">>
-    ) => {
+  const upsertService = useCallback(
+    async (service: Service): Promise<AdminMutationResult> => {
+      const nowIso = new Date().toISOString();
       const source = getClientSnapshot().dataSource;
-      const nextState = commitStoreState((prev) => ({
-        ...prev,
-        availabilityRules: prev.availabilityRules.map((rule) =>
-          rule.dayOfWeek === dayOfWeek ? { ...rule, ...patch } : rule
-        ),
-      }));
 
       if (source === "supabase") {
-        const updatedRule = nextState.availabilityRules.find(
-          (r) => r.dayOfWeek === dayOfWeek
+        const isFixed = service.bookingMode === "fixed-slot" && service.pricing;
+        const result = await executeAdminJsonRequest<{ service?: Service }>(
+          "/api/admin/services",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              id: service.id,
+              slug: service.slug,
+              title: service.title,
+              category: service.category,
+              bookingMode: service.bookingMode,
+              shortDescription: service.shortDescription,
+              priceINR: isFixed ? Math.round(service.pricing!.inrMinor / 100) : null,
+              priceUSD: isFixed ? Math.round(service.pricing!.usdMinor / 100) : null,
+              pricingLabel: service.pricingLabel ?? null,
+              durationMinutes: service.durationMinutes,
+              supportedModes: service.deliveryModes,
+              highlights: service.highlights,
+              isActive: service.isActive,
+              sortOrder: service.sortOrder,
+            }),
+          },
+          "Failed to save service configuration."
         );
-        if (updatedRule) {
-          void fetch("/api/admin/availability", {
+
+        if (!result.ok) {
+          return { ok: false, error: result.error };
+        }
+
+        const savedService = result.data.service ?? {
+          ...service,
+          updatedAt: nowIso,
+        };
+        commitStoreState((prev) => {
+          const exists = prev.services.some((s) => s.id === savedService.id);
+          const nextServices = exists
+            ? prev.services.map((s) =>
+                s.id === savedService.id ? savedService : s
+              )
+            : [...prev.services, savedService];
+
+          return {
+            ...prev,
+            services: [...nextServices].sort((a, b) => a.sortOrder - b.sortOrder),
+          };
+        });
+        return { ok: true };
+      }
+
+      commitStoreState((prev) => {
+        const exists = prev.services.some((s) => s.id === service.id);
+        const nextServices = exists
+          ? prev.services.map((s) =>
+              s.id === service.id ? { ...service, updatedAt: nowIso } : s
+            )
+          : [...prev.services, { ...service, updatedAt: nowIso }];
+
+        return {
+          ...prev,
+          services: [...nextServices].sort((a, b) => a.sortOrder - b.sortOrder),
+        };
+      });
+      return { ok: true };
+    },
+    []
+  );
+
+  const toggleServiceActive = useCallback(
+    async (serviceId: string): Promise<AdminMutationResult> => {
+      const nowIso = new Date().toISOString();
+      const current = getClientSnapshot();
+      const target = current.services.find((s) => s.id === serviceId);
+      if (!target) {
+        return { ok: false, error: "Service offering was not found." };
+      }
+      const nextIsActive = !target.isActive;
+
+      if (current.dataSource === "supabase") {
+        const result = await executeAdminJsonRequest<{ service?: Service }>(
+          "/api/admin/services",
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              serviceId,
+              isActive: nextIsActive,
+            }),
+          },
+          "Failed to update service visibility."
+        );
+
+        if (!result.ok) {
+          return { ok: false, error: result.error };
+        }
+
+        const savedService = result.data.service ?? {
+          ...target,
+          isActive: nextIsActive,
+          updatedAt: nowIso,
+        };
+        commitStoreState((prev) => ({
+          ...prev,
+          services: prev.services.map((s) =>
+            s.id === serviceId ? savedService : s
+          ),
+        }));
+        return { ok: true };
+      }
+
+      commitStoreState((prev) => ({
+        ...prev,
+        services: prev.services.map((s) =>
+          s.id === serviceId
+            ? { ...s, isActive: nextIsActive, updatedAt: nowIso }
+            : s
+        ),
+      }));
+      return { ok: true };
+    },
+    []
+  );
+
+  const deleteService = useCallback(
+    async (serviceId: string): Promise<AdminMutationResult> => {
+      const current = getClientSnapshot();
+      if (current.bookings.some((b) => b.serviceId === serviceId)) {
+        return {
+          ok: false,
+          error:
+            "This offering is linked to existing consultation bookings and cannot be deleted permanently. Use 'Pause' instead to hide it from devotees.",
+        };
+      }
+
+      if (current.dataSource === "supabase") {
+        const result = await executeAdminJsonRequest<{ deletedId?: string }>(
+          `/api/admin/services?id=${encodeURIComponent(serviceId)}`,
+          { method: "DELETE" },
+          "Failed to delete service offering."
+        );
+        if (!result.ok) {
+          return { ok: false, error: result.error };
+        }
+      }
+
+      commitStoreState((prev) => ({
+        ...prev,
+        services: prev.services.filter((s) => s.id !== serviceId),
+      }));
+      return { ok: true };
+    },
+    []
+  );
+
+  const updateAvailabilityRule = useCallback(
+    async (
+      dayOfWeek: DayOfWeek,
+      patch: Partial<Omit<AvailabilityRule, "dayOfWeek">>
+    ): Promise<AdminMutationResult> => {
+      const current = getClientSnapshot();
+      const existing = current.availabilityRules.find(
+        (r) => r.dayOfWeek === dayOfWeek
+      );
+      const mergedRule: AvailabilityRule = existing
+        ? { ...existing, ...patch }
+        : {
+            id: `rule-day-${dayOfWeek}`,
+            label: "IST Schedule",
+            dayOfWeek,
+            anchorTimezone: "Asia/Kolkata",
+            windows: patch.windows ?? [],
+            slotIntervalMinutes: patch.slotIntervalMinutes ?? 30,
+            isActive: patch.isActive ?? false,
+          };
+
+      if (current.dataSource === "supabase") {
+        const result = await executeAdminJsonRequest<{
+          rule?: AvailabilityRule;
+        }>(
+          "/api/admin/availability",
+          {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               type: "rule",
               dayOfWeek,
-              isOpen: updatedRule.isActive,
-              windows: updatedRule.windows,
+              isOpen: mergedRule.isActive,
+              windows: mergedRule.windows,
             }),
-          }).catch(() => undefined);
+          },
+          "Failed to save weekly availability rule."
+        );
+
+        if (!result.ok) {
+          return { ok: false, error: result.error };
         }
+
+        const savedRule = result.data.rule ?? mergedRule;
+        commitStoreState((prev) => ({
+          ...prev,
+          availabilityRules: prev.availabilityRules.some(
+            (r) => r.dayOfWeek === dayOfWeek
+          )
+            ? prev.availabilityRules.map((r) =>
+                r.dayOfWeek === dayOfWeek ? savedRule : r
+              )
+            : [...prev.availabilityRules, savedRule],
+        }));
+        return { ok: true };
       }
+
+      commitStoreState((prev) => ({
+        ...prev,
+        availabilityRules: prev.availabilityRules.some(
+          (rule) => rule.dayOfWeek === dayOfWeek
+        )
+          ? prev.availabilityRules.map((rule) =>
+              rule.dayOfWeek === dayOfWeek ? mergedRule : rule
+            )
+          : [...prev.availabilityRules, mergedRule],
+      }));
+      return { ok: true };
     },
     []
   );
 
   const addBlockedRange = useCallback(
-    (range: AddBlockedRangeInput): BlockedDateRange => {
+    async (
+      range: AddBlockedRangeInput
+    ): Promise<AdminMutationResult & { block?: BlockedDateRange }> => {
       const nowIso = new Date().toISOString();
       const source = getClientSnapshot().dataSource;
-      const tempId = range.id ?? `blk-${Date.now().toString(36)}`;
+
+      if (source === "supabase") {
+        const result = await executeAdminJsonRequest<{
+          block?: BlockedDateRange;
+        }>(
+          "/api/admin/availability",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              type: "block",
+              title: range.title,
+              startDateISO: range.startDate,
+              endDateISO: range.endDate,
+              reason: range.notes ?? range.reasonType,
+              reasonType: range.reasonType,
+              partialDayWindow: range.partialDayWindow,
+              linkedInquiryId: range.linkedInquiryId,
+              notes: range.notes,
+            }),
+          },
+          "Failed to save blocked date range."
+        );
+
+        if (!result.ok || !result.data.block) {
+          return {
+            ok: false,
+            error: result.ok
+              ? "Server did not return a saved date block."
+              : result.error,
+          };
+        }
+
+        const savedBlock = result.data.block;
+        commitStoreState((prev) => ({
+          ...prev,
+          blockedRanges: [savedBlock, ...prev.blockedRanges],
+        }));
+        return { ok: true, block: savedBlock };
+      }
+
       const created: BlockedDateRange = {
         ...range,
-        id: tempId,
+        id: range.id ?? `blk-${Date.now().toString(36)}`,
         createdAt: nowIso,
         updatedAt: nowIso,
       };
-
       commitStoreState((prev) => ({
         ...prev,
         blockedRanges: [created, ...prev.blockedRanges],
       }));
-
-      if (source === "supabase") {
-        void fetch("/api/admin/availability", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            type: "block",
-            title: range.title,
-            startDateISO: range.startDate,
-            endDateISO: range.endDate,
-            reason: range.notes ?? range.reasonType,
-            reasonType: range.reasonType,
-            partialDayWindow: range.partialDayWindow,
-            linkedInquiryId: range.linkedInquiryId,
-            notes: range.notes,
-          }),
-        })
-          .then((res) => (res.ok ? res.json() : null))
-          .then((json: { ok?: boolean; block?: BlockedDateRange } | null) => {
-            if (json?.ok && json.block) {
-              commitStoreState((prev) => ({
-                ...prev,
-                blockedRanges: prev.blockedRanges.map((r) =>
-                  r.id === tempId ? json.block! : r
-                ),
-              }));
-            }
-          })
-          .catch(() => undefined);
-      }
-
-      return created;
+      return { ok: true, block: created };
     },
     []
   );
@@ -1978,24 +2161,77 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  const removeBlockedRange = useCallback((rangeId: string) => {
-    const source = getClientSnapshot().dataSource;
-    commitStoreState((prev) => ({
-      ...prev,
-      blockedRanges: prev.blockedRanges.filter((r) => r.id !== rangeId),
-    }));
+  const removeBlockedRange = useCallback(
+    async (rangeId: string): Promise<AdminMutationResult> => {
+      const source = getClientSnapshot().dataSource;
 
-    if (source === "supabase") {
-      void fetch(
-        `/api/admin/availability?type=block&id=${encodeURIComponent(rangeId)}`,
-        { method: "DELETE" }
-      ).catch(() => undefined);
-    }
-  }, []);
+      if (source === "supabase") {
+        const result = await executeAdminJsonRequest<{ deleted?: boolean }>(
+          `/api/admin/availability?type=block&id=${encodeURIComponent(rangeId)}`,
+          { method: "DELETE" },
+          "Failed to remove blocked date range."
+        );
+        if (!result.ok) {
+          return { ok: false, error: result.error };
+        }
+      }
+
+      commitStoreState((prev) => ({
+        ...prev,
+        blockedRanges: prev.blockedRanges.filter((r) => r.id !== rangeId),
+      }));
+      return { ok: true };
+    },
+    []
+  );
 
   const upsertDateOverride = useCallback(
-    (override: DateAvailabilityOverride) => {
+    async (
+      override: DateAvailabilityOverride
+    ): Promise<AdminMutationResult> => {
       const source = getClientSnapshot().dataSource;
+
+      if (source === "supabase") {
+        const result = await executeAdminJsonRequest<{
+          override?: DateAvailabilityOverride;
+        }>(
+          "/api/admin/availability",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              type: "override",
+              dateISO: override.date,
+              isClosed: override.isUnavailable,
+              windows: override.customWindows ?? [],
+              note: override.reason,
+            }),
+          },
+          "Failed to save date override."
+        );
+        if (!result.ok) {
+          return { ok: false, error: result.error };
+        }
+
+        const savedOverride = result.data.override ?? override;
+        commitStoreState((prev) => {
+          const exists = prev.overrides.some(
+            (o) => o.date === savedOverride.date || o.id === savedOverride.id
+          );
+          return {
+            ...prev,
+            overrides: exists
+              ? prev.overrides.map((o) =>
+                  o.date === savedOverride.date || o.id === savedOverride.id
+                    ? savedOverride
+                    : o
+                )
+              : [...prev.overrides, savedOverride],
+          };
+        });
+        return { ok: true };
+      }
+
       commitStoreState((prev) => {
         const exists = prev.overrides.some(
           (o) => o.date === override.date || o.id === override.id
@@ -2009,193 +2245,260 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
             : [...prev.overrides, override],
         };
       });
-
-      if (source === "supabase") {
-        void fetch("/api/admin/availability", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            type: "override",
-            dateISO: override.date,
-            isClosed: override.isUnavailable,
-            windows: override.customWindows ?? [],
-            note: override.reason,
-          }),
-        }).catch(() => undefined);
-      }
+      return { ok: true };
     },
     []
   );
 
-  const removeDateOverride = useCallback((dateISO: ISODateString) => {
-    const source = getClientSnapshot().dataSource;
-    commitStoreState((prev) => ({
-      ...prev,
-      overrides: prev.overrides.filter((o) => o.date !== dateISO),
-    }));
+  const removeDateOverride = useCallback(
+    async (dateISO: ISODateString): Promise<AdminMutationResult> => {
+      const source = getClientSnapshot().dataSource;
 
-    if (source === "supabase") {
-      void fetch(
-        `/api/admin/availability?type=override&dateISO=${encodeURIComponent(dateISO)}`,
-        { method: "DELETE" }
-      ).catch(() => undefined);
-    }
-  }, []);
+      if (source === "supabase") {
+        const result = await executeAdminJsonRequest<{ deleted?: boolean }>(
+          `/api/admin/availability?type=override&dateISO=${encodeURIComponent(dateISO)}`,
+          { method: "DELETE" },
+          "Failed to remove date override."
+        );
+        if (!result.ok) {
+          return { ok: false, error: result.error };
+        }
+      }
 
-  const upsertKathaEvent = useCallback((event: KathaEvent) => {
-    const source = getClientSnapshot().dataSource;
-
-    commitStoreState((prev) => {
-      const exists = prev.kathaEvents.some((item) => item.id === event.id);
-      const nextEvents = exists
-        ? prev.kathaEvents.map((item) => (item.id === event.id ? event : item))
-        : [event, ...prev.kathaEvents];
-      return {
+      commitStoreState((prev) => ({
         ...prev,
-        kathaEvents: nextEvents,
-      };
-    });
+        overrides: prev.overrides.filter((o) => o.date !== dateISO),
+      }));
+      return { ok: true };
+    },
+    []
+  );
 
-    if (source === "supabase") {
-      void fetch("/api/admin/katha-events", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(event),
-      })
-        .then((res) => (res.ok ? res.json() : null))
-        .then((json: { ok?: boolean; event?: KathaEvent } | null) => {
-          if (json?.ok && json.event) {
-            commitStoreState((prev) => ({
-              ...prev,
-              kathaEvents: prev.kathaEvents.map((item) =>
-                item.id === event.id ? json.event! : item
-              ),
-            }));
-          }
-        })
-        .catch(() => undefined);
-    }
-  }, []);
+  const upsertKathaEvent = useCallback(
+    async (event: KathaEvent): Promise<AdminMutationResult> => {
+      const source = getClientSnapshot().dataSource;
 
-  const deleteKathaEvent = useCallback((id: string) => {
-    const source = getClientSnapshot().dataSource;
+      if (source === "supabase") {
+        const result = await executeAdminJsonRequest<{ event?: KathaEvent }>(
+          "/api/admin/katha-events",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(event),
+          },
+          "Failed to save Katha announcement."
+        );
+        if (!result.ok) {
+          return { ok: false, error: result.error };
+        }
 
-    commitStoreState((prev) => ({
-      ...prev,
-      kathaEvents: prev.kathaEvents.filter((item) => item.id !== id),
-    }));
+        const savedEvent = result.data.event ?? event;
+        commitStoreState((prev) => {
+          const exists = prev.kathaEvents.some(
+            (item) => item.id === savedEvent.id
+          );
+          return {
+            ...prev,
+            kathaEvents: exists
+              ? prev.kathaEvents.map((item) =>
+                  item.id === savedEvent.id ? savedEvent : item
+                )
+              : [savedEvent, ...prev.kathaEvents],
+          };
+        });
+        return { ok: true };
+      }
 
-    if (source === "supabase") {
-      void fetch(
-        `/api/admin/katha-events?id=${encodeURIComponent(id)}`,
-        { method: "DELETE" }
-      ).catch(() => undefined);
-    }
-  }, []);
+      commitStoreState((prev) => {
+        const exists = prev.kathaEvents.some((item) => item.id === event.id);
+        return {
+          ...prev,
+          kathaEvents: exists
+            ? prev.kathaEvents.map((item) =>
+                item.id === event.id ? event : item
+              )
+            : [event, ...prev.kathaEvents],
+        };
+      });
+      return { ok: true };
+    },
+    []
+  );
+
+  const deleteKathaEvent = useCallback(
+    async (id: string): Promise<AdminMutationResult> => {
+      const source = getClientSnapshot().dataSource;
+
+      if (source === "supabase") {
+        const result = await executeAdminJsonRequest<{ deletedId?: string }>(
+          `/api/admin/katha-events?id=${encodeURIComponent(id)}`,
+          { method: "DELETE" },
+          "Failed to delete Katha announcement."
+        );
+        if (!result.ok) {
+          return { ok: false, error: result.error };
+        }
+      }
+
+      commitStoreState((prev) => ({
+        ...prev,
+        kathaEvents: prev.kathaEvents.filter((item) => item.id !== id),
+      }));
+      return { ok: true };
+    },
+    []
+  );
 
   const upsertDevoteeReflection = useCallback(
-    (item: DevoteeReflection, options?: { skipAdminSync?: boolean }) => {
+    async (
+      item: DevoteeReflection,
+      options?: { skipAdminSync?: boolean }
+    ): Promise<AdminMutationResult> => {
       const source = getClientSnapshot().dataSource;
+
+      if (source === "supabase" && !options?.skipAdminSync) {
+        const result = await executeAdminJsonRequest<{
+          reflection?: DevoteeReflection;
+        }>(
+          "/api/admin/reflections",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(item),
+          },
+          "Failed to save devotee reflection."
+        );
+        if (!result.ok) {
+          return { ok: false, error: result.error };
+        }
+
+        const savedReflection = result.data.reflection ?? item;
+        commitStoreState((prev) => {
+          const exists = prev.devoteeReflections.some(
+            (r) => r.id === savedReflection.id
+          );
+          return {
+            ...prev,
+            devoteeReflections: exists
+              ? prev.devoteeReflections.map((r) =>
+                  r.id === savedReflection.id ? savedReflection : r
+                )
+              : [savedReflection, ...prev.devoteeReflections],
+          };
+        });
+        return { ok: true };
+      }
 
       commitStoreState((prev) => {
         const exists = prev.devoteeReflections.some((r) => r.id === item.id);
-        const nextReflections = exists
-          ? prev.devoteeReflections.map((r) => (r.id === item.id ? item : r))
-          : [item, ...prev.devoteeReflections];
         return {
           ...prev,
-          devoteeReflections: nextReflections,
+          devoteeReflections: exists
+            ? prev.devoteeReflections.map((r) => (r.id === item.id ? item : r))
+            : [item, ...prev.devoteeReflections],
         };
       });
-
-      if (source === "supabase" && !options?.skipAdminSync) {
-        void fetch("/api/admin/reflections", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(item),
-        })
-          .then((res) => (res.ok ? res.json() : null))
-          .then((json: { ok?: boolean; reflection?: DevoteeReflection } | null) => {
-            if (json?.ok && json.reflection) {
-              commitStoreState((prev) => ({
-                ...prev,
-                devoteeReflections: prev.devoteeReflections.map((r) =>
-                  r.id === item.id ? json.reflection! : r
-                ),
-              }));
-            }
-          })
-          .catch(() => undefined);
-      }
+      return { ok: true };
     },
     []
   );
 
-  const deleteDevoteeReflection = useCallback((id: string) => {
-    const source = getClientSnapshot().dataSource;
+  const deleteDevoteeReflection = useCallback(
+    async (id: string): Promise<AdminMutationResult> => {
+      const source = getClientSnapshot().dataSource;
 
-    commitStoreState((prev) => ({
-      ...prev,
-      devoteeReflections: prev.devoteeReflections.filter((r) => r.id !== id),
-    }));
+      if (source === "supabase") {
+        const result = await executeAdminJsonRequest<{ deletedId?: string }>(
+          `/api/admin/reflections?id=${encodeURIComponent(id)}`,
+          { method: "DELETE" },
+          "Failed to delete devotee reflection."
+        );
+        if (!result.ok) {
+          return { ok: false, error: result.error };
+        }
+      }
 
-    if (source === "supabase") {
-      void fetch(
-        `/api/admin/reflections?id=${encodeURIComponent(id)}`,
-        { method: "DELETE" }
-      ).catch(() => undefined);
-    }
-  }, []);
-
-  const upsertMediaItem = useCallback((item: SacredMediaItem) => {
-    const source = getClientSnapshot().dataSource;
-
-    commitStoreState((prev) => {
-      const exists = prev.mediaItems.some((m) => m.id === item.id);
-      const nextItems = exists
-        ? prev.mediaItems.map((m) => (m.id === item.id ? item : m))
-        : [item, ...prev.mediaItems];
-      return {
+      commitStoreState((prev) => ({
         ...prev,
-        mediaItems: nextItems,
-      };
-    });
+        devoteeReflections: prev.devoteeReflections.filter((r) => r.id !== id),
+      }));
+      return { ok: true };
+    },
+    []
+  );
 
-    if (source === "supabase") {
-      void fetch("/api/admin/media", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(item),
-      })
-        .then((res) => (res.ok ? res.json() : null))
-        .then((json: { ok?: boolean; item?: SacredMediaItem } | null) => {
-          if (json?.ok && json.item) {
-            commitStoreState((prev) => ({
-              ...prev,
-              mediaItems: prev.mediaItems.map((m) =>
-                m.id === item.id ? json.item! : m
-              ),
-            }));
-          }
-        })
-        .catch(() => undefined);
-    }
-  }, []);
+  const upsertMediaItem = useCallback(
+    async (item: SacredMediaItem): Promise<AdminMutationResult> => {
+      const source = getClientSnapshot().dataSource;
 
-  const deleteMediaItem = useCallback((id: string) => {
-    const source = getClientSnapshot().dataSource;
+      if (source === "supabase") {
+        const result = await executeAdminJsonRequest<{
+          item?: SacredMediaItem;
+        }>(
+          "/api/admin/media",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(item),
+          },
+          "Failed to save sacred media entry."
+        );
+        if (!result.ok) {
+          return { ok: false, error: result.error };
+        }
 
-    commitStoreState((prev) => ({
-      ...prev,
-      mediaItems: prev.mediaItems.filter((m) => m.id !== id),
-    }));
+        const savedItem = result.data.item ?? item;
+        commitStoreState((prev) => {
+          const exists = prev.mediaItems.some((m) => m.id === savedItem.id);
+          return {
+            ...prev,
+            mediaItems: exists
+              ? prev.mediaItems.map((m) =>
+                  m.id === savedItem.id ? savedItem : m
+                )
+              : [savedItem, ...prev.mediaItems],
+          };
+        });
+        return { ok: true };
+      }
 
-    if (source === "supabase") {
-      void fetch(`/api/admin/media?id=${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      }).catch(() => undefined);
-    }
-  }, []);
+      commitStoreState((prev) => {
+        const exists = prev.mediaItems.some((m) => m.id === item.id);
+        return {
+          ...prev,
+          mediaItems: exists
+            ? prev.mediaItems.map((m) => (m.id === item.id ? item : m))
+            : [item, ...prev.mediaItems],
+        };
+      });
+      return { ok: true };
+    },
+    []
+  );
+
+  const deleteMediaItem = useCallback(
+    async (id: string): Promise<AdminMutationResult> => {
+      const source = getClientSnapshot().dataSource;
+
+      if (source === "supabase") {
+        const result = await executeAdminJsonRequest<{ deletedId?: string }>(
+          `/api/admin/media?id=${encodeURIComponent(id)}`,
+          { method: "DELETE" },
+          "Failed to delete sacred media entry."
+        );
+        if (!result.ok) {
+          return { ok: false, error: result.error };
+        }
+      }
+
+      commitStoreState((prev) => ({
+        ...prev,
+        mediaItems: prev.mediaItems.filter((m) => m.id !== id),
+      }));
+      return { ok: true };
+    },
+    []
+  );
 
   const updatePaymentStatus = useCallback(
     async (
@@ -2464,6 +2767,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       decideInquirySchedule,
       upsertService,
       toggleServiceActive,
+      deleteService,
       updateAvailabilityRule,
       addBlockedRange,
       removeBlockedRange,
@@ -2502,6 +2806,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       decideInquirySchedule,
       upsertService,
       toggleServiceActive,
+      deleteService,
       updateAvailabilityRule,
       addBlockedRange,
       removeBlockedRange,

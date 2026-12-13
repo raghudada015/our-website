@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
 import { CountryFlag } from "@/components/ui/CountryFlag";
@@ -120,8 +120,34 @@ export function StepReviewPay({
   const [agreedToPolicy, setAgreedToPolicy] = useState(false);
   const [policyError, setPolicyError] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [paymentsMode, setPaymentsMode] = useState<
+    "live" | "test" | "demo" | null
+  >(null);
   const [checkoutFeedback, setCheckoutFeedback] =
     useState<CheckoutFeedbackState>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/health", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            checks?: { paymentsMode?: "live" | "test" | "demo" };
+          } | null
+        ) => {
+          if (!cancelled && data?.checks?.paymentsMode) {
+            setPaymentsMode(data.checks.paymentsMode);
+          }
+        }
+      )
+      .catch(() => {
+        // Ignore transient health lookup failure; checkout falls back cleanly via order API mode
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const isIndiaRegion = currency === "INR";
   const checkoutCurrency: "INR" | "USD" = isIndiaRegion ? "INR" : "USD";
@@ -310,7 +336,7 @@ export function StepReviewPay({
       } else {
         proof = {
           razorpayOrderId: orderJson.orderId,
-          razorpayPaymentId: `pay_demo_${Date.now()}`,
+          razorpayPaymentId: `pay_demo_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
           razorpaySignature: "demo_signature",
         };
       }
@@ -712,6 +738,21 @@ export function StepReviewPay({
             );
           })}
         </div>
+
+        {paymentsMode === "demo" ? (
+          <div
+            role="status"
+            className="mt-4 flex items-center gap-2.5 rounded-xl border border-[#C59B27]/75 bg-[#FBF3DC] px-4 py-2.5 text-xs font-medium text-[#7A5012]"
+          >
+            <span
+              aria-hidden="true"
+              className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#C59B27]"
+            />
+            <span>
+              Test Verification Mode — No real charge until Razorpay goes live
+            </span>
+          </div>
+        ) : null}
 
         {/* 10-Minute Slot Hold Reassurance */}
         <div className="mt-4 flex items-center gap-3 rounded-xl border border-[#C59B27]/40 bg-[#FBF3DC]/70 px-4 py-3">

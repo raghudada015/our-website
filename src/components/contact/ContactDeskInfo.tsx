@@ -1,9 +1,13 @@
+"use client";
+
 import Link from "next/link";
+import { useAppStore } from "@/components/layout/AppStoreProvider";
 import {
   SocialBrandIcon,
   type SocialPlatformKind,
 } from "@/components/ui/SocialBrandIcons";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
+import { getConsultationFeeRangeLabel } from "@/lib/serviceHelpers";
 
 const OFFICIAL_CHANNELS: ReadonlyArray<{
   platform: SocialPlatformKind;
@@ -38,6 +42,14 @@ const OFFICIAL_CHANNELS: ReadonlyArray<{
 ];
 
 export function ContactDeskInfo() {
+  const { services } = useAppStore();
+  const inrRange = getConsultationFeeRangeLabel(services, "INR");
+  const usdRange = getConsultationFeeRangeLabel(services, "USD");
+  const livePricingSummary =
+    inrRange && usdRange
+      ? `India ${inrRange} • NRI ${usdRange}`
+      : "Live India (INR) & NRI (USD) transparent slots";
+
   return (
     <aside aria-label="Official desk contact information" className="space-y-6">
       {/* Dark-Temple Direct Desk Card */}
@@ -141,7 +153,7 @@ export function ContactDeskInfo() {
           Need a Kundli, Milan, Hastrekha or Vastu session?
         </p>
         <p className="mt-1 text-xs font-medium tabular-sacred text-[#5C534A]">
-          ₹501 Kundli / Milan / Palm • ₹2,100 Vastu (NRI $25 / $51)
+          {livePricingSummary}
         </p>
         <Link
           href="/book"

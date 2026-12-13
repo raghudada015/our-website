@@ -27,8 +27,12 @@ import {
   SACRED_YAGNAS_LIST,
   SHREEMAD_BHAGWAT_KATHA_SPEC,
 } from "@/lib/mockData";
+import {
+  mergeInquiryCatalogWithServices,
+  type LiveRitualEntry,
+} from "@/lib/serviceHelpers";
 import type {
-  SacredRitualCatalogItem,
+  Service,
   ServiceInquiry,
   ServiceInquiryIntent,
 } from "@/lib/types";
@@ -38,7 +42,7 @@ type ExecutionMode = "pooja" | "e-pooja";
 type SamagriPref = "Need Desk Guidance / Arrangement" | "Family Will Arrange";
 
 const KATHA_FORMATS = [
-  "7-Day Shrimad Bhagwat Saptah",
+  "7-Day Shreemad Bhagwat Saptah",
   "3–5 Day Spiritual Discourse",
   "International / NRI Satsang Tour",
   "Bhajan Sandhya / Temple Festival",
@@ -117,8 +121,8 @@ const FIELD_DOM_IDS: Partial<Record<FormFieldKey, string>> = {
 
 function findMatchingCatalogItem(
   query: string,
-  list: readonly SacredRitualCatalogItem[]
-): SacredRitualCatalogItem | null {
+  list: readonly LiveRitualEntry[]
+): LiveRitualEntry | null {
   const normalized = query.trim().toLowerCase();
   if (!normalized) return null;
   return (
@@ -126,7 +130,8 @@ function findMatchingCatalogItem(
       (item) =>
         item.title.toLowerCase() === normalized ||
         item.slug.toLowerCase() === normalized ||
-        item.id.toLowerCase() === normalized
+        item.id.toLowerCase() === normalized ||
+        item.serviceSlug?.toLowerCase() === normalized
     ) ??
     list.find(
       (item) =>
@@ -142,6 +147,9 @@ function parseInitialSelection(params: {
   rawRitual: string | null;
   rawServiceTitle: string | null;
   rawServiceCategory: string | null;
+  yagnas: readonly LiveRitualEntry[];
+  pujasPaths: readonly LiveRitualEntry[];
+  kathaServices: readonly Service[];
 }): {
   category: InquiryCategoryTab;
   executionMode: ExecutionMode;
@@ -150,10 +158,7 @@ function parseInitialSelection(params: {
   const ritualQuery = (params.rawRitual ?? params.rawServiceTitle ?? "").trim();
 
   if (ritualQuery) {
-    const matchedYagna = findMatchingCatalogItem(
-      ritualQuery,
-      SACRED_YAGNAS_LIST
-    );
+    const matchedYagna = findMatchingCatalogItem(ritualQuery, params.yagnas);
     if (matchedYagna) {
       return {
         category: "yagna",
@@ -162,15 +167,13 @@ function parseInitialSelection(params: {
       };
     }
 
-    const matchedPuja = findMatchingCatalogItem(
-      ritualQuery,
-      SACRED_PUJAS_PATHS_LIST
-    );
+    const matchedPuja = findMatchingCatalogItem(ritualQuery, params.pujasPaths);
     if (matchedPuja) {
       return {
         category: "puja-path",
         executionMode:
           params.rawIntent === "e-pooja" ||
+          matchedPuja.intent === "e-pooja" ||
           matchedPuja.slug === "videsh-visa-puja"
             ? params.rawIntent === "pooja"
               ? "pooja"
@@ -188,7 +191,8 @@ function parseInitialSelection(params: {
       return {
         category: "katha",
         executionMode: "pooja",
-        ritualTitle: SHREEMAD_BHAGWAT_KATHA_SPEC.title,
+        ritualTitle:
+          params.kathaServices[0]?.title || SHREEMAD_BHAGWAT_KATHA_SPEC.title,
       };
     }
   }
@@ -197,7 +201,8 @@ function parseInitialSelection(params: {
     return {
       category: "katha",
       executionMode: "pooja",
-      ritualTitle: SHREEMAD_BHAGWAT_KATHA_SPEC.title,
+      ritualTitle:
+        params.kathaServices[0]?.title || SHREEMAD_BHAGWAT_KATHA_SPEC.title,
     };
   }
 
@@ -210,17 +215,27 @@ function parseInitialSelection(params: {
   }
 
   if (params.rawIntent === "e-pooja" || params.rawServiceCategory === "online_pooja") {
+    const firstEPooja = params.pujasPaths.find(
+      (p) => p.slug === "videsh-visa-puja" || p.intent === "e-pooja"
+    );
     return {
       category: "puja-path",
       executionMode: "e-pooja",
-      ritualTitle: SACRED_PUJAS_PATHS_LIST[0].title,
+      ritualTitle:
+        params.rawServiceTitle ||
+        firstEPooja?.title ||
+        params.pujasPaths[0]?.title ||
+        SACRED_PUJAS_PATHS_LIST[0].title,
     };
   }
 
   return {
     category: "puja-path",
     executionMode: "pooja",
-    ritualTitle: params.rawServiceTitle || SACRED_PUJAS_PATHS_LIST[0].title,
+    ritualTitle:
+      params.rawServiceTitle ||
+      params.pujasPaths[0]?.title ||
+      SACRED_PUJAS_PATHS_LIST[0].title,
   };
 }
 
@@ -233,6 +248,16 @@ export function InquiryFormClient() {
   const rawIntentParam = searchParams.get("intent");
   const rawRitualParam = searchParams.get("ritual");
   const rawServiceParam = searchParams.get("service")?.trim() ?? "";
+
+  const mergedInquiry = useMemo(
+    () =>
+      mergeInquiryCatalogWithServices({
+        services,
+        yagnasSeed: SACRED_YAGNAS_LIST,
+        pujasSeed: SACRED_PUJAS_PATHS_LIST,
+      }),
+    [services]
+  );
 
   const poojaServices = useMemo(
     () =>
@@ -247,13 +272,7 @@ export function InquiryFormClient() {
     [services]
   );
 
-  const kathaService = useMemo(
-    () =>
-      services.find(
-        (service) => service.isActive && service.kind === "katha_inquiry"
-      ) ?? null,
-    [services]
-  );
+  const kathaService = mergedInquiry.kathaServices[0] ?? null;
 
   const matchedService = useMemo(() => {
     if (!rawServiceParam) return null;
@@ -273,8 +292,18 @@ export function InquiryFormClient() {
         rawRitual: rawRitualParam,
         rawServiceTitle: matchedService?.title ?? null,
         rawServiceCategory: matchedService?.category ?? null,
+        yagnas: mergedInquiry.yagnas,
+        pujasPaths: mergedInquiry.pujasPaths,
+        kathaServices: mergedInquiry.kathaServices,
       }),
-    [rawIntentParam, rawRitualParam, matchedService]
+    [
+      rawIntentParam,
+      rawRitualParam,
+      matchedService,
+      mergedInquiry.yagnas,
+      mergedInquiry.pujasPaths,
+      mergedInquiry.kathaServices,
+    ]
   );
 
   const [category, setCategory] = useState<InquiryCategoryTab>(
@@ -411,32 +440,35 @@ export function InquiryFormClient() {
     setCategory(nextCat);
     if (nextCat === "yagna") {
       setForm((prev) => {
-        const alreadyYagna = SACRED_YAGNAS_LIST.some(
+        const alreadyYagna = mergedInquiry.yagnas.some(
           (y) => y.title === prev.selectedRitualTitle
         );
         return {
           ...prev,
           selectedRitualTitle: alreadyYagna
             ? prev.selectedRitualTitle
-            : SACRED_YAGNAS_LIST[0].title,
+            : mergedInquiry.yagnas[0]?.title || SACRED_YAGNAS_LIST[0].title,
         };
       });
     } else if (nextCat === "puja-path") {
       setForm((prev) => {
-        const alreadyPuja = SACRED_PUJAS_PATHS_LIST.some(
+        const alreadyPuja = mergedInquiry.pujasPaths.some(
           (p) => p.title === prev.selectedRitualTitle
         );
         return {
           ...prev,
           selectedRitualTitle: alreadyPuja
             ? prev.selectedRitualTitle
-            : SACRED_PUJAS_PATHS_LIST[0].title,
+            : mergedInquiry.pujasPaths[0]?.title ||
+              SACRED_PUJAS_PATHS_LIST[0].title,
         };
       });
     } else if (nextCat === "katha") {
       setForm((prev) => ({
         ...prev,
-        selectedRitualTitle: SHREEMAD_BHAGWAT_KATHA_SPEC.title,
+        selectedRitualTitle:
+          mergedInquiry.kathaServices[0]?.title ||
+          SHREEMAD_BHAGWAT_KATHA_SPEC.title,
       }));
     }
   };
@@ -451,20 +483,25 @@ export function InquiryFormClient() {
   const selectedRitualCatalogItem = useMemo(() => {
     if (category === "yagna") {
       return (
-        SACRED_YAGNAS_LIST.find(
+        mergedInquiry.yagnas.find(
           (item) => item.title === form.selectedRitualTitle
         ) ?? null
       );
     }
     if (category === "puja-path") {
       return (
-        SACRED_PUJAS_PATHS_LIST.find(
+        mergedInquiry.pujasPaths.find(
           (item) => item.title === form.selectedRitualTitle
         ) ?? null
       );
     }
     return null;
-  }, [category, form.selectedRitualTitle]);
+  }, [
+    category,
+    form.selectedRitualTitle,
+    mergedInquiry.yagnas,
+    mergedInquiry.pujasPaths,
+  ]);
 
   const activeOfferingTitle =
     category === "katha"
@@ -604,7 +641,10 @@ export function InquiryFormClient() {
           .toLowerCase()
           .includes(form.selectedRitualTitle.toLowerCase())
       );
-      serviceId = matchedService?.id ?? matchedDbService?.id;
+      serviceId =
+        selectedRitualCatalogItem?.serviceId ??
+        matchedService?.id ??
+        matchedDbService?.id;
       const modeText =
         executionMode === "e-pooja"
           ? "Live NRI Video E-Pooja"
@@ -952,8 +992,16 @@ export function InquiryFormClient() {
           aria-label="Choose ritual or Katha category"
           className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3"
         >
-          {VISUAL_CATEGORY_CARDS.map((card) => {
+          {VISUAL_CATEGORY_CARDS.filter(
+            (card) => card.id !== "katha" || mergedInquiry.hasActiveKatha
+          ).map((card) => {
             const isActive = category === card.id;
+            const liveBadge =
+              card.id === "yagna"
+                ? `${mergedInquiry.yagnas.length} Yagnas`
+                : card.id === "puja-path"
+                  ? `${mergedInquiry.pujasPaths.length} Pujas & E-Pooja`
+                  : kathaService?.pricingLabel || card.badge;
             return (
               <button
                 key={card.id}
@@ -984,7 +1032,7 @@ export function InquiryFormClient() {
                         : "border border-[#CEBFA8] bg-[#F2E9DC] text-[#9E3B24]"
                     }`}
                   >
-                    {card.badge}
+                    {liveBadge}
                   </span>
                 </div>
 
@@ -1071,22 +1119,28 @@ export function InquiryFormClient() {
             <div>
               <p className="mb-2 text-xs font-semibold text-[#5C534A]">
                 {category === "yagna"
-                  ? "Tap to switch Yagna (8 authentic options):"
-                  : "Tap to switch Puja or Path (9 offerings):"}
+                  ? `Tap to switch Yagna (${mergedInquiry.yagnas.length} active options):`
+                  : `Tap to switch Puja, Path or E-Pooja (${mergedInquiry.pujasPaths.length} active offerings):`}
               </p>
               <div className="flex flex-wrap gap-2">
                 {(category === "yagna"
-                  ? SACRED_YAGNAS_LIST
-                  : SACRED_PUJAS_PATHS_LIST
+                  ? mergedInquiry.yagnas
+                  : mergedInquiry.pujasPaths
                 ).map((item) => {
                   const active = form.selectedRitualTitle === item.title;
+                  const showVisaBadge = item.slug === "videsh-visa-puja";
+                  const showEPoojaBadge =
+                    !showVisaBadge && item.intent === "e-pooja";
                   return (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => {
                         updateField("selectedRitualTitle", item.title);
-                        if (item.slug === "videsh-visa-puja") {
+                        if (
+                          item.slug === "videsh-visa-puja" ||
+                          item.intent === "e-pooja"
+                        ) {
                           setExecutionMode("e-pooja");
                         }
                       }}
@@ -1098,7 +1152,7 @@ export function InquiryFormClient() {
                       }`}
                     >
                       <span>{item.title}</span>
-                      {item.slug === "videsh-visa-puja" ? (
+                      {showVisaBadge || showEPoojaBadge ? (
                         <span
                           className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${
                             active
@@ -1106,7 +1160,7 @@ export function InquiryFormClient() {
                               : "bg-[#F2E9DC] text-[#9E3B24]"
                           }`}
                         >
-                          Visa
+                          {showVisaBadge ? "NRI Sankalp" : "Live E-Pooja"}
                         </span>
                       ) : null}
                     </button>
@@ -1121,10 +1175,18 @@ export function InquiryFormClient() {
         {category === "katha" && (
           <div className="mt-5 rounded-2xl border border-[#C59B27]/40 bg-[#FAF6F0]/95 p-4 sm:p-5">
             <p className="font-ceremonial-eyebrow text-[10px] font-bold text-[#9E3B24]">
-              Pre-Selected • Shreemad Bhagwat Katha Format
+              Pre-Selected •{" "}
+              {kathaService?.title || "Shreemad Bhagwat Katha Format"}
             </p>
             <div className="mt-2.5 flex flex-wrap gap-2">
-              {KATHA_FORMATS.map((fmt) => {
+              {Array.from(
+                new Set([
+                  ...KATHA_FORMATS,
+                  ...mergedInquiry.kathaServices
+                    .slice(1)
+                    .map((extra) => extra.title),
+                ])
+              ).map((fmt) => {
                 const active = form.kathaFormat === fmt;
                 return (
                   <button

@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { connection, type NextRequest } from "next/server";
 import { isAdminAuthenticated } from "@/lib/adminAuth";
 import { apiError, apiOk } from "@/lib/apiResponse";
@@ -255,6 +256,8 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      revalidatePath("/services");
+      revalidatePath("/services/[slug]", "page");
       return apiOk({
         source: "supabase" as const,
         service: mapServiceRowToDomain(data as DbServiceRow),
@@ -349,6 +352,8 @@ export async function PATCH(request: NextRequest) {
         return apiError("Service not found.", 404, "SERVICE_NOT_FOUND");
       }
 
+      revalidatePath("/services");
+      revalidatePath("/services/[slug]", "page");
       return apiOk({
         source: "supabase" as const,
         service: mapServiceRowToDomain(data as DbServiceRow),
@@ -364,6 +369,93 @@ export async function PATCH(request: NextRequest) {
     console.error("PATCH /api/admin/services unexpected error:", err);
     return apiError(
       "Unable to toggle service visibility.",
+      500,
+      "INTERNAL_ERROR"
+    );
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  await connection();
+
+  if (!(await isAdminAuthenticated())) {
+    return apiError("Unauthorized desk session.", 401, "UNAUTHORIZED");
+  }
+
+  const serviceId = sanitizeText(request.nextUrl.searchParams.get("id"), 120);
+  if (!serviceId || !/^[a-zA-Z0-9_-]+$/.test(serviceId)) {
+    return apiError(
+      "Valid 'id' query parameter is required to delete a service.",
+      400,
+      "MISSING_SERVICE_ID"
+    );
+  }
+
+  try {
+    if (isSupabaseConfigured()) {
+      const supabase = getSupabaseAdminClient();
+      if (!supabase) {
+        return apiError("Database client unavailable.", 500, "DB_UNAVAILABLE");
+      }
+
+      const { count: bookingCount, error: refCheckError } = await supabase
+        .from("bookings")
+        .select("id", { count: "exact", head: true })
+        .eq("service_id", serviceId);
+
+      if (refCheckError) {
+        console.error("DELETE /api/admin/services booking ref check error:", refCheckError);
+        return apiError(
+          "Unable to verify existing bookings for this service.",
+          500,
+          "DB_QUERY_FAILED"
+        );
+      }
+
+      if (typeof bookingCount === "number" && bookingCount > 0) {
+        return apiError(
+          "This offering is linked to existing consultation bookings and cannot be deleted permanently. Use 'Pause' instead to hide it from devotees.",
+          409,
+          "SERVICE_IN_USE"
+        );
+      }
+
+      const { data: deletedRow, error: deleteError } = await supabase
+        .from("services")
+        .delete()
+        .eq("id", serviceId)
+        .select("id")
+        .maybeSingle();
+
+      if (deleteError) {
+        console.error("DELETE /api/admin/services delete error:", deleteError);
+        return apiError(
+          "Failed to delete service offering.",
+          500,
+          "DB_DELETE_FAILED"
+        );
+      }
+
+      if (!deletedRow) {
+        return apiError("Service not found.", 404, "SERVICE_NOT_FOUND");
+      }
+
+      revalidatePath("/services");
+      revalidatePath("/services/[slug]", "page");
+      return apiOk({
+        source: "supabase" as const,
+        deletedId: serviceId,
+      });
+    }
+
+    return apiOk({
+      source: "demo" as const,
+      deletedId: serviceId,
+    });
+  } catch (err) {
+    console.error("DELETE /api/admin/services unexpected error:", err);
+    return apiError(
+      "Unable to delete service offering.",
       500,
       "INTERNAL_ERROR"
     );

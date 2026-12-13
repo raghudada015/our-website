@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
+import { AdminMutationBanner } from "./AdminMutationBanner";
 import {
   clampStarRating,
   SacredStarRatingDisplay,
@@ -65,7 +66,10 @@ export function ReflectionsManager() {
     createEmptyReflectionForm()
   );
   const [formError, setFormError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [busyItemId, setBusyItemId] = useState<string | null>(null);
 
   const pendingCount = useMemo(
     () => devoteeReflections.filter((item) => !item.isPublished).length,
@@ -116,20 +120,65 @@ export function ReflectionsManager() {
     setFormState(createEmptyReflectionForm());
   };
 
-  const handleTogglePublished = (item: DevoteeReflection) => {
-    upsertDevoteeReflection({
+  const runToggleReflection = async (
+    item: DevoteeReflection,
+    patch: Partial<DevoteeReflection>,
+    successText: string
+  ) => {
+    setActionError(null);
+    setFeedbackMsg(null);
+    setBusyItemId(item.id);
+    const result = await upsertDevoteeReflection({
       ...item,
-      isPublished: !item.isPublished,
+      ...patch,
     });
-    setFeedbackMsg(
-      !item.isPublished
+    setBusyItemId(null);
+    if (!result.ok) {
+      setActionError(
+        result.error ?? `Unable to update reflection from ${item.devoteeName}.`
+      );
+      return;
+    }
+    setFeedbackMsg(successText);
+  };
+
+  const handleTogglePublished = async (item: DevoteeReflection) => {
+    const nextPublished = !item.isPublished;
+    await runToggleReflection(
+      item,
+      { isPublished: nextPublished },
+      nextPublished
         ? `Published reflection from ${item.devoteeName}.`
         : `Unpublished reflection from ${item.devoteeName}.`
     );
   };
 
-  const handleDelete = (item: DevoteeReflection) => {
-    deleteDevoteeReflection(item.id);
+  const handleToggleFeatured = async (item: DevoteeReflection) => {
+    const nextFeatured = !item.isFeatured;
+    await runToggleReflection(
+      item,
+      {
+        isFeatured: nextFeatured,
+        isPublished: nextFeatured ? true : item.isPublished,
+      },
+      nextFeatured
+        ? `Pinned ${item.devoteeName}'s reflection to Featured on Home.`
+        : `Removed Featured highlight for ${item.devoteeName}.`
+    );
+  };
+
+  const handleDelete = async (item: DevoteeReflection) => {
+    setActionError(null);
+    setFeedbackMsg(null);
+    setBusyItemId(item.id);
+    const result = await deleteDevoteeReflection(item.id);
+    setBusyItemId(null);
+    if (!result.ok) {
+      setActionError(
+        result.error ?? `Unable to remove reflection from ${item.devoteeName}.`
+      );
+      return;
+    }
     if (formState.id === item.id) {
       setIsFormOpen(false);
       setFormState(createEmptyReflectionForm());
@@ -137,9 +186,11 @@ export function ReflectionsManager() {
     setFeedbackMsg(`Removed reflection from ${item.devoteeName}.`);
   };
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSaving) return;
     setFormError(null);
+    setActionError(null);
     setFeedbackMsg(null);
 
     const devoteeName = formState.devoteeName.trim();
@@ -167,7 +218,17 @@ export function ReflectionsManager() {
       isPublished: formState.isPublished,
     };
 
-    upsertDevoteeReflection(nextItem);
+    setIsSaving(true);
+    const result = await upsertDevoteeReflection(nextItem);
+    setIsSaving(false);
+    if (!result.ok) {
+      setFormError(
+        result.error ??
+          "Unable to save devotee reflection to Supabase. Please retry."
+      );
+      return;
+    }
+
     setIsFormOpen(false);
     setFormState(createEmptyReflectionForm());
     setFeedbackMsg(
@@ -219,18 +280,16 @@ export function ReflectionsManager() {
         </div>
       ) : null}
 
-      {feedbackMsg ? (
-        <div
-          role="status"
-          className="border border-marigold/45 bg-parchment px-4 py-2.5 text-xs font-medium text-ink"
-        >
-          {feedbackMsg}
-        </div>
-      ) : null}
+      <AdminMutationBanner
+        successMessage={feedbackMsg}
+        errorMessage={actionError}
+        onDismissSuccess={() => setFeedbackMsg(null)}
+        onDismissError={() => setActionError(null)}
+      />
 
       {isFormOpen ? (
         <form
-          onSubmit={handleSubmit}
+          onSubmit={(e) => void handleSubmit(e)}
           className="border border-border-subtle bg-parchment/75 p-4 md:p-5 space-y-4"
         >
           <div className="flex items-center justify-between gap-3 border-b border-border-subtle pb-3">
@@ -447,15 +506,27 @@ export function ReflectionsManager() {
               <button
                 type="button"
                 onClick={handleCancel}
-                className="inline-flex min-h-[44px] items-center justify-center border border-border-subtle bg-[#FAF6F0] px-4 py-2 text-xs font-semibold text-ink hover:border-marigold"
+                disabled={isSaving}
+                className="inline-flex min-h-[44px] items-center justify-center border border-border-subtle bg-[#FAF6F0] px-4 py-2 text-xs font-semibold text-ink hover:border-marigold disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="inline-flex min-h-[44px] items-center justify-center border border-kumkum bg-kumkum px-5 py-2 text-xs font-semibold text-ivory hover:bg-[#611515]"
+                disabled={isSaving}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 border border-kumkum bg-kumkum px-5 py-2 text-xs font-semibold text-ivory hover:bg-[#611515] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {formState.id ? "Save Changes" : "Save Reflection"}
+                {isSaving ? (
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-ivory/35 border-t-ivory"
+                  />
+                ) : null}
+                {isSaving
+                  ? "Saving..."
+                  : formState.id
+                    ? "Save Changes"
+                    : "Save Reflection"}
               </button>
             </div>
           </div>
@@ -522,25 +593,44 @@ export function ReflectionsManager() {
                 <button
                   type="button"
                   onClick={() => handleEdit(item)}
-                  className="inline-flex min-h-[44px] items-center justify-center border border-border-subtle bg-[#FAF6F0] px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold"
+                  disabled={busyItemId === item.id}
+                  className="inline-flex min-h-[44px] items-center justify-center border border-border-subtle bg-[#FAF6F0] px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold disabled:opacity-50"
                 >
                   Edit
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleTogglePublished(item)}
+                  onClick={() => void handleToggleFeatured(item)}
+                  disabled={busyItemId === item.id}
                   className={
-                    item.isPublished
-                      ? "inline-flex min-h-[44px] items-center justify-center border border-border-subtle bg-[#FAF6F0] px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold"
-                      : "inline-flex min-h-[44px] items-center justify-center border border-kumkum bg-kumkum px-4 py-2 text-xs font-semibold text-ivory transition-colors hover:bg-[#611515]"
+                    item.isFeatured
+                      ? "inline-flex min-h-[44px] items-center justify-center border border-marigold bg-marigold/15 px-3.5 py-2 text-xs font-semibold text-[#7A5012] transition-colors disabled:opacity-50"
+                      : "inline-flex min-h-[44px] items-center justify-center border border-border-subtle bg-[#FAF6F0] px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold disabled:opacity-50"
                   }
                 >
-                  {item.isPublished ? "Unpublish" : "Approve & Publish"}
+                  {item.isFeatured ? "Featured ★" : "Feature"}
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleDelete(item)}
-                  className="inline-flex min-h-[44px] items-center justify-center border border-kumkum/30 bg-[#FAF6F0] px-3.5 py-2 text-xs font-semibold text-kumkum transition-colors hover:bg-kumkum/10"
+                  onClick={() => void handleTogglePublished(item)}
+                  disabled={busyItemId === item.id}
+                  className={
+                    item.isPublished
+                      ? "inline-flex min-h-[44px] items-center justify-center border border-border-subtle bg-[#FAF6F0] px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold disabled:opacity-50"
+                      : "inline-flex min-h-[44px] items-center justify-center border border-kumkum bg-kumkum px-4 py-2 text-xs font-semibold text-ivory transition-colors hover:bg-[#611515] disabled:opacity-50"
+                  }
+                >
+                  {busyItemId === item.id
+                    ? "Saving..."
+                    : item.isPublished
+                      ? "Unpublish"
+                      : "Approve & Publish"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleDelete(item)}
+                  disabled={busyItemId === item.id}
+                  className="inline-flex min-h-[44px] items-center justify-center border border-kumkum/30 bg-[#FAF6F0] px-3.5 py-2 text-xs font-semibold text-kumkum transition-colors hover:bg-kumkum/10 disabled:opacity-50"
                 >
                   Delete
                 </button>

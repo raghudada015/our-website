@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useAppStore } from "@/components/layout/AppStoreProvider";
+import {
+  useAppStore,
+  type AdminMutationResult,
+} from "@/components/layout/AppStoreProvider";
 import { parseTimeToMinutes } from "@/lib/slotEngine";
 import type { AvailabilityRule, DayOfWeek, TimeWindow } from "@/lib/types";
 
@@ -23,7 +26,7 @@ function WeekdayRuleRow({
   onSave: (
     dayOfWeek: DayOfWeek,
     patch: Partial<Omit<AvailabilityRule, "dayOfWeek">>
-  ) => void;
+  ) => Promise<AdminMutationResult>;
 }) {
   const [isActive, setIsActive] = useState(rule.isActive);
   const [windows, setWindows] = useState<TimeWindow[]>(
@@ -33,6 +36,7 @@ function WeekdayRuleRow({
   );
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   const handleToggleActive = () => {
     const nextActive = !isActive;
@@ -70,7 +74,8 @@ function WeekdayRuleRow({
     setWindows((prev) => prev.filter((_, idx) => idx !== index));
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (isSaving) return;
     setError(null);
     setSaved(false);
 
@@ -98,12 +103,22 @@ function WeekdayRuleRow({
       }
     }
 
-    onSave(rule.dayOfWeek, {
+    setIsSaving(true);
+    const result = await onSave(rule.dayOfWeek, {
       isActive,
       windows,
     });
+    setIsSaving(false);
+
+    if (!result.ok) {
+      setError(
+        result.error ?? "Unable to save weekly schedule to Supabase. Retry."
+      );
+      return;
+    }
+
     setSaved(true);
-    window.setTimeout(() => setSaved(false), 2500);
+    window.setTimeout(() => setSaved(false), 3000);
   };
 
   return (
@@ -136,14 +151,17 @@ function WeekdayRuleRow({
 
         <div className="flex items-center gap-2.5">
           {saved ? (
-            <span className="text-xs font-semibold text-kumkum">Saved ✓</span>
+            <span className="text-xs font-semibold text-emerald-700">
+              Synced to Live Website ✓
+            </span>
           ) : null}
           <button
             type="button"
-            onClick={handleSave}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-border-strong bg-parchment/75 px-4 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-marigold hover:text-kumkum"
+            onClick={() => void handleSave()}
+            disabled={isSaving}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-border-strong bg-parchment/75 px-4 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-marigold hover:text-kumkum disabled:opacity-50"
           >
-            Save
+            {isSaving ? "Saving..." : "Save"}
           </button>
         </div>
       </div>
