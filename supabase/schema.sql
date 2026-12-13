@@ -336,7 +336,7 @@ CREATE INDEX IF NOT EXISTS devotee_reflections_published_featured_idx
 CREATE TABLE IF NOT EXISTS media_items (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
-  platform TEXT NOT NULL CHECK (platform IN ('YouTube', 'Instagram')),
+  platform TEXT NOT NULL CHECK (platform IN ('YouTube', 'Instagram', 'Facebook')),
   category TEXT NOT NULL CHECK (
     category IN (
       'Shrimad Bhagwat Katha',
@@ -356,6 +356,21 @@ CREATE TABLE IF NOT EXISTS media_items (
   is_published BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE media_items DROP CONSTRAINT IF EXISTS media_items_platform_check;
+ALTER TABLE media_items ADD CONSTRAINT media_items_platform_check CHECK (platform IN ('YouTube', 'Instagram', 'Facebook'));
+
+ALTER TABLE media_items DROP CONSTRAINT IF EXISTS media_items_category_check;
+ALTER TABLE media_items ADD CONSTRAINT media_items_category_check CHECK (
+  category IN (
+    'Shrimad Bhagwat Katha',
+    'Pooja & Yagya',
+    'Astrology & Kundli',
+    'Vastu Guidance',
+    'Bhajan & Satsang',
+    'Gau Seva'
+  )
 );
 
 CREATE INDEX IF NOT EXISTS media_items_published_featured_idx

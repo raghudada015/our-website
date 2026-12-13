@@ -603,7 +603,7 @@ export interface DevoteeReflection {
 // 11. Curated Sacred Media Library
 // ---------------------------------------------------------------------------
 
-export type SacredMediaPlatform = "YouTube" | "Instagram";
+export type SacredMediaPlatform = "YouTube" | "Instagram" | "Facebook";
 
 export type SacredMediaCategory =
   | "Shrimad Bhagwat Katha"

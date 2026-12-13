@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { SERVICES_SEED } from "./mockData";
 import { istDateTimeToUtc } from "./timezone";
 import type {
   AvailabilityRule,
@@ -237,6 +238,9 @@ export function mapServiceRowToDomain(row: DbServiceRow): Service {
   const bookingMode = row.booking_mode as ServiceBookingMode;
   const kind = resolveServiceKind(category);
   const deliveryModes = parseStringArray(row.supported_modes) as DeliveryMode[];
+  const seedMeta = SERVICES_SEED.find(
+    (item) => item.id === row.id || item.slug === row.slug
+  );
 
   const isFixed =
     bookingMode === "fixed-slot" &&
@@ -245,21 +249,34 @@ export function mapServiceRowToDomain(row: DbServiceRow): Service {
     row.price_usd !== null &&
     row.price_usd > 0;
 
+  const isPalmistry =
+    row.id === "srv-palmistry-hastrekha" ||
+    row.slug.includes("palm") ||
+    row.slug.includes("hastrekha");
+
+  const isFixedFlagship =
+    row.id === "srv-kundli-life" ||
+    row.id === "srv-vastu-consultation" ||
+    row.slug === "complete-janma-kundli-life-guidance" ||
+    row.slug === "home-commercial-vastu-shastra-consultation";
+
   return {
     id: row.id,
     slug: row.slug,
     title: row.title,
+    sanskritSubtitle: seedMeta?.sanskritSubtitle,
     kind,
     bookingMode,
     category,
     shortDescription: row.short_description,
-    fullDescription: row.short_description,
+    fullDescription: seedMeta?.fullDescription ?? row.short_description,
     highlights: parseStringArray(row.highlights),
+    preparationNotes: seedMeta?.preparationNotes,
     deliveryModes,
     durationMinutes: row.duration_minutes,
     bufferAfterMinutes: isFixed ? 15 : 0,
-    advanceBookingMinHours: 12,
-    advanceBookingMaxDays: 45,
+    advanceBookingMinHours: seedMeta?.advanceBookingMinHours ?? 12,
+    advanceBookingMaxDays: seedMeta?.advanceBookingMaxDays ?? 45,
     pricing: isFixed
       ? {
           inrMinor: Math.round((row.price_inr ?? 0) * 100),
@@ -272,16 +289,23 @@ export function mapServiceRowToDomain(row: DbServiceRow): Service {
       ? undefined
       : row.pricing_label ?? "Connect for Muhurat & Dakshina",
     intakeRequirements: {
-      requiresBirthDetails: category === "vedic_astrology",
+      requiresBirthDetails:
+        seedMeta?.intakeRequirements.requiresBirthDetails ??
+        (category === "vedic_astrology" && !isPalmistry),
       requiresGotraAndSankalpam:
-        category === "online_pooja" || category === "in_person_vidhi",
+        seedMeta?.intakeRequirements.requiresGotraAndSankalpam ??
+        (category === "online_pooja" || category === "in_person_vidhi"),
       requiresVenueAddress:
-        category === "muhurat_vastu" ||
-        category === "in_person_vidhi" ||
-        category === "bhagwat_katha",
-      requiresSamagriPreference: category === "in_person_vidhi",
+        seedMeta?.intakeRequirements.requiresVenueAddress ??
+        (category === "muhurat_vastu" ||
+          category === "in_person_vidhi" ||
+          category === "bhagwat_katha"),
+      requiresSamagriPreference:
+        seedMeta?.intakeRequirements.requiresSamagriPreference ??
+        category === "in_person_vidhi",
     },
-    isFeatured: row.sort_order <= 6,
+    badge: seedMeta?.badge,
+    isFeatured: isFixed ? isFixedFlagship : row.sort_order <= 9,
     isActive: row.is_active,
     sortOrder: row.sort_order,
     createdAt: row.created_at,
@@ -913,10 +937,16 @@ export function mapDevoteeReflectionRow(
 }
 
 function normalizeSacredMediaPlatform(raw: unknown): SacredMediaPlatform {
-  return raw === "Instagram" ? "Instagram" : "YouTube";
+  if (raw === "Instagram") return "Instagram";
+  if (raw === "Facebook") return "Facebook";
+  return "YouTube";
 }
 
-function normalizeSacredMediaCategory(raw: unknown): SacredMediaCategory {
+function normalizeSacredMediaCategory(
+  raw: unknown,
+  title = "",
+  durationLabel = ""
+): SacredMediaCategory {
   if (
     raw === "Shrimad Bhagwat Katha" ||
     raw === "Pooja & Yagya" ||
@@ -925,6 +955,18 @@ function normalizeSacredMediaCategory(raw: unknown): SacredMediaCategory {
     raw === "Bhajan & Satsang" ||
     raw === "Gau Seva"
   ) {
+    // Support older live Supabase CHECK constraints seamlessly via semantic cues
+    const combined = `${durationLabel} ${title}`;
+    if (raw === "Bhajan & Satsang" && /\bgau\s*seva\b/i.test(combined)) {
+      return "Gau Seva";
+    }
+    if (
+      raw === "Shrimad Bhagwat Katha" &&
+      /\b(pooja|yagya|yagna)\b/i.test(durationLabel) &&
+      !/\bkatha\b/i.test(title)
+    ) {
+      return "Pooja & Yagya";
+    }
     return raw;
   }
   return "Shrimad Bhagwat Katha";
@@ -935,15 +977,17 @@ export function mapSacredMediaRow(
 ): SacredMediaItem {
   const rawYt =
     typeof row.youtube_video_id === "string" ? row.youtube_video_id.trim() : "";
+  const title = String(row.title ?? "");
+  const durationLabel = String(row.duration_label ?? "");
 
   return {
     id: String(row.id ?? ""),
-    title: String(row.title ?? ""),
+    title,
     platform: normalizeSacredMediaPlatform(row.platform),
-    category: normalizeSacredMediaCategory(row.category),
+    category: normalizeSacredMediaCategory(row.category, title, durationLabel),
     externalUrl: String(row.external_url ?? ""),
     youtubeVideoId: /^[A-Za-z0-9_-]{11}$/.test(rawYt) ? rawYt : undefined,
-    durationLabel: String(row.duration_label ?? ""),
+    durationLabel,
     publishedLabel: String(row.published_label ?? ""),
     summary: String(row.summary ?? ""),
     isFeatured: row.is_featured === true,

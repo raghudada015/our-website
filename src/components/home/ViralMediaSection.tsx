@@ -1,9 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
+import { SacredPosterThumb } from "@/components/media/SacredPosterThumb";
+import { SacredVideoModal } from "@/components/media/SacredVideoModal";
+import { SpotlightVideoCard } from "@/components/media/SpotlightVideoCard";
 import { EditorialBackground } from "@/components/ui/EditorialBackground";
 import {
   MobileCarouselDots,
@@ -11,7 +13,6 @@ import {
   SacredTabPill,
   useSnapCarousel,
 } from "@/components/ui/MotionPrimitives";
-import { SpotlightVideoCard } from "@/components/media/SpotlightVideoCard";
 import {
   SocialBrandIcon,
   type SocialPlatformKind,
@@ -86,7 +87,7 @@ function matchesHomeTab(
   tab: HomeMediaTab
 ): boolean {
   if (tab === "all") {
-    return Boolean(item.youtubeVideoId);
+    return true;
   }
   if (tab === "pooja-yagya") {
     return item.sacredCategory === "Pooja & Yagya";
@@ -103,7 +104,7 @@ function matchesHomeTab(
   return (
     item.sacredCategory === "Astrology & Kundli" ||
     item.sacredCategory === "Vastu Guidance" ||
-    item.id === "sm-astrology-puja-yagya"
+    /\b(astrology|kundli|vastu|muhurat)\b/i.test(item.title)
   );
 }
 
@@ -120,29 +121,15 @@ function PosterCardVisual({
   item: LiveMediaDisplayItem;
   playable: boolean;
 }) {
-  const posterImageSrc = item.youtubeVideoId
-    ? `https://i.ytimg.com/vi/${item.youtubeVideoId}/hqdefault.jpg`
-    : CATEGORY_FALLBACK_POSTERS[item.category];
-
   return (
     <>
-      {item.youtubeVideoId ? (
-        /* eslint-disable-next-line @next/next/no-img-element */
-        <img
-          src={posterImageSrc}
-          alt={item.title}
-          loading="lazy"
-          className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover/poster:scale-105"
-        />
-      ) : (
-        <Image
-          src={posterImageSrc}
-          alt={item.title}
-          fill
-          sizes="(max-width: 768px) 72vw, (max-width: 1024px) 46vw, 24vw"
-          className="object-cover object-center transition-transform duration-700 ease-out group-hover/poster:scale-105"
-        />
-      )}
+      <SacredPosterThumb
+        youtubeVideoId={item.youtubeVideoId}
+        aspect={item.aspect}
+        alt={item.title}
+        fallbackSrc={CATEGORY_FALLBACK_POSTERS[item.category]}
+        sizes="(max-width: 768px) 72vw, (max-width: 1024px) 46vw, 24vw"
+      />
 
       {/* Cinema Vignette Scrims */}
       <span
@@ -199,7 +186,7 @@ function PosterCardVisual({
         </span>
       </span>
 
-      {/* Bottom Title Overlay Inside Portrait Frame (Zero Text Below Poster) */}
+      {/* Bottom Title Overlay Inside Poster Frame */}
       <span className="pointer-events-none relative z-10 mt-auto block p-3.5 sm:p-4">
         <span className="block font-ceremonial-eyebrow text-[9px] font-bold tracking-[0.18em] text-[#E8C973]">
           {item.sacredCategory}
@@ -229,32 +216,22 @@ export function ViralMediaSection() {
     [publishedMedia]
   );
 
-  useEffect(() => {
-    if (!playingItem) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPlayingItem(null);
-    };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [playingItem]);
-
   const displayedItems = useMemo(() => {
     const matched = publishedMedia.filter((item) =>
       matchesHomeTab(item, activeTab)
     );
-    if (matched.length > 0) return matched.slice(0, 8);
-    if (activeTab === "all") return publishedMedia.slice(0, 8);
-    return [];
+    return matched.slice(0, 8);
   }, [activeTab, publishedMedia]);
 
   const { trackRef, activeIndex, onScroll, scrollToIndex } = useSnapCarousel(
     displayedItems.length
   );
+
+  const handleResetTab = () => {
+    setActiveTab("all");
+    if (trackRef.current) trackRef.current.scrollLeft = 0;
+    scrollToIndex(0);
+  };
 
   return (
     <section
@@ -268,7 +245,7 @@ export function ViralMediaSection() {
         className="py-14 md:py-20"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          {/* Minimal Editorial Section Heading */}
+          {/* Editorial Section Heading */}
           <Reveal>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
@@ -279,7 +256,7 @@ export function ViralMediaSection() {
                   id="viral-media-heading"
                   className="text-sacred-gradient mt-2 font-display text-3xl font-semibold leading-tight tracking-tight md:text-4xl"
                 >
-                  Ambaji Maha Pooja, Katha &amp; Gau Seva
+                  Sacred Videos, Katha &amp; Gau Seva
                 </h2>
               </div>
 
@@ -334,52 +311,67 @@ export function ViralMediaSection() {
             })}
           </div>
 
-          {/* True Portrait Video Posters Strip (aspect-[3/4], Zero Below-Image Text) */}
-          <div className="mt-6">
-            <div
-              ref={trackRef}
-              onScroll={onScroll}
-              className="-mx-4 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pb-2 no-scrollbar md:mx-0 md:grid md:grid-cols-2 md:gap-5 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-4"
-            >
-              {displayedItems.map((item, idx) => (
-                <Reveal
-                  key={item.id}
-                  delay={(idx % 4) * 0.04}
-                  className="w-[70vw] max-w-[260px] shrink-0 snap-start md:w-auto md:max-w-none md:shrink"
-                >
-                  <article className="h-full">
-                    {item.youtubeVideoId ? (
-                      <button
-                        type="button"
-                        onClick={() => setPlayingItem(item)}
-                        aria-label={`Play ${item.title}`}
-                        className="group/poster relative flex aspect-[3/4] w-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-[#C59B27]/45 bg-[#1A120E] text-left shadow-[var(--shadow-card)] transition-all duration-300 hover:-translate-y-1 hover:border-[#E5C158] hover:shadow-[var(--shadow-temple-dark)]"
-                      >
-                        <PosterCardVisual item={item} playable />
-                      </button>
-                    ) : (
-                      <a
-                        href={item.externalUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`${item.title} on ${PLATFORM_LABELS[item.platform]}`}
-                        className="group/poster relative flex aspect-[3/4] w-full flex-col overflow-hidden rounded-2xl border border-[#C59B27]/45 bg-[#1A120E] text-left shadow-[var(--shadow-card)] transition-all duration-300 hover:-translate-y-1 hover:border-[#E5C158] hover:shadow-[var(--shadow-temple-dark)]"
-                      >
-                        <PosterCardVisual item={item} playable={false} />
-                      </a>
-                    )}
-                  </article>
-                </Reveal>
-              ))}
+          {/* Video Posters Strip / Clean Empty Fallback */}
+          {displayedItems.length === 0 ? (
+            <div className="mt-6 rounded-2xl border border-[#C59B27]/35 bg-[#FAF6F0]/90 p-6 text-center">
+              <p className="font-display text-xl font-semibold text-[#1E1B18]">
+                No videos curated in this category yet
+              </p>
+              <button
+                type="button"
+                onClick={handleResetTab}
+                className="mt-3 inline-flex min-h-[42px] cursor-pointer items-center justify-center rounded-full border border-[#9E3B24] bg-[#FAF6F0] px-5 py-1.5 text-xs font-semibold text-[#9E3B24] transition-colors hover:bg-[#F2E9DC]"
+              >
+                Show All Sacred Videos
+              </button>
             </div>
+          ) : (
+            <div className="mt-6">
+              <div
+                ref={trackRef}
+                onScroll={onScroll}
+                className="-mx-4 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pb-2 no-scrollbar md:mx-0 md:grid md:grid-cols-2 md:gap-5 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-4"
+              >
+                {displayedItems.map((item, idx) => (
+                  <Reveal
+                    key={item.id}
+                    delay={(idx % 4) * 0.04}
+                    className="w-[70vw] max-w-[260px] shrink-0 snap-start md:w-auto md:max-w-none md:shrink"
+                  >
+                    <article className="h-full">
+                      {item.youtubeVideoId ? (
+                        <button
+                          type="button"
+                          onClick={() => setPlayingItem(item)}
+                          aria-label={`Play ${item.title}`}
+                          className="group/poster relative flex aspect-[3/4] w-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-[#C59B27]/45 bg-[#1A120E] text-left shadow-[var(--shadow-card)] transition-all duration-300 hover:-translate-y-1 hover:border-[#E5C158] hover:shadow-[var(--shadow-temple-dark)]"
+                        >
+                          <PosterCardVisual item={item} playable />
+                        </button>
+                      ) : (
+                        <a
+                          href={item.externalUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${item.title} on ${PLATFORM_LABELS[item.platform]}`}
+                          className="group/poster relative flex aspect-[3/4] w-full flex-col overflow-hidden rounded-2xl border border-[#C59B27]/45 bg-[#1A120E] text-left shadow-[var(--shadow-card)] transition-all duration-300 hover:-translate-y-1 hover:border-[#E5C158] hover:shadow-[var(--shadow-temple-dark)]"
+                        >
+                          <PosterCardVisual item={item} playable={false} />
+                        </a>
+                      )}
+                    </article>
+                  </Reveal>
+                ))}
+              </div>
 
-            <MobileCarouselDots
-              count={displayedItems.length}
-              activeIndex={activeIndex}
-              onSelectIndex={scrollToIndex}
-              label="Sacred video posters indicator"
-            />
-          </div>
+              <MobileCarouselDots
+                count={displayedItems.length}
+                activeIndex={activeIndex}
+                onSelectIndex={scrollToIndex}
+                label="Sacred video posters indicator"
+              />
+            </div>
+          )}
 
           {/* Official Channels & Full Archive Strip */}
           <Reveal delay={0.1}>
@@ -414,104 +406,12 @@ export function ViralMediaSection() {
         </div>
       </EditorialBackground>
 
-      {/* Responsive Theater Modal Player (9:16 Shorts / 16:9 Discourses inside 85dvh) */}
-      {playingItem && playingItem.youtubeVideoId ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={playingItem.title}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#120A07]/90 p-3 backdrop-blur-md sm:p-5"
-          onClick={() => setPlayingItem(null)}
-        >
-          <div
-            className={`relative flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-3xl border border-[#C59B27]/60 bg-[#1A120E] text-[#FAF6F0] shadow-[var(--shadow-temple-dark)] ${
-              playingItem.aspect === "landscape"
-                ? "max-w-3xl"
-                : "max-w-[390px] sm:max-w-[420px]"
-            }`}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Modal Header with 44x44px Close Button */}
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#C59B27]/20 px-4 py-3">
-              <div className="min-w-0">
-                <p className="font-ceremonial-eyebrow text-[10px] font-bold tracking-[0.18em] text-[#E8C973]">
-                  {playingItem.category}
-                </p>
-                <h3 className="mt-0.5 line-clamp-1 font-display text-base font-semibold leading-snug text-[#FAF6F0] sm:text-lg">
-                  {playingItem.title}
-                </h3>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setPlayingItem(null)}
-                aria-label="Close video player"
-                className="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#C59B27]/45 bg-[#281712] text-[#FAF6F0] transition-colors hover:border-[#F0D278] hover:bg-[#9E3B24]"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  className="h-5 w-5"
-                >
-                  <path d="M18 6L6 18" />
-                  <path d="M6 6L18 18" />
-                </svg>
-              </button>
-            </div>
-
-            {/* Aspect-Aware Video Stage Fitting Comfortably Inside 85dvh */}
-            <div className="flex min-h-0 flex-1 items-center justify-center p-3 sm:p-4">
-              {playingItem.aspect === "landscape" ? (
-                <div className="aspect-video max-h-[calc(85dvh-9rem)] w-full overflow-hidden rounded-2xl border border-[#C59B27]/25 bg-black">
-                  <iframe
-                    src={`https://www.youtube.com/embed/${playingItem.youtubeVideoId}?autoplay=1`}
-                    title={playingItem.title}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    className="h-full w-full border-0"
-                  />
-                </div>
-              ) : (
-                <div
-                  className="mx-auto max-w-full overflow-hidden rounded-2xl border border-[#C59B27]/25 bg-black"
-                  style={{
-                    aspectRatio: "9 / 16",
-                    height: "min(58dvh, calc((100vw - 3.5rem) * 16 / 9))",
-                  }}
-                >
-                  <iframe
-                    src={`https://www.youtube.com/embed/${playingItem.youtubeVideoId}?autoplay=1`}
-                    title={playingItem.title}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    className="h-full w-full border-0"
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* Compact Theater Modal Footer */}
-            <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#C59B27]/20 px-4 py-2.5 text-xs text-[#D4C5B2]">
-              <span className="truncate">{playingItem.durationOrViews}</span>
-              <a
-                href={playingItem.externalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#C59B27]/40 bg-[#281712] px-3 py-1 font-semibold text-[#F0D278] transition-colors hover:border-[#F0D278]"
-              >
-                <SocialBrandIcon
-                  platform={playingItem.platform}
-                  className="h-3.5 w-3.5"
-                />
-                <span>Watch on YouTube ↗</span>
-              </a>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <SacredVideoModal
+        item={playingItem}
+        playlist={publishedMedia}
+        onSelectItem={setPlayingItem}
+        onClose={() => setPlayingItem(null)}
+      />
     </section>
   );
 }

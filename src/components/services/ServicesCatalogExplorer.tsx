@@ -237,7 +237,6 @@ export function ServicesCatalogExplorer() {
       subtitle:
         activeConsultations.length > 0
           ? activeConsultations
-              .slice(0, 4)
               .map((s) => s.title.split("/")[0]?.trim())
               .join(", ")
           : "All consultations currently paused",
@@ -277,7 +276,7 @@ export function ServicesCatalogExplorer() {
   const primaryKathaService = mergedInquiry.kathaServices[0];
 
   const CHOOSER_OPTIONS: readonly ChooserRecommendation[] = [
-    ...activeConsultations.slice(0, 4).map((service) => {
+    ...activeConsultations.map((service) => {
       const priceText = formatServicePriceLabel(service, activeCurrency);
       return {
         id: service.id,

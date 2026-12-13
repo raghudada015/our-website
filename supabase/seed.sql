@@ -19,7 +19,7 @@ VALUES
   (
     'srv-kundli-life',
     'complete-janma-kundli-life-guidance',
-    'Horoscope / Janma Kundli',
+    'Complete Janma Kundli / Horoscope',
     'vedic_astrology',
     'fixed-slot',
     'Birth-chart, Mahadasha & calm Sattvik remedies via video or temple.',
@@ -35,7 +35,7 @@ VALUES
   (
     'srv-vastu-consultation',
     'home-commercial-vastu-shastra-consultation',
-    'Vastu Shastra',
+    'Vastu Shastra Consultation',
     'muhurat_vastu',
     'fixed-slot',
     'Zero-demolition energy balance for homes, offices & factories.',
@@ -49,25 +49,9 @@ VALUES
     2
   ),
   (
-    'srv-career-muhurat',
-    'career-business-financial-muhurat',
-    'Career, Business & Financial Muhurat Consultation',
-    'vedic_astrology',
-    'fixed-slot',
-    'Dashamsha work clarity, venture timing & Shubh Muhurat.',
-    501,
-    25,
-    NULL,
-    15,
-    '["online_video", "in_person_temple"]'::jsonb,
-    '["Dashamsha D-10 Analysis", "Venture & Launch Timing", "NRI Timezone Friendly"]'::jsonb,
-    TRUE,
-    3
-  ),
-  (
     'srv-kundli-milan',
     'marriage-compatibility-kundli-milan-vivah-muhurat',
-    'Marriage Compatibility (Kundli Milan) & Vivah Muhurat',
+    'Marriage Compatibility / Kundli Milan',
     'vedic_astrology',
     'fixed-slot',
     'Ashtakoot Milan, Navamsha harmony & auspicious Vivah Muhurat.',
@@ -78,12 +62,12 @@ VALUES
     '["online_video", "in_person_temple"]'::jsonb,
     '["Ashtakoot Guna Milan", "Navamsha Harmony Check", "Vivah & Sagai Muhurat"]'::jsonb,
     TRUE,
-    4
+    3
   ),
   (
     'srv-palmistry-hastrekha',
     'palmistry-hastrekha-consultation',
-    'Palmistry (Hastrekha) Consultation',
+    'Palmistry / Hastrekha',
     'vedic_astrology',
     'fixed-slot',
     'Palm lines, planetary mounts & Samudrika Shastra guidance without birth time.',
@@ -93,6 +77,22 @@ VALUES
     15,
     '["online_video", "in_person_temple"]'::jsonb,
     '["Hastrekha Line Reading", "Samudrika Shastra Mounts", "No Exact Birth Time Needed"]'::jsonb,
+    TRUE,
+    4
+  ),
+  (
+    'srv-career-muhurat',
+    'career-business-financial-muhurat',
+    'Career, Business & Muhurat',
+    'vedic_astrology',
+    'fixed-slot',
+    'Dashamsha work clarity, venture timing & Shubh Muhurat.',
+    501,
+    25,
+    NULL,
+    15,
+    '["online_video", "in_person_temple"]'::jsonb,
+    '["Dashamsha D-10 Analysis", "Venture & Launch Timing", "NRI Timezone Friendly"]'::jsonb,
     TRUE,
     5
   ),
@@ -690,6 +690,23 @@ ON CONFLICT (id) DO UPDATE SET
 -- ----------------------------------------------------------------------------
 -- 11. All 8 Official YouTube Videos (Matches INITIAL_SACRED_MEDIA 100%)
 -- ----------------------------------------------------------------------------
+ALTER TABLE media_items DROP CONSTRAINT IF EXISTS media_items_platform_check;
+ALTER TABLE media_items ADD CONSTRAINT media_items_platform_check
+  CHECK (platform IN ('YouTube', 'Instagram', 'Facebook'));
+
+ALTER TABLE media_items DROP CONSTRAINT IF EXISTS media_items_category_check;
+ALTER TABLE media_items ADD CONSTRAINT media_items_category_check
+  CHECK (
+    category IN (
+      'Shrimad Bhagwat Katha',
+      'Pooja & Yagya',
+      'Astrology & Kundli',
+      'Vastu Guidance',
+      'Bhajan & Satsang',
+      'Gau Seva'
+    )
+  );
+
 INSERT INTO media_items (
   id, title, platform, category, external_url, youtube_video_id,
   duration_label, published_label, summary, is_featured, is_published
@@ -697,14 +714,14 @@ INSERT INTO media_items (
 VALUES
   (
     'sm-ambaji-maha-pooja',
-    'Arasur Ambaji Dham — Maha Pooja & Vedic Mantra',
+    'Ambaji Dham Maha Pooja & Sacred Vedic Mantra',
     'YouTube',
     'Pooja & Yagya',
     'https://youtube.com/shorts/AL4ciiNaXRE',
     'AL4ciiNaXRE',
-    'Featured Pooja • Short',
+    'Featured Pooja • YouTube Short',
     'Margashirsha 2026',
-    'Featured Maha Pooja and sacred mantra Sankalp performed at Arasur Ambaji Dham by Pujya Shree Raghu Dada.',
+    'Sacred Maha Pooja and mantra sankalp at Arasur Ambaji Dham performed by Pujya Shree Raghu Dada.',
     TRUE,
     TRUE
   ),
@@ -715,22 +732,22 @@ VALUES
     'Gau Seva',
     'https://youtube.com/shorts/KaZOEVhRU24',
     'KaZOEVhRU24',
-    'Gau Seva • Short',
+    'Gau Seva • YouTube Short',
     'Margashirsha 2026',
-    'Dedicated Gau Seva offering celebrating selfless service to Gaumata as direct devotion to the Divine.',
+    'Dedicated Gau Seva glimpse celebrating compassion, dharma, and sacred service to Gaumata.',
     TRUE,
     TRUE
   ),
   (
     'sm-astrology-puja-yagya',
-    'Astrology Puja & Aushadhi Yagya Vidhi',
+    'Vedic Astrology Puja & Aushadhi Yagya Vidhi',
     'YouTube',
     'Pooja & Yagya',
     'https://youtube.com/shorts/wVgN7TJ-tks',
     'wVgN7TJ-tks',
-    'Yagya & Kundli • Short',
+    'Kundli & Yagya • YouTube Short',
     'Margashirsha 2026',
-    'Authentic Vedic Yagya and Kundli-aligned Pooja rituals performed with sacred herbs and mantra.',
+    'Authentic Vedic Yagya and Kundli-remedy Pooja performed with sacred herbs and mantra chanting.',
     TRUE,
     TRUE
   ),
@@ -741,48 +758,48 @@ VALUES
     'Shrimad Bhagwat Katha',
     'https://youtube.com/shorts/nMjofiTHbw0',
     'nMjofiTHbw0',
-    'Katha Discourse • Short',
+    'Sacred Katha • YouTube Short',
     'Margashirsha 2026',
-    'Traditional Satyanarayan Bhagwan Katha & family Sankalp guidance for harmony and auspiciousness.',
+    'Devotional Satyanarayan Bhagwan Katha & Sankalp narration for peace, family unity, and blessings.',
     TRUE,
     TRUE
   ),
   (
     'sm-ambe-maa-mantra-33s',
-    'Vedic Mantra & Ambe Maa Pooja Blessing (33s)',
+    'Vedic Mantra & Ambe Maa Pooja Blessing (0:33)',
     'YouTube',
     'Pooja & Yagya',
     'https://youtube.com/shorts/FuAkILC_qG4',
     'FuAkILC_qG4',
-    'Mantra Pooja • 33s',
+    '0:33 • Mantra & Pooja',
     'Margashirsha 2026',
-    'Focused 33-second Vedic mantra chanting and Ambe Maa blessing during live Pooja Vidhi.',
+    '33-second Vedic mantra recitation and Ambe Maa Pooja blessing for strength and peace.',
     TRUE,
     TRUE
   ),
   (
     'sm-vastu-bhumi-dosh',
-    'Vastu Shastra & Bhumi Dosh Awareness',
+    'Vastu & Bhumi Dosh Shastra Guidance',
     'YouTube',
     'Vastu Guidance',
     'https://youtube.com/shorts/O-C0uhslKoA',
     'O-C0uhslKoA',
-    'Vastu Guidance • Short',
+    'Vastu Guidance • YouTube Short',
     'Margashirsha 2026',
-    'Clear Vedic explanation of Bhumi Dosh and home/land Vastu remedies without superstition.',
+    'Understanding Bhumi Dosh and practical Vedic Vastu alignment for homes and land.',
     FALSE,
     TRUE
   ),
   (
     'sm-bhajan-gunthi-gulab',
-    'Gunthi Gulab Na Re — Vyaspeeth Kirtan',
+    'Gunthi Gulab Na Re — Devotional Katha Kirtan',
     'YouTube',
     'Bhajan & Satsang',
     'https://youtube.com/shorts/qYJI-GTLAks',
     'qYJI-GTLAks',
-    'Kirtan • Short',
+    'Bhajan & Kirtan • YouTube Short',
     'Margashirsha 2026',
-    'Heartfelt Gujarati devotional bhajan from the Shrimad Bhagwat Katha Vyaspeeth.',
+    'Soulful Gujarati devotional kirtan from the Shrimad Bhagwat Katha Vyaspeeth.',
     FALSE,
     TRUE
   ),
@@ -793,9 +810,9 @@ VALUES
     'Bhajan & Satsang',
     'https://youtube.com/shorts/oKMtS92SuUw',
     'oKMtS92SuUw',
-    'Stotra • Short',
+    'Stotra Recitation • YouTube Short',
     'Margashirsha 2026',
-    'Sacred recitation of the Govind Damodar Madhaveti Stotra for daily devotional peace.',
+    'Melodious recitation of Govind Damodar Madhaveti Stotra inspiring daily Krishna-bhakti.',
     FALSE,
     TRUE
   )

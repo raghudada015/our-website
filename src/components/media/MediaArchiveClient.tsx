@@ -1,8 +1,9 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
+import { SacredPosterThumb } from "@/components/media/SacredPosterThumb";
+import { SacredVideoModal } from "@/components/media/SacredVideoModal";
 import { SpotlightVideoCard } from "@/components/media/SpotlightVideoCard";
 import { SacredTabPill } from "@/components/ui/MotionPrimitives";
 import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
@@ -12,6 +13,7 @@ import {
   pickSpotlightMediaItem,
   type LiveMediaDisplayItem,
 } from "@/lib/mediaHelpers";
+import { ACHARYA_PROFILE } from "@/lib/mockData";
 import type {
   MediaCategory,
   MediaPlatform,
@@ -31,16 +33,16 @@ const CATEGORY_TABS: ReadonlyArray<{ id: CategoryFilter; label: string }> = [
   { id: "Vastu Guidance", label: "Vastu Guidance" },
 ];
 
-const PLATFORM_PILLS: ReadonlyArray<{ id: PlatformFilter; label: string }> = [
-  { id: "all", label: "All Platforms" },
-  { id: "youtube", label: "YouTube" },
-  { id: "instagram", label: "Instagram" },
-];
-
 const PLATFORM_NAMES: Record<MediaPlatform, string> = {
   instagram: "Instagram",
   youtube: "YouTube",
   facebook: "Facebook",
+};
+
+const PLATFORM_CHANNEL_URLS: Record<MediaPlatform, string> = {
+  youtube: ACHARYA_PROFILE.socials.youtube,
+  instagram: ACHARYA_PROFILE.socials.instagram,
+  facebook: ACHARYA_PROFILE.socials.facebook,
 };
 
 const CATEGORY_FALLBACK_POSTERS: Record<MediaCategory, string> = {
@@ -64,29 +66,15 @@ function ArchivePosterVisual({
   item: LiveMediaDisplayItem;
   playable: boolean;
 }) {
-  const posterImageSrc = item.youtubeVideoId
-    ? `https://i.ytimg.com/vi/${item.youtubeVideoId}/hqdefault.jpg`
-    : CATEGORY_FALLBACK_POSTERS[item.category];
-
   return (
     <>
-      {item.youtubeVideoId ? (
-        /* eslint-disable-next-line @next/next/no-img-element */
-        <img
-          src={posterImageSrc}
-          alt={item.title}
-          loading="lazy"
-          className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover/poster:scale-105"
-        />
-      ) : (
-        <Image
-          src={posterImageSrc}
-          alt={item.title}
-          fill
-          sizes="(max-width: 768px) 48vw, (max-width: 1024px) 32vw, 24vw"
-          className="object-cover object-center transition-transform duration-700 ease-out group-hover/poster:scale-105"
-        />
-      )}
+      <SacredPosterThumb
+        youtubeVideoId={item.youtubeVideoId}
+        aspect={item.aspect}
+        alt={item.title}
+        fallbackSrc={CATEGORY_FALLBACK_POSTERS[item.category]}
+        sizes="(max-width: 768px) 48vw, (max-width: 1024px) 32vw, 24vw"
+      />
 
       {/* Cinema Vignette Scrim */}
       <span
@@ -145,7 +133,7 @@ function ArchivePosterVisual({
         </span>
       </span>
 
-      {/* Bottom Title Overlay Inside Portrait Frame (Zero Below-Image Blocks) */}
+      {/* Bottom Title Overlay Inside Poster Frame */}
       <span className="pointer-events-none relative z-10 mt-auto block p-3 sm:p-4">
         <span className="block font-ceremonial-eyebrow text-[9px] font-bold tracking-[0.16em] text-[#E8C973]">
           {item.sacredCategory}
@@ -166,20 +154,6 @@ export function MediaArchiveClient() {
     null
   );
 
-  useEffect(() => {
-    if (!playingItem) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPlayingItem(null);
-    };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [playingItem]);
-
   const publishedMedia = useMemo(
     () => getPublishedDisplayMedia(mediaItems),
     [mediaItems]
@@ -189,6 +163,27 @@ export function MediaArchiveClient() {
     () => pickSpotlightMediaItem(publishedMedia),
     [publishedMedia]
   );
+
+  const availablePlatforms = useMemo(() => {
+    const counts = new Map<MediaPlatform, number>([
+      ["youtube", 0],
+      ["instagram", 0],
+      ["facebook", 0],
+    ]);
+    for (const item of publishedMedia) {
+      counts.set(item.platform, (counts.get(item.platform) ?? 0) + 1);
+    }
+
+    const pills: Array<{ id: PlatformFilter; label: string }> = [
+      { id: "all", label: "All Platforms" },
+      { id: "youtube", label: "YouTube" },
+      { id: "instagram", label: "Instagram" },
+    ];
+    if ((counts.get("facebook") ?? 0) > 0) {
+      pills.push({ id: "facebook", label: "Facebook" });
+    }
+    return pills;
+  }, [publishedMedia]);
 
   const filteredItems = useMemo(() => {
     return publishedMedia.filter((item) => {
@@ -281,7 +276,7 @@ export function MediaArchiveClient() {
                   aria-label="Filter archive by platform"
                   className="inline-flex flex-nowrap items-center gap-1.5 sm:flex-wrap"
                 >
-                  {PLATFORM_PILLS.map((pill) => {
+                  {availablePlatforms.map((pill) => {
                     const isActive = platformFilter === pill.id;
                     return (
                       <SacredTabPill
@@ -321,15 +316,34 @@ export function MediaArchiveClient() {
         {filteredItems.length === 0 ? (
           <div className="mt-8 rounded-2xl border border-[#C59B27]/35 bg-[#FAF6F0] p-8 text-center">
             <p className="font-display text-2xl font-semibold text-[#1E1B18]">
-              No matching videos found
+              No matching videos in this filter
             </p>
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="mt-4 inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border border-[#9E3B24] bg-[#FAF6F0] px-6 py-2 text-sm font-semibold text-[#9E3B24] transition-colors hover:bg-[#F2E9DC]"
-            >
-              Reset Filters
-            </button>
+            <p className="mx-auto mt-1.5 max-w-md text-sm text-[#5C534A]">
+              Explore another category or follow our official channel directly.
+            </p>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border border-[#9E3B24] bg-[#9E3B24] px-6 py-2 text-sm font-semibold text-[#FAF6F0] transition-colors hover:bg-[#822E1A]"
+              >
+                Show All Videos
+              </button>
+              {platformFilter !== "all" ? (
+                <a
+                  href={PLATFORM_CHANNEL_URLS[platformFilter]}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#C59B27] bg-[#FAF6F0] px-5 py-2 text-sm font-semibold text-[#1E1B18] transition-colors hover:bg-[#F2E9DC]"
+                >
+                  <SocialBrandIcon
+                    platform={platformFilter}
+                    className="h-4 w-4 shrink-0"
+                  />
+                  <span>Visit {PLATFORM_NAMES[platformFilter]} Channel ↗</span>
+                </a>
+              ) : null}
+            </div>
           </div>
         ) : (
           <div className="mt-6 grid grid-cols-2 gap-3.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
@@ -361,101 +375,12 @@ export function MediaArchiveClient() {
         )}
       </div>
 
-      {/* Inline Theater Modal Player (9:16 Shorts / 16:9 Discourses inside 85dvh) */}
-      {playingItem && playingItem.youtubeVideoId ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={playingItem.title}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#120A07]/90 p-3 backdrop-blur-md sm:p-5"
-          onClick={() => setPlayingItem(null)}
-        >
-          <div
-            className={`relative flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-3xl border border-[#C59B27]/60 bg-[#1A120E] text-[#FAF6F0] shadow-[var(--shadow-temple-dark)] ${
-              playingItem.aspect === "landscape"
-                ? "max-w-3xl"
-                : "max-w-[390px] sm:max-w-[420px]"
-            }`}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#C59B27]/20 px-4 py-3">
-              <div className="min-w-0">
-                <p className="font-ceremonial-eyebrow text-[10px] font-bold tracking-[0.18em] text-[#E8C973]">
-                  {playingItem.category}
-                </p>
-                <h3 className="mt-0.5 line-clamp-1 font-display text-base font-semibold leading-snug text-[#FAF6F0] sm:text-lg">
-                  {playingItem.title}
-                </h3>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setPlayingItem(null)}
-                aria-label="Close video player"
-                className="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#C59B27]/45 bg-[#281712] text-[#FAF6F0] transition-colors hover:border-[#F0D278] hover:bg-[#9E3B24]"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  className="h-5 w-5"
-                >
-                  <path d="M18 6L6 18" />
-                  <path d="M6 6L18 18" />
-                </svg>
-              </button>
-            </div>
-
-            <div className="flex min-h-0 flex-1 items-center justify-center p-3 sm:p-4">
-              {playingItem.aspect === "landscape" ? (
-                <div className="aspect-video max-h-[calc(85dvh-9rem)] w-full overflow-hidden rounded-2xl border border-[#C59B27]/25 bg-black">
-                  <iframe
-                    src={`https://www.youtube.com/embed/${playingItem.youtubeVideoId}?autoplay=1`}
-                    title={playingItem.title}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    className="h-full w-full border-0"
-                  />
-                </div>
-              ) : (
-                <div
-                  className="mx-auto max-w-full overflow-hidden rounded-2xl border border-[#C59B27]/25 bg-black"
-                  style={{
-                    aspectRatio: "9 / 16",
-                    height: "min(58dvh, calc((100vw - 3.5rem) * 16 / 9))",
-                  }}
-                >
-                  <iframe
-                    src={`https://www.youtube.com/embed/${playingItem.youtubeVideoId}?autoplay=1`}
-                    title={playingItem.title}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    className="h-full w-full border-0"
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#C59B27]/20 px-4 py-2.5 text-xs text-[#D4C5B2]">
-              <span className="truncate">{playingItem.durationOrViews}</span>
-              <a
-                href={playingItem.externalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#C59B27]/40 bg-[#281712] px-3 py-1 font-semibold text-[#F0D278] transition-colors hover:border-[#F0D278]"
-              >
-                <SocialBrandIcon
-                  platform={playingItem.platform}
-                  className="h-3.5 w-3.5"
-                />
-                <span>Watch on YouTube ↗</span>
-              </a>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <SacredVideoModal
+        item={playingItem}
+        playlist={filteredItems}
+        onSelectItem={setPlayingItem}
+        onClose={() => setPlayingItem(null)}
+      />
     </section>
   );
 }

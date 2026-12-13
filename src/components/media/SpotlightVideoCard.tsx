@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
+import { SacredPosterThumb } from "@/components/media/SacredPosterThumb";
 import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
 import { MEDIA_ASSETS } from "@/lib/mediaAssets";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
-import type { MediaItem } from "@/lib/types";
+import type { MediaItem, MediaPlatform } from "@/lib/types";
 
 interface SpotlightVideoCardProps {
   item: MediaItem;
@@ -14,7 +14,13 @@ interface SpotlightVideoCardProps {
   onPlay: (item: MediaItem) => void;
 }
 
-const SPOTLIGHT_HIGHLIGHTS: ReadonlyArray<{
+const PLATFORM_LABELS: Record<MediaPlatform, string> = {
+  youtube: "YouTube",
+  instagram: "Instagram",
+  facebook: "Facebook",
+};
+
+const AMBAJI_HIGHLIGHTS: ReadonlyArray<{
   label: string;
   value: string;
 }> = [
@@ -39,19 +45,17 @@ export function SpotlightVideoCard({
   onPlay,
 }: SpotlightVideoCardProps) {
   const HeadingTag = headingAs;
-  const thumbnailSrc = item.youtubeVideoId
-    ? `https://i.ytimg.com/vi/${item.youtubeVideoId}/hqdefault.jpg`
-    : MEDIA_ASSETS.galleryVedicPooja.src;
-
-  const isAmbajiSpotlight =
-    item.id === "sm-ambaji-maha-pooja" || item.id === "med-yt-ambaji-maha-pooja";
+  const isAmbajiSpotlight = item.title.toLowerCase().includes("ambaji");
   const isLandscape = item.aspect === "landscape";
+  const isPlayable = Boolean(item.youtubeVideoId);
+  const platformName = PLATFORM_LABELS[item.platform] ?? "YouTube";
+
   const dynamicHighlights = isAmbajiSpotlight
-    ? SPOTLIGHT_HIGHLIGHTS
+    ? AMBAJI_HIGHLIGHTS
     : [
-        { label: "Category", value: item.category },
-        { label: "Duration", value: item.durationOrViews },
-        { label: "Access", value: "Live & On Demand" },
+        { label: "Sacred Topic", value: item.category },
+        { label: "Format", value: item.durationOrViews },
+        { label: "Platform", value: `${platformName} Official` },
       ];
 
   return (
@@ -59,96 +63,118 @@ export function SpotlightVideoCard({
       <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-10">
         {/* Left: Aspect-Aware Spotlight Card with Original YouTube Thumbnail */}
         <div className="flex justify-center lg:col-span-5">
-          <button
-            type="button"
-            onClick={() => item.youtubeVideoId && onPlay(item)}
-            aria-label={`Play featured ${isLandscape ? "16:9" : "9:16"} video: ${item.title}`}
-            className={`group/play relative block cursor-pointer overflow-hidden rounded-[22px] border border-[#C59B27]/55 bg-[#120A07] text-left shadow-[var(--shadow-temple-dark)] transition-transform duration-300 hover:-translate-y-0.5 hover:border-[#F0D278] ${
-              isLandscape
-                ? "aspect-video w-full"
-                : "aspect-[9/16] w-full max-w-[260px] sm:max-w-[290px] lg:max-w-[305px]"
-            }`}
-          >
-            {item.youtubeVideoId ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={thumbnailSrc}
+          {isPlayable ? (
+            <button
+              type="button"
+              onClick={() => onPlay(item)}
+              aria-label={`Play featured ${isLandscape ? "16:9" : "9:16"} video: ${item.title}`}
+              className={`group/play group/poster relative block cursor-pointer overflow-hidden rounded-[22px] border border-[#C59B27]/55 bg-[#120A07] text-left shadow-[var(--shadow-temple-dark)] transition-transform duration-300 hover:-translate-y-0.5 hover:border-[#F0D278] ${
+                isLandscape
+                  ? "aspect-video w-full"
+                  : "aspect-[9/16] w-full max-w-[260px] sm:max-w-[290px] lg:max-w-[305px]"
+              }`}
+            >
+              <SacredPosterThumb
+                youtubeVideoId={item.youtubeVideoId}
+                aspect={item.aspect}
                 alt={item.title}
-                className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover/play:scale-[1.04]"
-              />
-            ) : (
-              <Image
-                src={thumbnailSrc}
-                alt={item.title}
-                fill
-                sizes="(max-width: 768px) 290px, 305px"
+                fallbackSrc={MEDIA_ASSETS.galleryVedicPooja.src}
+                sizes="(max-width: 768px) 290px, 340px"
                 className="object-cover object-center transition-transform duration-700 ease-out group-hover/play:scale-[1.04]"
               />
-            )}
 
-            {/* Subtle Top & Bottom Cinema Vignettes (Keep Center Portrait Clear) */}
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#120A07]/90 via-transparent to-[#120A07]/55"
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-[#E5C158]/25"
-            />
+              {/* Subtle Top & Bottom Cinema Vignettes */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#120A07]/90 via-transparent to-[#120A07]/55"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-[#E5C158]/25"
+              />
 
-            {/* Top Badges */}
-            <span className="pointer-events-none relative z-10 flex items-center justify-between gap-2 p-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C59B27]/65 bg-[#120A07]/85 px-2.5 py-1 text-[11px] font-semibold text-[#FAF6F0] backdrop-blur-md">
-                <SocialBrandIcon
-                  platform={item.platform}
-                  className="h-3.5 w-3.5 shrink-0"
-                />
-                <span>
-                  {isLandscape ? "YouTube Video" : "YouTube Short"}
+              {/* Top Badges */}
+              <span className="pointer-events-none relative z-10 flex items-center justify-between gap-2 p-3">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C59B27]/65 bg-[#120A07]/85 px-2.5 py-1 text-[11px] font-semibold text-[#FAF6F0] backdrop-blur-md">
+                  <SocialBrandIcon
+                    platform={item.platform}
+                    className="h-3.5 w-3.5 shrink-0"
+                  />
+                  <span>
+                    {isLandscape ? `${platformName} Video` : `${platformName} Short`}
+                  </span>
+                </span>
+                <span className="rounded-full border border-[#E5C158]/45 bg-[#120A07]/80 px-2.5 py-0.5 font-ceremonial-eyebrow text-[10px] font-bold tracking-[0.16em] text-[#F0D278] backdrop-blur-md">
+                  {isLandscape ? "16:9" : "9:16"}
                 </span>
               </span>
-              <span className="rounded-full border border-[#E5C158]/45 bg-[#120A07]/80 px-2.5 py-0.5 font-ceremonial-eyebrow text-[10px] font-bold tracking-[0.16em] text-[#F0D278] backdrop-blur-md">
-                {isLandscape ? "16:9" : "9:16"}
-              </span>
-            </span>
 
-            {/* Center Animated Golden Pulse Play Button */}
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute left-1/2 top-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center"
+              {/* Center Animated Golden Pulse Play Button */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1/2 top-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center"
+              >
+                <span className="relative flex h-16 w-16 items-center justify-center sm:h-[72px] sm:w-[72px]">
+                  <span className="absolute inset-0 animate-ping rounded-full border-2 border-[#E5C158]/75 motion-reduce:animate-none" />
+                  <span className="absolute -inset-2 rounded-full border border-[#C59B27]/35" />
+                  <span className="relative flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#F0D278] bg-[#120A07]/80 text-[#FAF6F0] shadow-[var(--shadow-temple-dark)] backdrop-blur-md transition-all duration-300 group-hover/play:scale-110 group-hover/play:bg-[#9E3B24] sm:h-[72px] sm:w-[72px]">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                      className="ml-0.5 h-7 w-7"
+                    >
+                      <path d="M8 6.5V17.5L17.5 12L8 6.5Z" />
+                    </svg>
+                  </span>
+                </span>
+              </span>
+
+              {/* Bottom Play Action Pill */}
+              <span className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex items-center justify-between gap-2">
+                <span className="rounded-full border border-white/15 bg-[#120A07]/80 px-2.5 py-1 text-[11px] font-medium text-[#E7DDCF] backdrop-blur-md">
+                  Featured Darshan
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#C59B27]/60 bg-[#9E3B24] px-3 py-1 text-[11px] font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-colors group-hover/play:bg-[#822E1A]">
+                  <span>Play</span>
+                  <span aria-hidden="true">▶</span>
+                </span>
+              </span>
+            </button>
+          ) : (
+            <a
+              href={item.externalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Watch featured reel on ${platformName}: ${item.title}`}
+              className="group/play group/poster relative block aspect-[9/16] w-full max-w-[260px] overflow-hidden rounded-[22px] border border-[#C59B27]/55 bg-[#120A07] text-left shadow-[var(--shadow-temple-dark)] transition-transform duration-300 hover:-translate-y-0.5 hover:border-[#F0D278] sm:max-w-[290px] lg:max-w-[305px]"
             >
-              <span className="relative flex h-16 w-16 items-center justify-center sm:h-[72px] sm:w-[72px]">
-                <span className="absolute inset-0 animate-ping rounded-full border-2 border-[#E5C158]/75 motion-reduce:animate-none" />
-                <span className="absolute -inset-2 rounded-full border border-[#C59B27]/35" />
-                <span className="relative flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#F0D278] bg-[#120A07]/80 text-[#FAF6F0] shadow-[var(--shadow-temple-dark)] backdrop-blur-md transition-all duration-300 group-hover/play:scale-110 group-hover/play:bg-[#9E3B24] sm:h-[72px] sm:w-[72px]">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    className="ml-0.5 h-7 w-7"
-                  >
-                    <path d="M8 6.5V17.5L17.5 12L8 6.5Z" />
-                  </svg>
+              <SacredPosterThumb
+                aspect="vertical"
+                alt={item.title}
+                fallbackSrc={MEDIA_ASSETS.galleryVedicPooja.src}
+                sizes="(max-width: 768px) 290px, 305px"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#120A07]/90 via-transparent to-[#120A07]/55"
+              />
+              <span className="pointer-events-none relative z-10 flex items-center justify-between gap-2 p-3">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C59B27]/65 bg-[#120A07]/85 px-2.5 py-1 text-[11px] font-semibold text-[#FAF6F0]">
+                  <SocialBrandIcon platform={item.platform} className="h-3.5 w-3.5" />
+                  <span>{platformName}</span>
                 </span>
               </span>
-            </span>
-
-            {/* Bottom Play Action Pill */}
-            <span className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex items-center justify-between gap-2">
-              <span className="rounded-full border border-white/15 bg-[#120A07]/80 px-2.5 py-1 text-[11px] font-medium text-[#E7DDCF] backdrop-blur-md">
-                Original Video
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#C59B27]/60 bg-[#9E3B24] px-3 py-1 text-[11px] font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-colors group-hover/play:bg-[#822E1A]">
-                <span>Play</span>
-                <span aria-hidden="true">▶</span>
-              </span>
-            </span>
-          </button>
+            </a>
+          )}
         </div>
 
-        {/* Right: Structured Ambaji Maha Pooja Editorial Content */}
+        {/* Right: Structured Editorial Content */}
         <div className="flex flex-col justify-center space-y-3 md:space-y-5 lg:col-span-7">
           {/* Proof & Channel Pills (Desktop & Tablet) */}
           <div className="hidden flex-wrap items-center gap-2.5 md:flex">
+            <span className="rounded-full border border-[#E5C158]/60 bg-gradient-to-r from-[#D9B343] to-[#9E7416] px-3 py-1 font-ceremonial-eyebrow text-[10px] font-bold tracking-[0.18em] text-[#1A120E]">
+              Featured Spotlight
+            </span>
             <span className="rounded-full border border-[#E5C158]/45 bg-[#281712] px-3 py-1 font-ceremonial-eyebrow text-[10px] font-bold tracking-[0.18em] text-[#F0D278]">
               {item.durationOrViews}
             </span>
@@ -163,7 +189,7 @@ export function SpotlightVideoCard({
             </span>
           </div>
 
-          {/* Location Eyebrow & Display Title */}
+          {/* Location / Category Eyebrow & Display Title */}
           <div>
             <p className="font-ceremonial-eyebrow text-[10px] font-bold tracking-[0.18em] text-[#E8C973] md:text-[11px] md:tracking-[0.2em]">
               {item.thumbnailHint}
@@ -185,9 +211,9 @@ export function SpotlightVideoCard({
               {item.excerpt}
               <span className="hidden md:inline">
                 {" "}
-                Watch this vertical darshan inline or connect with Pujya Shree
-                Raghu Dada&apos;s Seva Desk to arrange a personal Sankalp,
-                Yagna, or Live NRI E-Pooja.
+                Watch inline with sacred audio or connect with Pujya Shree Raghu
+                Dada&apos;s Seva Desk to arrange a personal Sankalp, Yagna, or
+                Live NRI E-Pooja.
               </span>
             </p>
           </div>
@@ -211,7 +237,7 @@ export function SpotlightVideoCard({
 
           {/* Primary & Secondary Actions */}
           <div className="grid grid-cols-2 gap-2.5 pt-1 md:flex md:flex-wrap md:items-center md:gap-3">
-            {item.youtubeVideoId ? (
+            {isPlayable ? (
               <button
                 type="button"
                 onClick={() => onPlay(item)}
@@ -233,8 +259,10 @@ export function SpotlightVideoCard({
                 platform={item.platform}
                 className="h-3.5 w-3.5 shrink-0 md:h-4 md:w-4"
               />
-              <span className="md:hidden">YouTube ↗</span>
-              <span className="hidden md:inline">Watch on YouTube ↗</span>
+              <span className="md:hidden">{platformName} ↗</span>
+              <span className="hidden md:inline">
+                Watch on {platformName} ↗
+              </span>
             </a>
 
             <Link

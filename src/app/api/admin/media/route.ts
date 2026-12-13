@@ -1,6 +1,8 @@
+import { revalidatePath } from "next/cache";
 import { connection, type NextRequest } from "next/server";
 import { isAdminAuthenticated } from "@/lib/adminAuth";
 import { apiError, apiOk } from "@/lib/apiResponse";
+import { extractYouTubeVideoId } from "@/lib/mediaHelpers";
 import {
   getSupabaseAdminClient,
   isSupabaseConfigured,
@@ -16,6 +18,7 @@ import { generateOpaqueId, sanitizeText } from "@/lib/validation";
 const ALLOWED_PLATFORMS = new Set<SacredMediaPlatform>([
   "YouTube",
   "Instagram",
+  "Facebook",
 ]);
 
 const ALLOWED_CATEGORIES = new Set<SacredMediaCategory>([
@@ -84,7 +87,7 @@ export async function POST(request: NextRequest) {
 
   if (!ALLOWED_PLATFORMS.has(platform)) {
     return apiError(
-      "platform must be 'YouTube' or 'Instagram'.",
+      "platform must be 'YouTube', 'Instagram', or 'Facebook'.",
       400,
       "INVALID_PLATFORM"
     );
@@ -107,16 +110,19 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const resolvedRawId =
+    rawVideoId || (platform === "YouTube" ? extractYouTubeVideoId(externalUrl) : "");
+
   let youtubeVideoId: string | undefined;
-  if (rawVideoId) {
-    if (!/^[A-Za-z0-9_-]{11}$/.test(rawVideoId)) {
+  if (resolvedRawId) {
+    if (!/^[A-Za-z0-9_-]{11}$/.test(resolvedRawId)) {
       return apiError(
         "youtubeVideoId must be a valid 11-character YouTube video ID.",
         400,
         "INVALID_YOUTUBE_ID"
       );
     }
-    youtubeVideoId = rawVideoId;
+    youtubeVideoId = resolvedRawId;
   }
 
   const rawId = sanitizeText(body.id, 80);
@@ -147,27 +153,63 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const { data, error } = await supabase
+      const baseRecord = {
+        id: item.id,
+        title: item.title,
+        platform: item.platform,
+        category: item.category,
+        external_url: item.externalUrl,
+        youtube_video_id: item.youtubeVideoId ?? null,
+        duration_label: item.durationLabel,
+        published_label: item.publishedLabel,
+        summary: item.summary,
+        is_featured: item.isFeatured,
+        is_published: item.isPublished,
+        updated_at: new Date().toISOString(),
+      };
+
+      let { data, error } = await supabase
         .from("media_items")
-        .upsert(
-          {
-            id: item.id,
-            title: item.title,
-            platform: item.platform,
-            category: item.category,
-            external_url: item.externalUrl,
-            youtube_video_id: item.youtubeVideoId ?? null,
-            duration_label: item.durationLabel,
-            published_label: item.publishedLabel,
-            summary: item.summary,
-            is_featured: item.isFeatured,
-            is_published: item.isPublished,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "id" }
-        )
+        .upsert(baseRecord, { onConflict: "id" })
         .select("*")
         .single();
+
+      // Seamless fallback if an existing live DB still carries the older CHECK constraint
+      if (error?.code === "23514") {
+        const legacyPlatform =
+          item.platform === "Facebook" ? "Instagram" : item.platform;
+        const legacyCategory =
+          item.category === "Pooja & Yagya"
+            ? "Shrimad Bhagwat Katha"
+            : item.category === "Gau Seva"
+              ? "Bhajan & Satsang"
+              : item.category;
+        const safeDuration =
+          item.category === "Pooja & Yagya" &&
+          !/\b(pooja|yagya|yagna)\b/i.test(item.durationLabel)
+            ? `Pooja • ${item.durationLabel}`
+            : item.category === "Gau Seva" &&
+                !/\bgau\s*seva\b/i.test(`${item.durationLabel} ${item.title}`)
+              ? `Gau Seva • ${item.durationLabel}`
+              : item.durationLabel;
+
+        const retry = await supabase
+          .from("media_items")
+          .upsert(
+            {
+              ...baseRecord,
+              platform: legacyPlatform,
+              category: legacyCategory,
+              duration_label: safeDuration,
+            },
+            { onConflict: "id" }
+          )
+          .select("*")
+          .single();
+
+        data = retry.data;
+        error = retry.error;
+      }
 
       if (error || !data) {
         console.error("POST /api/admin/media Supabase error:", error);
@@ -177,6 +219,9 @@ export async function POST(request: NextRequest) {
           "DB_WRITE_FAILED"
         );
       }
+
+      revalidatePath("/");
+      revalidatePath("/media");
 
       return apiOk({
         source: "supabase" as const,
@@ -238,6 +283,9 @@ export async function DELETE(request: NextRequest) {
           "DB_DELETE_FAILED"
         );
       }
+
+      revalidatePath("/");
+      revalidatePath("/media");
 
       return apiOk({
         source: "supabase" as const,

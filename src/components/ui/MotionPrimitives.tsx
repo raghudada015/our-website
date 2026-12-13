@@ -329,9 +329,8 @@ export function MagneticGoldButton({
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={prefersReduced ? undefined : { x: springX, y: springY }}
-      className={`group/mag relative will-change-transform ${
-        hasExplicitDisplay ? "" : "inline-block "
-      }${className}`}
+      className={`group/mag relative will-change-transform ${hasExplicitDisplay ? "" : "inline-block "
+        }${className}`}
     >
       <span
         aria-hidden="true"
@@ -696,7 +695,7 @@ export function ScrollOpenStage({
 
   return (
     <div ref={triggerRef} className={`overflow-x-clip ${className}`}>
-      <div ref={stageRef} className="will-change-transform">
+      <div ref={stageRef}>
         {children}
       </div>
     </div>
