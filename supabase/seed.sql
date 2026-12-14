@@ -703,9 +703,20 @@ ALTER TABLE media_items ADD CONSTRAINT media_items_category_check
       'Astrology & Kundli',
       'Vastu Guidance',
       'Bhajan & Satsang',
-      'Gau Seva'
+      'Gau Seva',
+      'NRI Videos'
     )
   );
+
+DELETE FROM media_items
+WHERE id IN (
+  'sm-bhagwat-govardhan',
+  'sm-kundli-dasha-awareness',
+  'sm-vastu-home-temple',
+  'sm-bhajan-radhe-naam',
+  'sm-bhagwat-youth-dharma',
+  'sm-astrology-muhurat-clarity'
+);
 
 INSERT INTO media_items (
   id, title, platform, category, external_url, youtube_video_id,

@@ -26,6 +26,7 @@ const CATEGORY_OPTIONS: ReadonlyArray<SacredMediaCategory> = [
   "Vastu Guidance",
   "Bhajan & Satsang",
   "Gau Seva",
+  "NRI Videos",
 ];
 
 interface MediaFormState {
@@ -89,7 +90,12 @@ function inferPreviewAspect(url: string, durationLabel: string): "vertical" | "l
 }
 
 export function MediaCuratorManager() {
-  const { mediaItems, upsertMediaItem, deleteMediaItem } = useAppStore();
+  const {
+    mediaItems,
+    upsertMediaItem,
+    deleteMediaItem,
+    syncOfficialMediaLibrary,
+  } = useAppStore();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [formState, setFormState] = useState<MediaFormState>(() =>
@@ -99,6 +105,7 @@ export function MediaCuratorManager() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isSyncingLibrary, setIsSyncingLibrary] = useState(false);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
 
@@ -256,6 +263,42 @@ export function MediaCuratorManager() {
     setFeedbackMsg(`Removed "${item.title}" from media archive.`);
   };
 
+  const hasLegacyPlaceholderLinks = useMemo(() => {
+    const legacyIds = new Set([
+      "sm-bhagwat-govardhan",
+      "sm-kundli-dasha-awareness",
+      "sm-vastu-home-temple",
+      "sm-bhajan-radhe-naam",
+      "sm-bhagwat-youth-dharma",
+      "sm-astrology-muhurat-clarity",
+    ]);
+    return (
+      mediaItems.some((m) => legacyIds.has(m.id)) ||
+      (mediaItems.length > 0 && stats.playable === 0)
+    );
+  }, [mediaItems, stats.playable]);
+
+  const handleSyncOfficialLibrary = async () => {
+    if (isSyncingLibrary) return;
+    setActionError(null);
+    setFeedbackMsg(null);
+    setIsSyncingLibrary(true);
+    const result = await syncOfficialMediaLibrary();
+    setIsSyncingLibrary(false);
+    if (!result.ok) {
+      setActionError(
+        result.error ??
+          "Failed to sync official YouTube videos to this database."
+      );
+      return;
+    }
+    setIsFormOpen(false);
+    setFormState(createEmptyMediaForm());
+    setFeedbackMsg(
+      "Synced all 8 official YouTube Shorts cleanly to this database. Live Homepage & /media now show playable videos."
+    );
+  };
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isSaving) return;
@@ -350,16 +393,52 @@ export function MediaCuratorManager() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleToggleAdd}
-          className="inline-flex min-h-[44px] shrink-0 items-center justify-center border border-kumkum bg-kumkum px-4 py-2 text-xs font-semibold text-ivory transition-colors hover:bg-[#611515]"
-        >
-          {isFormOpen && formState.id === null
-            ? "Close Form"
-            : "+ Add Video Link"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleSyncOfficialLibrary()}
+            disabled={isSyncingLibrary || isSaving}
+            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center border border-marigold bg-[#FAF6F0] px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-kumkum hover:text-kumkum disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isSyncingLibrary ? "Syncing 8 Videos..." : "Sync Official 8 Videos"}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleToggleAdd}
+            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center border border-kumkum bg-kumkum px-4 py-2 text-xs font-semibold text-ivory transition-colors hover:bg-[#611515]"
+          >
+            {isFormOpen && formState.id === null
+              ? "Close Form"
+              : "+ Add Video Link"}
+          </button>
+        </div>
       </div>
+
+      {hasLegacyPlaceholderLinks ? (
+        <div
+          role="status"
+          className="flex flex-col gap-3 border border-marigold/60 bg-marigold/10 p-3.5 text-xs text-ink sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="leading-relaxed">
+            <strong className="font-semibold text-kumkum">
+              Legacy Placeholder Videos Detected:
+            </strong>{" "}
+            This live database currently holds older channel links without
+            playable YouTube IDs. Click{" "}
+            <strong>Sync Official 8 Videos</strong> to replace them with all 8
+            official YouTube Shorts immediately.
+          </p>
+          <button
+            type="button"
+            onClick={() => void handleSyncOfficialLibrary()}
+            disabled={isSyncingLibrary}
+            className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center justify-center border border-kumkum bg-kumkum px-4 py-1.5 text-xs font-semibold text-ivory hover:bg-[#611515] disabled:opacity-60"
+          >
+            {isSyncingLibrary ? "Syncing..." : "Sync Now"}
+          </button>
+        </div>
+      ) : null}
 
       {/* Quick Summary Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

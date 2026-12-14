@@ -27,6 +27,7 @@ const CATEGORY_TABS: ReadonlyArray<{ id: CategoryFilter; label: string }> = [
   { id: "all", label: "All" },
   { id: "Pooja & Yagya", label: "Pooja & Yagya" },
   { id: "Gau Seva", label: "Gau Seva" },
+  { id: "NRI Videos", label: "NRI Videos" },
   { id: "Shrimad Bhagwat Katha", label: "Bhagwat Katha" },
   { id: "Bhajan & Satsang", label: "Bhajan & Satsang" },
   { id: "Astrology & Kundli", label: "Astrology & Kundli" },
@@ -48,6 +49,7 @@ const PLATFORM_CHANNEL_URLS: Record<MediaPlatform, string> = {
 const CATEGORY_FALLBACK_POSTERS: Record<MediaCategory, string> = {
   "Pooja & Yagya": MEDIA_ASSETS.galleryVedicPooja.src,
   "Gau Seva": MEDIA_ASSETS.aboutPortrait.src,
+  "NRI Videos": MEDIA_ASSETS.galleryOnlineGuidance.src,
   "Bhagwat Katha": MEDIA_ASSETS.galleryKathaStage.src,
   "Astrology Insight": MEDIA_ASSETS.galleryOnlineGuidance.src,
   "Viral Reel": MEDIA_ASSETS.aboutPortrait.src,

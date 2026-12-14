@@ -633,7 +633,8 @@ ALTER TABLE media_items ADD CONSTRAINT media_items_category_check
       'Astrology & Kundli',
       'Vastu Guidance',
       'Bhajan & Satsang',
-      'Gau Seva'
+      'Gau Seva',
+      'NRI Videos'
     )
   );
 

@@ -30,6 +30,7 @@ type HomeMediaTab =
   | "all"
   | "pooja-yagya"
   | "gau-seva"
+  | "nri-videos"
   | "katha-bhajan"
   | "astrology-vastu";
 
@@ -37,6 +38,7 @@ const HOME_MEDIA_TABS: ReadonlyArray<{ id: HomeMediaTab; label: string }> = [
   { id: "all", label: "All" },
   { id: "pooja-yagya", label: "Pooja & Yagya" },
   { id: "gau-seva", label: "Gau Seva" },
+  { id: "nri-videos", label: "NRI Videos" },
   { id: "katha-bhajan", label: "Katha & Bhajan" },
   { id: "astrology-vastu", label: "Astrology & Vastu" },
 ];
@@ -50,6 +52,7 @@ const PLATFORM_LABELS: Record<MediaPlatform, string> = {
 const CATEGORY_FALLBACK_POSTERS: Record<MediaCategory, string> = {
   "Pooja & Yagya": MEDIA_ASSETS.galleryVedicPooja.src,
   "Gau Seva": MEDIA_ASSETS.aboutPortrait.src,
+  "NRI Videos": MEDIA_ASSETS.galleryOnlineGuidance.src,
   "Bhagwat Katha": MEDIA_ASSETS.galleryKathaStage.src,
   "Astrology Insight": MEDIA_ASSETS.galleryOnlineGuidance.src,
   "Viral Reel": MEDIA_ASSETS.aboutPortrait.src,
@@ -94,6 +97,9 @@ function matchesHomeTab(
   }
   if (tab === "gau-seva") {
     return item.sacredCategory === "Gau Seva";
+  }
+  if (tab === "nri-videos") {
+    return item.sacredCategory === "NRI Videos";
   }
   if (tab === "katha-bhajan") {
     return (

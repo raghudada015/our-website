@@ -344,7 +344,8 @@ CREATE TABLE IF NOT EXISTS media_items (
       'Astrology & Kundli',
       'Vastu Guidance',
       'Bhajan & Satsang',
-      'Gau Seva'
+      'Gau Seva',
+      'NRI Videos'
     )
   ),
   external_url TEXT NOT NULL,
@@ -369,7 +370,8 @@ ALTER TABLE media_items ADD CONSTRAINT media_items_category_check CHECK (
     'Astrology & Kundli',
     'Vastu Guidance',
     'Bhajan & Satsang',
-    'Gau Seva'
+    'Gau Seva',
+    'NRI Videos'
   )
 );
 

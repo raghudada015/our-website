@@ -194,6 +194,8 @@ function mapSacredCategoryToPosterCategory(
     case "Astrology & Kundli":
     case "Vastu Guidance":
       return "Astrology Insight";
+    case "NRI Videos":
+      return "NRI Videos";
   }
 }
 

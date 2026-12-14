@@ -63,11 +63,11 @@ export interface TimezoneOption {
   label: string;
   shortCode: string;
   regionGroup:
-    | "India"
-    | "North America"
-    | "Europe & UK"
-    | "Middle East"
-    | "Asia Pacific";
+  | "India"
+  | "North America"
+  | "Europe & UK"
+  | "Middle East"
+  | "Asia Pacific";
 }
 
 // ---------------------------------------------------------------------------
@@ -418,11 +418,11 @@ export interface ComputedSlot {
   isSameZone?: boolean;
   isAvailable: boolean;
   unavailableReason?:
-    | "booked"
-    | "blocked_katha"
-    | "blocked_date"
-    | "past_lead_time"
-    | "outside_rule";
+  | "booked"
+  | "blocked_katha"
+  | "blocked_date"
+  | "past_lead_time"
+  | "outside_rule";
   conflictReason?: "booked" | "past" | "blocked";
 }
 
@@ -491,7 +491,8 @@ export type MediaCategory =
   | "Bhagwat Katha"
   | "Astrology Insight"
   | "Pooja & Yagya"
-  | "Gau Seva";
+  | "Gau Seva"
+  | "NRI Videos";
 
 export interface MediaItem {
   id: string;
@@ -611,7 +612,8 @@ export type SacredMediaCategory =
   | "Astrology & Kundli"
   | "Vastu Guidance"
   | "Bhajan & Satsang"
-  | "Gau Seva";
+  | "Gau Seva"
+  | "NRI Videos";
 
 export interface SacredMediaItem {
   id: string;

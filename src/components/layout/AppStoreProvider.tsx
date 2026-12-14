@@ -283,6 +283,7 @@ export interface AppStoreContextValue extends AppStoreSnapshot {
   deleteDevoteeReflection: (id: string) => Promise<AdminMutationResult>;
   upsertMediaItem: (item: SacredMediaItem) => Promise<AdminMutationResult>;
   deleteMediaItem: (id: string) => Promise<AdminMutationResult>;
+  syncOfficialMediaLibrary: () => Promise<AdminMutationResult>;
   setLocale: (next: DevotionalLocale) => void;
   preferredCurrency: "INR" | "USD" | "GBP";
   setPreferredCurrency: (currency: "INR" | "USD" | "GBP") => void;
@@ -2500,6 +2501,43 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  const syncOfficialMediaLibrary = useCallback(
+    async (): Promise<AdminMutationResult> => {
+      const source = getClientSnapshot().dataSource;
+
+      if (source === "supabase") {
+        const result = await executeAdminJsonRequest<{
+          mediaItems?: SacredMediaItem[];
+        }>(
+          "/api/admin/media",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "sync-official" }),
+          },
+          "Failed to sync official YouTube library."
+        );
+        if (!result.ok) {
+          return { ok: false, error: result.error };
+        }
+
+        const nextMedia = result.data.mediaItems ?? [...INITIAL_SACRED_MEDIA];
+        commitStoreState((prev) => ({
+          ...prev,
+          mediaItems: nextMedia,
+        }));
+        return { ok: true };
+      }
+
+      commitStoreState((prev) => ({
+        ...prev,
+        mediaItems: [...INITIAL_SACRED_MEDIA],
+      }));
+      return { ok: true };
+    },
+    []
+  );
+
   const updatePaymentStatus = useCallback(
     async (
       paymentId: string,
@@ -2779,6 +2817,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       deleteDevoteeReflection,
       upsertMediaItem,
       deleteMediaItem,
+      syncOfficialMediaLibrary,
       setLocale,
       preferredCurrency,
       setPreferredCurrency,
@@ -2818,6 +2857,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       deleteDevoteeReflection,
       upsertMediaItem,
       deleteMediaItem,
+      syncOfficialMediaLibrary,
       setLocale,
       updatePaymentStatus,
       ingestServerBooking,

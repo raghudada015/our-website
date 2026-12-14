@@ -279,11 +279,11 @@ export function mapServiceRowToDomain(row: DbServiceRow): Service {
     advanceBookingMaxDays: seedMeta?.advanceBookingMaxDays ?? 45,
     pricing: isFixed
       ? {
-          inrMinor: Math.round((row.price_inr ?? 0) * 100),
-          usdMinor: Math.round((row.price_usd ?? 0) * 100),
-          pricingModel: "fixed",
-          allowCurrencyConversion: true,
-        }
+        inrMinor: Math.round((row.price_inr ?? 0) * 100),
+        usdMinor: Math.round((row.price_usd ?? 0) * 100),
+        pricingModel: "fixed",
+        allowCurrencyConversion: true,
+      }
       : null,
     pricingLabel: isFixed
       ? undefined
@@ -378,7 +378,7 @@ export function mapBlockedRangeRowToDomain(
   ]);
   const explicitReasonType =
     typeof row.reason_type === "string" &&
-    validReasonTypes.has(row.reason_type as BlockReasonType)
+      validReasonTypes.has(row.reason_type as BlockReasonType)
       ? (row.reason_type as BlockReasonType)
       : mapBlockReasonType(row.reason);
 
@@ -623,7 +623,7 @@ export function mapFullBookingRowToDomain(
       : undefined;
   const devoteeGuidanceSummary =
     typeof row.devotee_guidance_summary === "string" &&
-    row.devotee_guidance_summary.trim()
+      row.devotee_guidance_summary.trim()
       ? row.devotee_guidance_summary.trim()
       : undefined;
   const rescheduleRequest = parseRescheduleRequest(row.reschedule_request);
@@ -675,12 +675,12 @@ export function mapFullBookingRowToDomain(
     googleEventId:
       typeof (row as unknown as { google_event_id?: unknown }).google_event_id ===
         "string" &&
-      String(
-        (row as unknown as { google_event_id?: unknown }).google_event_id
-      ).trim()
+        String(
+          (row as unknown as { google_event_id?: unknown }).google_event_id
+        ).trim()
         ? String(
-            (row as unknown as { google_event_id?: unknown }).google_event_id
-          ).trim()
+          (row as unknown as { google_event_id?: unknown }).google_event_id
+        ).trim()
         : undefined,
     devoteeGuidanceSummary,
     rescheduleRequest,
@@ -705,15 +705,15 @@ export function mapFullBookingRowToDomain(
     },
     specialRequests: isVastu
       ? [
-          typeof intake.propertyType === "string"
-            ? `Property: ${intake.propertyType}`
-            : "",
-          typeof intake.facingDirection === "string"
-            ? `Facing: ${intake.facingDirection}`
-            : "",
-        ]
-          .filter(Boolean)
-          .join(" • ") || undefined
+        typeof intake.propertyType === "string"
+          ? `Property: ${intake.propertyType}`
+          : "",
+        typeof intake.facingDirection === "string"
+          ? `Facing: ${intake.facingDirection}`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" • ") || undefined
       : undefined,
     adminNotes: row.pandit_notes ?? undefined,
     createdAt: row.created_at,
@@ -771,54 +771,54 @@ export function mapInquiryRowToDomain(row: DbServiceInquiryRow): ServiceInquiry 
     adminNotes: row.admin_notes ?? undefined,
     confirmedMuhuratLabel:
       typeof row.confirmed_muhurat_label === "string" &&
-      row.confirmed_muhurat_label.trim()
+        row.confirmed_muhurat_label.trim()
         ? row.confirmed_muhurat_label.trim()
         : undefined,
     devoteeGuidanceNote:
       typeof row.devotee_guidance_note === "string" &&
-      row.devotee_guidance_note.trim()
+        row.devotee_guidance_note.trim()
         ? row.devotee_guidance_note.trim()
         : undefined,
     ceremonyStreamUrl:
       typeof row.ceremony_stream_url === "string" &&
-      row.ceremony_stream_url.trim()
+        row.ceremony_stream_url.trim()
         ? row.ceremony_stream_url.trim()
         : undefined,
     decidedStartDateISO:
       typeof (row as unknown as { decided_start_date_iso?: unknown })
         .decided_start_date_iso === "string" &&
-      String(
-        (row as unknown as { decided_start_date_iso?: unknown })
-          .decided_start_date_iso
-      ).trim()
+        String(
+          (row as unknown as { decided_start_date_iso?: unknown })
+            .decided_start_date_iso
+        ).trim()
         ? String(
-            (row as unknown as { decided_start_date_iso?: unknown })
-              .decided_start_date_iso
-          ).trim()
+          (row as unknown as { decided_start_date_iso?: unknown })
+            .decided_start_date_iso
+        ).trim()
         : undefined,
     decidedEndDateISO:
       typeof (row as unknown as { decided_end_date_iso?: unknown })
         .decided_end_date_iso === "string" &&
-      String(
-        (row as unknown as { decided_end_date_iso?: unknown })
-          .decided_end_date_iso
-      ).trim()
+        String(
+          (row as unknown as { decided_end_date_iso?: unknown })
+            .decided_end_date_iso
+        ).trim()
         ? String(
-            (row as unknown as { decided_end_date_iso?: unknown })
-              .decided_end_date_iso
-          ).trim()
+          (row as unknown as { decided_end_date_iso?: unknown })
+            .decided_end_date_iso
+        ).trim()
         : undefined,
     linkedBlockedRangeId:
       typeof (row as unknown as { linked_blocked_range_id?: unknown })
         .linked_blocked_range_id === "string" &&
-      String(
-        (row as unknown as { linked_blocked_range_id?: unknown })
-          .linked_blocked_range_id
-      ).trim()
+        String(
+          (row as unknown as { linked_blocked_range_id?: unknown })
+            .linked_blocked_range_id
+        ).trim()
         ? String(
-            (row as unknown as { linked_blocked_range_id?: unknown })
-              .linked_blocked_range_id
-          ).trim()
+          (row as unknown as { linked_blocked_range_id?: unknown })
+            .linked_blocked_range_id
+        ).trim()
         : undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -953,9 +953,14 @@ function normalizeSacredMediaCategory(
     raw === "Astrology & Kundli" ||
     raw === "Vastu Guidance" ||
     raw === "Bhajan & Satsang" ||
-    raw === "Gau Seva"
+    raw === "Gau Seva" ||
+    raw === "NRI Videos"
   ) {
     // Support older live Supabase CHECK constraints seamlessly via semantic cues
+    const trimmedDuration = durationLabel.trim();
+    if (raw === "Shrimad Bhagwat Katha" && /^NRI Videos\b/i.test(trimmedDuration)) {
+      return "NRI Videos";
+    }
     const combined = `${durationLabel} ${title}`;
     if (raw === "Bhajan & Satsang" && /\bgau\s*seva\b/i.test(combined)) {
       return "Gau Seva";
