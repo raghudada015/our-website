@@ -1,6 +1,7 @@
 import { connection, type NextRequest } from "next/server";
 import { apiError, apiOk, isValidIsoDate } from "@/lib/apiResponse";
 import { fetchGoogleCalendarBusyRanges } from "@/lib/googleCalendarServer";
+import { doesContactMatch } from "@/lib/lookupHelpers";
 import {
   AVAILABILITY_RULES_SEED,
   BLOCKED_RANGES_SEED,
@@ -46,36 +47,6 @@ const ACTIVE_DB_BOOKING_STATUSES = ["confirmed", "pending", "held", "rescheduled
 
 const GENERIC_NOT_FOUND_MESSAGE =
   "No matching consultation was found for that Reference ID and Email/Phone.";
-
-function doesContactMatch(
-  contactInput: string,
-  storedEmail: string,
-  storedPhone: string
-): boolean {
-  const trimmed = contactInput.trim();
-  if (!trimmed) return false;
-
-  if (trimmed.includes("@")) {
-    return trimmed.toLowerCase() === storedEmail.trim().toLowerCase();
-  }
-
-  const inputDigits = trimmed.replace(/\D/g, "");
-  const storedDigits = storedPhone.replace(/\D/g, "");
-
-  if (inputDigits.length < 7 || storedDigits.length < 7) {
-    return trimmed.toLowerCase() === storedEmail.trim().toLowerCase();
-  }
-
-  if (inputDigits === storedDigits) {
-    return true;
-  }
-
-  if (inputDigits.length >= 8 && storedDigits.length >= 8) {
-    return inputDigits.slice(-8) === storedDigits.slice(-8);
-  }
-
-  return false;
-}
 
 export async function POST(request: NextRequest) {
   await connection();

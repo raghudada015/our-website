@@ -1,6 +1,11 @@
 import { connection, type NextRequest } from "next/server";
 import { apiError, apiOk } from "@/lib/apiResponse";
 import {
+  doesContactMatch,
+  sanitizePublicBooking,
+  sanitizePublicInquiry,
+} from "@/lib/lookupHelpers";
+import {
   BOOKINGS_SEED,
   SERVICE_INQUIRIES_SEED,
   SERVICES_SEED,
@@ -17,94 +22,11 @@ import {
   type DbServiceInquiryRow,
   type DbServiceRow,
 } from "@/lib/supabaseServer";
-import type { Booking, Service, ServiceInquiry } from "@/lib/types";
+import type { Service } from "@/lib/types";
 import { sanitizeText } from "@/lib/validation";
 
 const GENERIC_NOT_FOUND_MESSAGE =
   "No matching consultation or inquiry was found for that Reference ID and Email/Phone.";
-
-function doesContactMatch(
-  contactInput: string,
-  storedEmail: string,
-  storedPhone: string
-): boolean {
-  const trimmed = contactInput.trim();
-  if (!trimmed) return false;
-
-  if (trimmed.includes("@")) {
-    return trimmed.toLowerCase() === storedEmail.trim().toLowerCase();
-  }
-
-  const inputDigits = trimmed.replace(/\D/g, "");
-  const storedDigits = storedPhone.replace(/\D/g, "");
-
-  if (inputDigits.length < 7 || storedDigits.length < 7) {
-    return trimmed.toLowerCase() === storedEmail.trim().toLowerCase();
-  }
-
-  if (inputDigits === storedDigits) {
-    return true;
-  }
-
-  if (inputDigits.length >= 8 && storedDigits.length >= 8) {
-    return inputDigits.slice(-8) === storedDigits.slice(-8);
-  }
-
-  return false;
-}
-
-function sanitizePublicBooking(booking: Booking): Booking {
-  const isOnlineConsultation =
-    booking.serviceKind === "consultation" &&
-    (booking.deliveryMode === "online_video" ||
-      booking.deliveryMode === "online_audio");
-  const resolvedMeetingUrl = isOnlineConsultation
-    ? (booking.meetingUrl ?? booking.meetingLink)
-    : undefined;
-
-  const resolvedGuidanceSummary =
-    booking.serviceKind === "consultation" &&
-    typeof booking.devoteeGuidanceSummary === "string" &&
-    booking.devoteeGuidanceSummary.trim()
-      ? booking.devoteeGuidanceSummary.trim()
-      : undefined;
-
-  return {
-    ...booking,
-    meetingUrl: resolvedMeetingUrl,
-    meetingLink: resolvedMeetingUrl,
-    devoteeGuidanceSummary: resolvedGuidanceSummary,
-    rescheduleRequest:
-      booking.serviceKind === "consultation"
-        ? booking.rescheduleRequest
-        : undefined,
-    adminNotes: undefined,
-    consultationIntake: undefined,
-    rescheduleHistory: undefined,
-  };
-}
-
-function sanitizePublicInquiry(inquiry: ServiceInquiry): ServiceInquiry {
-  return {
-    ...inquiry,
-    confirmedMuhuratLabel:
-      typeof inquiry.confirmedMuhuratLabel === "string" &&
-      inquiry.confirmedMuhuratLabel.trim()
-        ? inquiry.confirmedMuhuratLabel.trim()
-        : undefined,
-    devoteeGuidanceNote:
-      typeof inquiry.devoteeGuidanceNote === "string" &&
-      inquiry.devoteeGuidanceNote.trim()
-        ? inquiry.devoteeGuidanceNote.trim()
-        : undefined,
-    ceremonyStreamUrl:
-      typeof inquiry.ceremonyStreamUrl === "string" &&
-      inquiry.ceremonyStreamUrl.trim()
-        ? inquiry.ceremonyStreamUrl.trim()
-        : undefined,
-    adminNotes: undefined,
-  };
-}
 
 export async function POST(request: NextRequest) {
   await connection();

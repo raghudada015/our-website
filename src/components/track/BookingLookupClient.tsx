@@ -5,8 +5,9 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { ShareReflectionForm } from "@/components/home/ShareReflectionForm";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import { usePreferences } from "@/components/layout/PreferencesProvider";
-import { SessionPrepCard } from "@/components/booking/SessionPrepCard";
+import { SacredTabPill } from "@/components/ui/MotionPrimitives";
 import { SacredVoucherCard } from "@/components/ui/SacredVoucherCard";
+import { SessionPrepCard } from "@/components/booking/SessionPrepCard";
 import { downloadBookingIcs } from "@/lib/calendarIcs";
 import {
   clearSavedSacredReferences,
@@ -15,6 +16,14 @@ import {
   type SavedSacredReference,
 } from "@/lib/devoteeMemory";
 import { SACRED_COPY } from "@/lib/i18n";
+import {
+  doesContactMatch,
+  doesEmailMatch,
+  doesPhoneMatch,
+  sanitizePublicBooking,
+  sanitizePublicInquiry,
+  type RecoveredBookingMatch,
+} from "@/lib/lookupHelpers";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
 import {
   addDaysToDateISO,
@@ -49,26 +58,6 @@ const INTENT_LABELS: Record<ServiceInquiryIntent, string> = {
   katha: "Shrimad Bhagwat Katha",
   general: "General Inquiry",
 };
-
-function matchesLocalContact(
-  contactInput: string,
-  storedEmail: string,
-  storedPhone: string
-): boolean {
-  const trimmed = contactInput.trim();
-  if (!trimmed) return false;
-  if (trimmed.includes("@")) {
-    return trimmed.toLowerCase() === storedEmail.trim().toLowerCase();
-  }
-  const inDigits = trimmed.replace(/\D/g, "");
-  const stDigits = storedPhone.replace(/\D/g, "");
-  if (inDigits.length < 7 || stDigits.length < 7) return false;
-  if (inDigits === stDigits) return true;
-  if (inDigits.length >= 8 && stDigits.length >= 8) {
-    return inDigits.slice(-8) === stDigits.slice(-8);
-  }
-  return false;
-}
 
 function formatClockRange(
   startUtc: string,
@@ -477,14 +466,25 @@ export function BookingLookupClient() {
   const { timeZone } = usePreferences();
   const trackCopy = SACRED_COPY[locale].trackPage;
 
+  const [lookupTab, setLookupTab] = useState<"reference" | "recover">("reference");
   const [referenceId, setReferenceId] = useState("");
   const [contactIdentifier, setContactIdentifier] = useState("");
+  const [recoverEmail, setRecoverEmail] = useState("");
+  const [recoverPhone, setRecoverPhone] = useState("");
+  const [recoveredBookings, setRecoveredBookings] = useState<RecoveredBookingMatch[]>(
+    []
+  );
+  const [recoveredInquiries, setRecoveredInquiries] = useState<ServiceInquiry[]>(
+    []
+  );
+  const [copiedRecoveredRef, setCopiedRecoveredRef] = useState<string | null>(null);
   const [savedRefs, setSavedRefs] = useState<SavedSacredReference[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [result, setResult] = useState<LookupResult | null>(null);
   const [isReflectionOpen, setIsReflectionOpen] = useState(false);
   const hasInitializedRef = useRef(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const rememberFoundBooking = useCallback(
     (
@@ -531,23 +531,85 @@ export function BookingLookupClient() {
   );
 
   useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     if (hasInitializedRef.current) return;
     hasInitializedRef.current = true;
 
     const queryRef = searchParams.get("ref")?.trim().toUpperCase() ?? "";
+    const queryTab = searchParams.get("tab")?.trim().toLowerCase() ?? "";
     const timer = window.setTimeout(() => {
       setSavedRefs(loadSavedSacredReferences());
       if (queryRef) {
         setReferenceId((prev) => prev || queryRef);
+        setLookupTab("reference");
+      } else if (queryTab === "recover" || queryTab === "forgot") {
+        setLookupTab("recover");
       }
     }, 0);
 
     return () => window.clearTimeout(timer);
   }, [searchParams]);
 
+  const handleCopyRecoveredRef = async (refCode: string) => {
+    if (typeof window === "undefined") return;
+    try {
+      await navigator.clipboard.writeText(refCode);
+      setCopiedRecoveredRef(refCode);
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = setTimeout(() => {
+        setCopiedRecoveredRef(null);
+      }, 2500);
+    } catch {
+      setCopiedRecoveredRef(null);
+    }
+  };
+
+  const openRecoveredBooking = useCallback(
+    (match: RecoveredBookingMatch, contactForReschedule: string) => {
+      setReferenceId(match.booking.bookingReference);
+      setContactIdentifier(contactForReschedule);
+      setIsReflectionOpen(false);
+      setResult({
+        kind: "booking",
+        booking: match.booking,
+        service: match.service,
+      });
+    },
+    []
+  );
+
+  const openRecoveredInquiry = useCallback(
+    (inq: ServiceInquiry, contactForVoucher: string) => {
+      setReferenceId(inq.inquiryReference);
+      setContactIdentifier(contactForVoucher);
+      setIsReflectionOpen(false);
+      setResult({
+        kind: "inquiry",
+        inquiry: inq,
+      });
+    },
+    []
+  );
+
+  const switchLookupTab = (nextTab: "reference" | "recover") => {
+    setLookupTab(nextTab);
+    setErrorMsg(null);
+  };
+
   const runLookup = async (rawRef: string, rawContact: string) => {
     setErrorMsg(null);
     setResult(null);
+    setRecoveredBookings([]);
+    setRecoveredInquiries([]);
     setIsReflectionOpen(false);
 
     const refUpper = rawRef.trim().toUpperCase();
@@ -619,7 +681,7 @@ export function BookingLookupClient() {
             (b) =>
               b.serviceKind === "consultation" &&
               b.bookingReference.toUpperCase() === refUpper &&
-              matchesLocalContact(
+              doesContactMatch(
                 contactClean,
                 b.clientEmailSnapshot,
                 b.clientPhoneSnapshot
@@ -628,31 +690,10 @@ export function BookingLookupClient() {
           if (localBooking) {
             const localService =
               services.find((s) => s.id === localBooking.serviceId) ?? null;
-            const isOnlineConsultation =
-              localBooking.serviceKind === "consultation" &&
-              (localBooking.deliveryMode === "online_video" ||
-                localBooking.deliveryMode === "online_audio");
-            const resolvedUrl = isOnlineConsultation
-              ? (localBooking.meetingUrl ?? localBooking.meetingLink)
-              : undefined;
-            const resolvedGuidance =
-              localBooking.serviceKind === "consultation" &&
-              typeof localBooking.devoteeGuidanceSummary === "string" &&
-              localBooking.devoteeGuidanceSummary.trim()
-                ? localBooking.devoteeGuidanceSummary.trim()
-                : undefined;
             rememberFoundBooking(localBooking, localService, contactClean);
             setResult({
               kind: "booking",
-              booking: {
-                ...localBooking,
-                meetingUrl: resolvedUrl,
-                meetingLink: resolvedUrl,
-                devoteeGuidanceSummary: resolvedGuidance,
-                rescheduleRequest: localBooking.rescheduleRequest,
-                adminNotes: undefined,
-                consultationIntake: undefined,
-              },
+              booking: sanitizePublicBooking(localBooking),
               service: localService,
             });
             setIsSearching(false);
@@ -662,16 +703,13 @@ export function BookingLookupClient() {
           const localInquiry = inquiries.find(
             (inq) =>
               inq.inquiryReference.toUpperCase() === refUpper &&
-              matchesLocalContact(contactClean, inq.email, inq.phoneWhatsApp)
+              doesContactMatch(contactClean, inq.email, inq.phoneWhatsApp)
           );
           if (localInquiry) {
             rememberFoundInquiry(localInquiry, contactClean);
             setResult({
               kind: "inquiry",
-              inquiry: {
-                ...localInquiry,
-                adminNotes: undefined,
-              },
+              inquiry: sanitizePublicInquiry(localInquiry),
             });
             setIsSearching(false);
             return;
@@ -696,7 +734,131 @@ export function BookingLookupClient() {
     await runLookup(referenceId, contactIdentifier);
   };
 
+  const handleRecoverSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setErrorMsg(null);
+    setResult(null);
+    setRecoveredBookings([]);
+    setRecoveredInquiries([]);
+    setIsReflectionOpen(false);
+
+    const emailClean = recoverEmail.trim().toLowerCase();
+    const phoneClean = recoverPhone.trim();
+
+    if (!emailClean || !phoneClean) {
+      setErrorMsg(
+        "Please enter both your Registered Email and Registered WhatsApp/Phone number to recover your Reference ID."
+      );
+      return;
+    }
+
+    setIsSearching(true);
+
+    try {
+      const response = await fetch("/api/lookup/recover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: emailClean,
+          phoneWhatsApp: phoneClean,
+        }),
+      });
+
+      const json = (await response.json()) as {
+        ok?: boolean;
+        error?: string;
+        source?: "supabase" | "demo";
+        recoveredBookings?: RecoveredBookingMatch[];
+        recoveredInquiries?: ServiceInquiry[];
+      };
+
+      if (!response.ok || !json.ok) {
+        setErrorMsg(
+          json.error ||
+            "No matching consultation or inquiry was found for that Registered Email and WhatsApp/Phone number."
+        );
+        return;
+      }
+
+      const bookingMap = new Map<string, RecoveredBookingMatch>();
+      for (const item of json.recoveredBookings ?? []) {
+        bookingMap.set(item.booking.bookingReference.toUpperCase(), item);
+      }
+
+      const inquiryMap = new Map<string, ServiceInquiry>();
+      for (const inq of json.recoveredInquiries ?? []) {
+        inquiryMap.set(inq.inquiryReference.toUpperCase(), inq);
+      }
+
+      if (json.source === "demo") {
+        for (const localBooking of bookings) {
+          if (
+            localBooking.serviceKind === "consultation" &&
+            !localBooking.isSlotHold &&
+            doesEmailMatch(emailClean, localBooking.clientEmailSnapshot) &&
+            doesPhoneMatch(phoneClean, localBooking.clientPhoneSnapshot, 8)
+          ) {
+            const key = localBooking.bookingReference.toUpperCase();
+            if (!bookingMap.has(key)) {
+              const matchedService =
+                services.find((s) => s.id === localBooking.serviceId) ?? null;
+              bookingMap.set(key, {
+                booking: sanitizePublicBooking(localBooking),
+                service: matchedService,
+              });
+            }
+          }
+        }
+
+        for (const localInquiry of inquiries) {
+          if (
+            doesEmailMatch(emailClean, localInquiry.email) &&
+            doesPhoneMatch(phoneClean, localInquiry.phoneWhatsApp, 8)
+          ) {
+            const key = localInquiry.inquiryReference.toUpperCase();
+            if (!inquiryMap.has(key)) {
+              inquiryMap.set(key, sanitizePublicInquiry(localInquiry));
+            }
+          }
+        }
+      }
+
+      const mergedBookings = Array.from(bookingMap.values());
+      const mergedInquiries = Array.from(inquiryMap.values());
+
+      if (mergedBookings.length === 0 && mergedInquiries.length === 0) {
+        setErrorMsg(
+          "No verified consultation or inquiry matched that Registered Email and WhatsApp/Phone combination."
+        );
+        return;
+      }
+
+      for (const match of mergedBookings) {
+        rememberFoundBooking(match.booking, match.service, emailClean);
+      }
+      for (const inq of mergedInquiries) {
+        rememberFoundInquiry(inq, emailClean);
+      }
+
+      setRecoveredBookings(mergedBookings);
+      setRecoveredInquiries(mergedInquiries);
+
+      if (mergedBookings.length > 0) {
+        openRecoveredBooking(mergedBookings[0], emailClean);
+      } else if (mergedInquiries.length > 0) {
+        openRecoveredInquiry(mergedInquiries[0], emailClean);
+      }
+    } catch {
+      setErrorMsg(
+        "Unable to recover your Reference ID right now. Please try again or reach our WhatsApp Desk."
+      );
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
   const handleSelectSavedRef = (entry: SavedSacredReference) => {
+    setLookupTab("reference");
     setReferenceId(entry.referenceId);
     setContactIdentifier(entry.contactIdentifier);
     void runLookup(entry.referenceId, entry.contactIdentifier);
@@ -767,72 +929,384 @@ export function BookingLookupClient() {
           </div>
         ) : null}
 
-        <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="lookup-ref"
-                className="block text-sm font-semibold text-ink"
+        {/* Lookup Mode Switcher */}
+        <div
+          role="tablist"
+          aria-label="Choose lookup method"
+          className="mt-6 flex flex-wrap gap-2"
+        >
+          <SacredTabPill
+            layoutId="track-lookup-method-pill"
+            isActive={lookupTab === "reference"}
+            onClick={() => switchLookupTab("reference")}
+            className="min-h-[44px] px-5 py-2 text-xs font-semibold sm:text-sm"
+          >
+            Have Reference ID
+          </SacredTabPill>
+          <SacredTabPill
+            layoutId="track-lookup-method-pill"
+            isActive={lookupTab === "recover"}
+            onClick={() => switchLookupTab("recover")}
+            className="min-h-[44px] px-5 py-2 text-xs font-semibold sm:text-sm"
+          >
+            Forgot Reference ID?
+          </SacredTabPill>
+        </div>
+
+        {lookupTab === "reference" ? (
+          <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="lookup-ref"
+                  className="block text-sm font-semibold text-ink"
+                >
+                  Reference ID <span className="text-kumkum">*</span>
+                </label>
+                <input
+                  id="lookup-ref"
+                  type="text"
+                  autoCapitalize="characters"
+                  value={referenceId}
+                  onChange={(e) => {
+                    setReferenceId(e.target.value);
+                    if (errorMsg) setErrorMsg(null);
+                  }}
+                  placeholder="RD-2026-1041 or INQ-2026-301"
+                  className="mt-1.5 min-h-[52px] w-full rounded-xl border border-border-strong bg-ivory px-4 py-3 font-mono text-base font-medium uppercase tracking-wide text-ink placeholder:font-sans placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-umber/60 focus:border-kumkum focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="lookup-contact"
+                  className="block text-sm font-semibold text-ink"
+                >
+                  Registered Email or WhatsApp Number{" "}
+                  <span className="text-kumkum">*</span>
+                </label>
+                <input
+                  id="lookup-contact"
+                  type="text"
+                  value={contactIdentifier}
+                  onChange={(e) => {
+                    setContactIdentifier(e.target.value);
+                    if (errorMsg) setErrorMsg(null);
+                  }}
+                  placeholder="devotee@email.com or +91 98765 43210"
+                  className="mt-1.5 min-h-[52px] w-full rounded-xl border border-border-strong bg-ivory px-4 py-3 text-base text-ink placeholder:text-umber/60 focus:border-kumkum focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {errorMsg ? (
+              <div
+                role="alert"
+                className="space-y-2 rounded-xl border border-kumkum bg-ivory px-4 py-3 text-xs font-medium text-kumkum sm:text-sm"
               >
-                Reference ID <span className="text-kumkum">*</span>
-              </label>
-              <input
-                id="lookup-ref"
-                type="text"
-                autoCapitalize="characters"
-                value={referenceId}
-                onChange={(e) => {
-                  setReferenceId(e.target.value);
-                  if (errorMsg) setErrorMsg(null);
-                }}
-                placeholder="RD-2026-1041 or INQ-2026-301"
-                className="mt-1.5 min-h-[52px] w-full rounded-xl border border-border-strong bg-ivory px-4 py-3 font-mono text-base font-medium uppercase tracking-wide text-ink placeholder:font-sans placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-umber/60 focus:border-kumkum focus:outline-none"
-              />
-            </div>
+                <p>{errorMsg}</p>
+                <div className="flex flex-wrap items-center gap-3 pt-0.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => switchLookupTab("recover")}
+                    className="font-semibold text-kumkum underline decoration-marigold underline-offset-4 hover:text-kumkum-hover"
+                  >
+                    Try Forgot Reference ID? →
+                  </button>
+                  <a
+                    href={ACHARYA_PROFILE.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-umber underline decoration-border-strong underline-offset-4 hover:text-ink"
+                  >
+                    WhatsApp Seva Desk ↗
+                  </a>
+                </div>
+              </div>
+            ) : null}
 
-            <div>
-              <label
-                htmlFor="lookup-contact"
-                className="block text-sm font-semibold text-ink"
+            <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
+              <button
+                type="submit"
+                disabled={isSearching}
+                className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-kumkum bg-kumkum px-7 py-3 text-sm font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover disabled:cursor-wait disabled:opacity-80 sm:w-auto"
               >
-                Registered Email or WhatsApp Number{" "}
-                <span className="text-kumkum">*</span>
-              </label>
-              <input
-                id="lookup-contact"
-                type="text"
-                value={contactIdentifier}
-                onChange={(e) => {
-                  setContactIdentifier(e.target.value);
-                  if (errorMsg) setErrorMsg(null);
-                }}
-                placeholder="devotee@email.com or +91 98765 43210"
-                className="mt-1.5 min-h-[52px] w-full rounded-xl border border-border-strong bg-ivory px-4 py-3 text-base text-ink placeholder:text-umber/60 focus:border-kumkum focus:outline-none"
-              />
-            </div>
-          </div>
+                <span>{isSearching ? "Verifying Record..." : "Find My Record"}</span>
+                {!isSearching ? <span aria-hidden="true">→</span> : null}
+              </button>
 
-          {errorMsg ? (
-            <div
-              role="alert"
-              className="rounded-xl border border-kumkum bg-ivory px-4 py-3 text-xs font-medium text-kumkum sm:text-sm"
-            >
-              {errorMsg}
+              <button
+                type="button"
+                onClick={() => switchLookupTab("recover")}
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center text-xs font-semibold text-kumkum underline decoration-marigold/70 underline-offset-4 transition-colors hover:text-kumkum-hover sm:justify-end sm:text-sm"
+              >
+                Forgot Reference ID? Find with Email &amp; WhatsApp →
+              </button>
             </div>
-          ) : null}
+          </form>
+        ) : (
+          <form onSubmit={handleRecoverSubmit} noValidate className="mt-5 space-y-4">
+            <div className="rounded-xl border border-[#C59B27]/40 bg-[#F3ECE1] px-4 py-3 text-xs leading-relaxed text-[#5C4E44] sm:text-sm">
+              Enter <strong className="font-semibold text-ink">both</strong> the Email
+              and WhatsApp / Phone number you registered during booking. Once both match,
+              your Reference ID(s) and receipt appear here on any phone or computer.
+            </div>
 
-          <div className="pt-1">
-            <button
-              type="submit"
-              disabled={isSearching}
-              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-kumkum bg-kumkum px-7 py-3 text-sm font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover disabled:cursor-wait disabled:opacity-80 sm:w-auto"
-            >
-              <span>{isSearching ? "Verifying Record..." : "Find My Record"}</span>
-              {!isSearching ? <span aria-hidden="true">→</span> : null}
-            </button>
-          </div>
-        </form>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="recover-email"
+                  className="block text-sm font-semibold text-ink"
+                >
+                  Registered Email <span className="text-kumkum">*</span>
+                </label>
+                <input
+                  id="recover-email"
+                  type="email"
+                  autoComplete="email"
+                  value={recoverEmail}
+                  onChange={(e) => {
+                    setRecoverEmail(e.target.value);
+                    if (errorMsg) setErrorMsg(null);
+                  }}
+                  placeholder="devotee@email.com"
+                  className="mt-1.5 min-h-[52px] w-full rounded-xl border border-border-strong bg-ivory px-4 py-3 text-base text-ink placeholder:text-umber/60 focus:border-kumkum focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="recover-phone"
+                  className="block text-sm font-semibold text-ink"
+                >
+                  Registered WhatsApp / Phone Number{" "}
+                  <span className="text-kumkum">*</span>
+                </label>
+                <input
+                  id="recover-phone"
+                  type="tel"
+                  autoComplete="tel"
+                  value={recoverPhone}
+                  onChange={(e) => {
+                    setRecoverPhone(e.target.value);
+                    if (errorMsg) setErrorMsg(null);
+                  }}
+                  placeholder="+91 98765 43210"
+                  className="mt-1.5 min-h-[52px] w-full rounded-xl border border-border-strong bg-ivory px-4 py-3 text-base text-ink placeholder:text-umber/60 focus:border-kumkum focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {errorMsg ? (
+              <div
+                role="alert"
+                className="space-y-2 rounded-xl border border-kumkum bg-ivory px-4 py-3 text-xs font-medium text-kumkum sm:text-sm"
+              >
+                <p>{errorMsg}</p>
+                <a
+                  href={ACHARYA_PROFILE.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-kumkum underline decoration-marigold underline-offset-4 hover:text-kumkum-hover"
+                >
+                  <span>Message WhatsApp Seva Desk ({ACHARYA_PROFILE.kathaContactDisplay})</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            ) : null}
+
+            <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
+              <button
+                type="submit"
+                disabled={isSearching}
+                className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-kumkum bg-kumkum px-7 py-3 text-sm font-semibold text-ivory transition-colors hover:border-marigold hover:bg-kumkum-hover disabled:cursor-wait disabled:opacity-80 sm:w-auto"
+              >
+                <span>
+                  {isSearching ? "Searching Records..." : "Find My Reference ID"}
+                </span>
+                {!isSearching ? <span aria-hidden="true">→</span> : null}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => switchLookupTab("reference")}
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center text-xs font-semibold text-umber underline decoration-border-strong underline-offset-4 transition-colors hover:text-ink sm:justify-end sm:text-sm"
+              >
+                Already have your Reference ID? Enter it here
+              </button>
+            </div>
+          </form>
+        )}
       </section>
+
+      {/* Recovered Reference IDs Card (shown after Forgot Reference ID recovery) */}
+      {recoveredBookings.length > 0 || recoveredInquiries.length > 0 ? (
+        <section
+          aria-labelledby="recovered-refs-heading"
+          className="no-print temple-card-ivory gold-shimmer-border space-y-4 rounded-3xl p-5 sm:p-6"
+        >
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-ceremonial-eyebrow text-[10px] font-bold text-[#9E3B24]">
+                Verified via Email &amp; WhatsApp
+              </p>
+              <h2
+                id="recovered-refs-heading"
+                className="mt-1 font-display text-2xl font-semibold text-ink"
+              >
+                {recoveredBookings.length + recoveredInquiries.length === 1
+                  ? "Your Reference ID Was Found"
+                  : `Found ${recoveredBookings.length + recoveredInquiries.length} Sacred Records`}
+              </h2>
+            </div>
+            <span className="text-xs text-umber">
+              Saved automatically to this device for future visits
+            </span>
+          </div>
+
+          <div className="space-y-3">
+            {recoveredBookings.map((match) => {
+              const b = match.booking;
+              const isCurrentlyOpen =
+                result?.kind === "booking" &&
+                result.booking.bookingReference === b.bookingReference;
+              const bookedDate = formatReadableDateInTimezone(
+                new Date(b.slot.startTimeUtc),
+                b.slot.clientTimezone || timeZone
+              );
+              const bookedTime = formatClockRange(
+                b.slot.startTimeUtc,
+                b.slot.endTimeUtc,
+                ANCHOR_TIMEZONE
+              );
+
+              return (
+                <div
+                  key={b.id}
+                  className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center ${
+                    isCurrentlyOpen
+                      ? "border-[#C59B27] bg-[#F3ECE1]"
+                      : "border-border-subtle bg-ivory"
+                  }`}
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full border border-kumkum/40 bg-[#FAF6F0] px-3 py-0.5 font-mono text-xs font-bold text-kumkum sm:text-sm">
+                        {b.bookingReference}
+                      </span>
+                      <span className="rounded-full border border-[#C59B27]/50 bg-[#FAF6F0] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-ink">
+                        {b.status === "confirmed"
+                          ? "Confirmed"
+                          : b.status === "rescheduled"
+                            ? "Rescheduled"
+                            : b.status === "completed"
+                              ? "Completed"
+                              : b.status === "pending_confirmation"
+                                ? "Pending Review"
+                                : "Cancelled"}
+                      </span>
+                    </div>
+                    <p className="font-semibold text-ink">
+                      {match.service?.title ?? b.serviceTitleSnapshot}
+                    </p>
+                    <p className="text-xs text-umber">
+                      {bookedDate} • {bookedTime}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyRecoveredRef(b.bookingReference)}
+                      className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border border-border-strong bg-[#FAF6F0] px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold"
+                    >
+                      {copiedRecoveredRef === b.bookingReference
+                        ? "Copied ✓"
+                        : "Copy ID"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openRecoveredBooking(match, recoverEmail.trim())
+                      }
+                      className={`inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${
+                        isCurrentlyOpen
+                          ? "border-[#C59B27] bg-parchment text-kumkum"
+                          : "border-kumkum bg-kumkum text-ivory hover:bg-kumkum-hover"
+                      }`}
+                    >
+                      {isCurrentlyOpen ? "Showing Below ✓" : "Open Voucher →"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+
+            {recoveredInquiries.map((inq) => {
+              const isCurrentlyOpen =
+                result?.kind === "inquiry" &&
+                result.inquiry.inquiryReference === inq.inquiryReference;
+
+              return (
+                <div
+                  key={inq.id}
+                  className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center ${
+                    isCurrentlyOpen
+                      ? "border-[#C59B27] bg-[#F3ECE1]"
+                      : "border-border-subtle bg-ivory"
+                  }`}
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full border border-kumkum/40 bg-[#FAF6F0] px-3 py-0.5 font-mono text-xs font-bold text-kumkum sm:text-sm">
+                        {inq.inquiryReference}
+                      </span>
+                      <span className="rounded-full border border-[#C59B27]/50 bg-[#FAF6F0] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-ink">
+                        {inq.status === "finalized"
+                          ? "Finalized"
+                          : inq.status === "contacted"
+                            ? "Desk Reviewing"
+                            : "Request Received"}
+                      </span>
+                    </div>
+                    <p className="font-semibold text-ink">
+                      {inq.serviceTitle || INTENT_LABELS[inq.intent]}
+                    </p>
+                    <p className="text-xs text-umber">
+                      {inq.preferredDateOrMonth || "Desk Coordination"}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleCopyRecoveredRef(inq.inquiryReference)}
+                      className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border border-border-strong bg-[#FAF6F0] px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold"
+                    >
+                      {copiedRecoveredRef === inq.inquiryReference
+                        ? "Copied ✓"
+                        : "Copy ID"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openRecoveredInquiry(inq, recoverEmail.trim())
+                      }
+                      className={`inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${
+                        isCurrentlyOpen
+                          ? "border-[#C59B27] bg-parchment text-kumkum"
+                          : "border-kumkum bg-kumkum text-ivory hover:bg-kumkum-hover"
+                      }`}
+                    >
+                      {isCurrentlyOpen ? "Showing Below ✓" : "Open Slip →"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
       {/* Result State A — Verified Consultation Voucher & Reschedule Helper */}
       {result?.kind === "booking"
