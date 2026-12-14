@@ -152,11 +152,6 @@ export function StepReviewPay({
   const isIndiaRegion = currency === "INR";
   const checkoutCurrency: "INR" | "USD" = isIndiaRegion ? "INR" : "USD";
   const isVastuService = service.category === "muhurat_vastu";
-  const isPalmistryService =
-    service.slug.includes("palmistry") ||
-    service.slug.includes("hastrekha") ||
-    service.title.toLowerCase().includes("palmistry") ||
-    service.title.toLowerCase().includes("hastrekha");
   const formattedFee = formatServicePriceLabel(service, checkoutCurrency);
   const activePaymentMethod = isIndiaRegion ? inrMethod : usdMethod;
 
@@ -201,19 +196,7 @@ export function StepReviewPay({
             .filter(Boolean)
             .join(" | "),
         }
-      : isPalmistryService
-        ? {
-            questions: [
-              `Hastrekha Hand: ${intakeData.palmHandDominance}`,
-              intakeData.palmPhotoNote
-                ? `Palm Photo Note: ${intakeData.palmPhotoNote}`
-                : "",
-              intakeData.palmQuestions || "Palmistry (Hastrekha) Consultation",
-            ]
-              .filter(Boolean)
-              .join(" | "),
-          }
-        : {
+      : {
             birthDate: intakeData.dateOfBirth,
             birthTime: intakeData.isBirthTimeUnknown
               ? undefined
@@ -595,16 +578,6 @@ export function StepReviewPay({
                   {intakeData.vastuPropertyType} (
                   {intakeData.vastuFacingDirection}) —{" "}
                   {intakeData.vastuPropertyLocation}
-                </p>
-              ) : isPalmistryService ? (
-                <p className="pt-1 text-xs leading-relaxed text-umber">
-                  <strong className="font-semibold text-ink">
-                    Palm Reading:
-                  </strong>{" "}
-                  {intakeData.palmHandDominance}
-                  {intakeData.palmPhotoNote
-                    ? ` • ${intakeData.palmPhotoNote}`
-                    : ""}
                 </p>
               ) : (
                 <p className="pt-1 text-xs leading-relaxed text-umber">

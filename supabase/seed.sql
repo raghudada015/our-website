@@ -7,15 +7,17 @@
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
--- 1. Services Catalog (5 Fixed-Slot Consultations + Core & Representative Inquiry Offerings)
+-- 1. Services Catalog (4 Fixed-Slot Consultations + Core & Representative Inquiry Offerings)
 -- ----------------------------------------------------------------------------
+DELETE FROM services WHERE id = 'srv-palmistry-hastrekha';
+
 INSERT INTO services (
   id, slug, title, category, booking_mode, short_description,
   price_inr, price_usd, pricing_label, duration_minutes,
   supported_modes, highlights, is_active, sort_order
 )
 VALUES
-  -- 5 Fixed-Slot Consultations
+  -- 4 Fixed-Slot Consultations
   (
     'srv-kundli-life',
     'complete-janma-kundli-life-guidance',
@@ -65,22 +67,6 @@ VALUES
     3
   ),
   (
-    'srv-palmistry-hastrekha',
-    'palmistry-hastrekha-consultation',
-    'Palmistry / Hastrekha',
-    'vedic_astrology',
-    'fixed-slot',
-    'Palm lines, planetary mounts & Samudrika Shastra guidance without birth time.',
-    501,
-    25,
-    NULL,
-    15,
-    '["online_video", "in_person_temple"]'::jsonb,
-    '["Hastrekha Line Reading", "Samudrika Shastra Mounts", "No Exact Birth Time Needed"]'::jsonb,
-    TRUE,
-    4
-  ),
-  (
     'srv-career-muhurat',
     'career-business-financial-muhurat',
     'Career, Business & Muhurat',
@@ -94,7 +80,7 @@ VALUES
     '["online_video", "in_person_temple"]'::jsonb,
     '["Dashamsha D-10 Analysis", "Venture & Launch Timing", "NRI Timezone Friendly"]'::jsonb,
     TRUE,
-    5
+    4
   ),
   -- Core Connect-to-Finalize Inquiry Services (price_inr = NULL, price_usd = NULL)
   (

@@ -24,7 +24,7 @@ const STATIC_FAQ_ITEMS = [
     id: "faq-prep-details",
     question: "What details to keep ready before booking",
     answer:
-      "Keep birth date, time, and city ready for Kundli or Milan; keep floor plans for Vastu. For Hastrekha Palmistry, clear palm photos suffice.",
+      "Keep birth date, time, and city ready for Kundli, Milan, or Career sessions; keep compass-marked floor plans ready for Vastu.",
   },
   {
     id: "faq-visa-epooja",

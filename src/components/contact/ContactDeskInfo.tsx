@@ -150,7 +150,7 @@ export function ContactDeskInfo() {
           Instant Fixed-Slot Booking
         </p>
         <p className="mt-1 font-display text-xl font-semibold text-[#1E1B18]">
-          Need a Kundli, Milan, Hastrekha or Vastu session?
+          Need a Kundli, Milan, Career or Vastu session?
         </p>
         <p className="mt-1 text-xs font-medium tabular-sacred text-[#5C534A]">
           {livePricingSummary}

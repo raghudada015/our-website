@@ -7,7 +7,6 @@ import { usePreferences } from "@/components/layout/PreferencesProvider";
 import { Reveal } from "@/components/ui/MotionPrimitives";
 import {
   BhagwatVyaspeethArtwork,
-  HastrekhaPalmArtwork,
   KundliChartArtwork,
   MarriageMilanArtwork,
   VastuMandalaArtwork,
@@ -39,7 +38,7 @@ type GuidanceNeedId =
   | "career"
   | "marriage"
   | "vastu"
-  | "palmistry"
+  | "kundli"
   | "pooja"
   | "katha";
 
@@ -51,8 +50,8 @@ function renderNeedArtwork(id: GuidanceNeedId, sizeClass = "h-7 w-7") {
       return <MarriageMilanArtwork className={sizeClass} />;
     case "vastu":
       return <VastuMandalaArtwork className={sizeClass} />;
-    case "palmistry":
-      return <HastrekhaPalmArtwork className={sizeClass} />;
+    case "kundli":
+      return <KundliChartArtwork className={sizeClass} />;
     case "pooja":
       return <VedicHavanArtwork className={sizeClass} />;
     case "katha":
@@ -203,20 +202,20 @@ const NEED_OPTIONS: Array<{
     },
   },
   {
-    id: "palmistry",
+    id: "kundli",
     trackType: "fixed",
-    targetSlug: "palmistry-hastrekha-consultation",
+    targetSlug: "complete-janma-kundli-life-guidance",
     fallbackCategory: "vedic_astrology",
-    shortTag: "Hastrekha",
+    shortTag: "Flagship • Kundli",
     title: {
-      en: "No Exact Birth Time (Palmistry)",
-      gu: "જન્મ સમય વિના (હસ્તરેખા)",
-      hi: "बिना जन्म समय (हस्तरेखा)",
+      en: "Full Janma Kundli / Life Path",
+      gu: "સંપૂર્ણ જન્મ કુંડળી અને જીવન",
+      hi: "संपूर्ण जन्म कुंडली एवं जीवन",
     },
     summary: {
-      en: "Sacred palm line & mount reading when birth details are unavailable.",
-      gu: "જન્મ સમય ન હોય ત્યારે હાથની રેખાઓ દ્વારા માર્ગદર્શન.",
-      hi: "जन्म समय न होने पर हस्तरेखा द्वारा सटीक मार्गदर्शन।",
+      en: "Complete birth-chart, Mahadasha timing, and Sattvik remedies.",
+      gu: "સંપૂર્ણ જન્મ કુંડળી, મહાદશા અને સાત્વિક ઉપાયો.",
+      hi: "संपूर्ण जन्म कुंडली, महादशा एवं सात्विक उपाय।",
     },
   },
   {

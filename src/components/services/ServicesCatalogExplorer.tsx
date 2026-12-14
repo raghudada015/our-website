@@ -128,7 +128,6 @@ function getShortChooserNeedLabel(service: Service): string {
   const lower = `${service.slug} ${service.title}`.toLowerCase();
   if (lower.includes("vastu")) return "Home / Office Vastu";
   if (lower.includes("marriage") || lower.includes("milan")) return "Marriage / Milan";
-  if (lower.includes("palm") || lower.includes("hastrekha")) return "No Birth Time";
   if (lower.includes("kundli") || lower.includes("horoscope")) return "Birth Chart & Life";
   if (lower.includes("career") || lower.includes("business")) return "Career & Muhurat";
   return service.title.split(/[/•-]/)[0]?.trim() || service.title;

@@ -143,10 +143,10 @@ export const TESTIMONIALS_SEED: Testimonial[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// 1. Services Catalog (5 Locked Fixed-Slot Consultations + Connect-to-Finalize Inquiries)
+// 1. Services Catalog (4 Locked Fixed-Slot Consultations + Connect-to-Finalize Inquiries)
 //    Flagship Hero #1: Complete Janma Kundli / Horoscope (₹501 / $25, 15 min)
 //    Flagship Hero #2: Vastu Shastra Consultation (₹2,100 / $51, 30 min)
-//    Supporting Consultations: Kundli Milan, Palmistry, Career & Muhurat (₹501 / $25, 15 min)
+//    Supporting Consultations: Kundli Milan, Career & Muhurat (₹501 / $25, 15 min)
 // ---------------------------------------------------------------------------
 
 export const SERVICES_SEED: Service[] = [
@@ -283,50 +283,6 @@ export const SERVICES_SEED: Service[] = [
     updatedAt: "2026-12-13T06:00:00.000Z",
   },
   {
-    id: "srv-palmistry-hastrekha",
-    slug: "palmistry-hastrekha-consultation",
-    title: "Palmistry / Hastrekha",
-    sanskritSubtitle: "हस्तरेखा एवं सामुद्रिक शास्त्र परामर्श",
-    kind: "consultation",
-    bookingMode: "fixed-slot",
-    category: "vedic_astrology",
-    shortDescription:
-      "Palm lines, planetary mounts & Samudrika Shastra guidance without birth time.",
-    fullDescription:
-      "A focused one-on-one Palmistry (Hastrekha) consultation examining your palm lines, planetary mounts, and Samudrika Shastra markings — ideal even when exact birth time is unavailable.",
-    highlights: [
-      "Hastrekha Line Reading",
-      "Samudrika Shastra Mounts",
-      "No Exact Birth Time Needed",
-    ],
-    preparationNotes: [
-      "Take clear, well-lit photos of both palms (daylight) to share on WhatsApp or during the call.",
-    ],
-    deliveryModes: ["online_video", "in_person_temple"],
-    durationMinutes: 15,
-    bufferAfterMinutes: 15,
-    advanceBookingMinHours: 12,
-    advanceBookingMaxDays: 45,
-    pricing: {
-      inrMinor: 50100,
-      usdMinor: 2500,
-      pricingModel: "fixed",
-      allowCurrencyConversion: true,
-    },
-    intakeRequirements: {
-      requiresBirthDetails: false,
-      requiresGotraAndSankalpam: false,
-      requiresVenueAddress: false,
-      requiresSamagriPreference: false,
-    },
-    badge: "Hastrekha",
-    isFeatured: false,
-    isActive: true,
-    sortOrder: 4,
-    createdAt: "2026-11-01T06:00:00.000Z",
-    updatedAt: "2026-12-13T06:00:00.000Z",
-  },
-  {
     id: "srv-career-muhurat",
     slug: "career-business-financial-muhurat",
     title: "Career, Business & Muhurat",
@@ -366,7 +322,7 @@ export const SERVICES_SEED: Service[] = [
     badge: "NRI Friendly",
     isFeatured: false,
     isActive: true,
-    sortOrder: 5,
+    sortOrder: 4,
     createdAt: "2026-11-01T06:00:00.000Z",
     updatedAt: "2026-12-13T06:00:00.000Z",
   },

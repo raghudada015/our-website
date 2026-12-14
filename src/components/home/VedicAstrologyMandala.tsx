@@ -179,8 +179,8 @@ const GRAHA_NODES: readonly GrahaCircleNode[] = [
     meaning:
       "Deepens research, quiet detachment, meditation, and insight beyond surface noise.",
     alignment: "Ganesh Vandana & silent contemplation",
-    ctaHref: "/book?service=palmistry-hastrekha-consultation",
-    ctaLabel: "Kundli & Palm Reading",
+    ctaHref: "/book?service=complete-janma-kundli-life-guidance",
+    ctaLabel: "Book Kundli Slot",
   },
   {
     id: "shukra",
@@ -247,8 +247,8 @@ const BHAVA_NODES: readonly BhavaSquareNode[] = [
     labelY: 168,
     pointerAngle: 300,
     isKendra: false,
-    ctaHref: "/book?service=palmistry-hastrekha-consultation",
-    ctaLabel: "Palmistry & Action",
+    ctaHref: "/book?service=career-business-financial-muhurat",
+    ctaLabel: "Career & Muhurat",
   },
   {
     num: 4,

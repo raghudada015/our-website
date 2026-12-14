@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/MotionPrimitives";
 import {
   BhagwatVyaspeethArtwork,
-  HastrekhaPalmArtwork,
   KundliChartArtwork,
   MarriageMilanArtwork,
   VastuMandalaArtwork,
@@ -47,9 +46,6 @@ function renderServiceArtwork(service: Service, sizeClass = "h-24 w-24") {
   }
   if (service.slug.includes("marriage") || service.slug.includes("milan")) {
     return <MarriageMilanArtwork className={sizeClass} />;
-  }
-  if (service.slug.includes("palm") || service.slug.includes("hastrekha")) {
-    return <HastrekhaPalmArtwork className={sizeClass} />;
   }
   return <KundliChartArtwork className={sizeClass} />;
 }
@@ -247,7 +243,7 @@ export function ServiceDetailClient({
       ? liveService.preparationNotes
       : isFixedSlot
         ? [
-            "Date, exact time & birthplace (or clear palm photos for Hastrekha)",
+            "Date, exact time & birthplace (or approximate timing if unknown)",
             "2–3 focused questions you want clarity on",
             "Quiet video space 5 minutes ahead of your slot",
           ]

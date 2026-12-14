@@ -53,8 +53,8 @@ const CONSULTATION_LINKS = [
     label: "Vastu Shastra",
   },
   {
-    href: "/book?service=palmistry-hastrekha-consultation",
-    label: "Hastrekha Palm",
+    href: "/book?service=career-business-financial-muhurat",
+    label: "Career & Muhurat",
   },
 ] as const;
 

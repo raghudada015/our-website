@@ -258,61 +258,6 @@ export function VastuMandalaArtwork({
   );
 }
 
-export function HastrekhaPalmArtwork({
-  className = "h-24 w-24",
-}: {
-  className?: string;
-}) {
-  const uid = useId().replace(/:/g, "");
-  const glowId = `palm-glow-${uid}`;
-  const goldId = `palm-gold-${uid}`;
-
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 120 120"
-      fill="none"
-      className={`transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:transform-none ${className}`}
-    >
-      <defs>
-        <radialGradient id={glowId} cx="50%" cy="55%" r="50%">
-          <stop offset="0%" stopColor="#D9B343" stopOpacity="0.36" />
-          <stop offset="70%" stopColor="#9E3B24" stopOpacity="0.08" />
-          <stop offset="100%" stopColor="#FAF6F0" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id={goldId} x1="20" y1="20" x2="100" y2="100" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#F0D278" />
-          <stop offset="50%" stopColor="#D9B343" />
-          <stop offset="100%" stopColor="#9E7416" />
-        </linearGradient>
-      </defs>
-
-      <circle cx="60" cy="60" r="52" fill="#FAF6F0" stroke={`url(#${goldId})`} strokeWidth="1.5" strokeOpacity="0.7" />
-      <circle cx="60" cy="60" r="46" fill={`url(#${glowId})`} stroke="#9E3B24" strokeWidth="0.8" strokeDasharray="3 4" strokeOpacity="0.35" />
-
-      <path
-        d="M42 62V35a3.5 3.5 0 0 1 7 0v20m0-25a3.5 3.5 0 0 1 7 0v25m0-22a3.5 3.5 0 0 1 7 0v22m0-15a3.5 3.5 0 0 1 7 0v26c0 13-8 23-20 23h-2c-10 0-17-7-18-17l-3-16a3.5 3.5 0 0 1 6.8-1.4L42 62Z"
-        stroke="#9E3B24"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="#F2E9DC"
-      />
-      <path d="M44 65C51 64 58 67 64 73" stroke={`url(#${goldId})`} strokeWidth="2" strokeLinecap="round" />
-      <path d="M43 72C52 72 60 76 66 83" stroke="#9E3B24" strokeWidth="1.5" strokeLinecap="round" />
-      <path d="M54 62C54 73 53 84 51 92" stroke={`url(#${goldId})`} strokeWidth="1.7" strokeLinecap="round" />
-      <circle cx="48" cy="59" r="1.6" fill="#9E3B24" opacity="0.8" />
-      <circle
-        cx="59"
-        cy="60"
-        r="2.4"
-        fill="#D9B343"
-        className="transition-transform duration-300 group-hover:scale-125 motion-reduce:transition-none"
-      />
-    </svg>
-  );
-}
-
 export function VedicHavanArtwork({
   className = "h-24 w-24",
 }: {
@@ -948,9 +893,6 @@ export function ConsultationServiceArtwork({
   }
   if (keyText.includes("marriage") || keyText.includes("milan") || keyText.includes("vivah")) {
     return <MarriageMilanArtwork className={className} />;
-  }
-  if (keyText.includes("palm") || keyText.includes("hastrekha")) {
-    return <HastrekhaPalmArtwork className={className} />;
   }
   if (keyText.includes("career") || keyText.includes("business")) {
     return <BusinessShubhLabhArtwork className={className} />;

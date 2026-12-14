@@ -78,7 +78,7 @@ export function getActiveConsultations(services: readonly Service[]): Service[] 
 
 /**
  * Splits active fixed-slot consultations into flagship offerings (Janma Kundli, Vastu)
- * and remaining secondary consultations (Milan, Palmistry, Career, plus newly added ones).
+ * and remaining secondary consultations (Milan, Career, plus newly added ones).
  */
 export function getFlagshipServices(
   services: readonly Service[]

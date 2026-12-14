@@ -162,7 +162,7 @@ export function AstrologyVastuCatalog({
               id="astrology-vastu-heading"
               className="text-sacred-gradient mt-1.5 font-display text-3xl font-semibold leading-tight tracking-tight md:text-4xl"
             >
-              Astrology, Vastu, Milan &amp; Hastrekha
+              Astrology, Vastu, Milan &amp; Career
             </h2>
           </div>
 
@@ -368,9 +368,9 @@ export function AstrologyVastuCatalog({
           </div>
         )}
 
-        {/* Row 2: Compact Supporting Consultation Cards (Includes Newly Added Services) */}
+        {/* Row 2: Compact Supporting Consultation Cards */}
         {supportingServices.length > 0 ? (
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
             {supportingServices.map((service) => (
               <article
                 key={service.id}

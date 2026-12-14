@@ -339,7 +339,7 @@ export function StepServiceSelect({
                   ? `Additional Sacred Consultations (${secondaryFeeLabel})`
                   : "Additional Sacred Consultations"}
               </p>
-              <div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {secondaryServices.map((service) => {
                   const isSelected = service.id === selectedServiceId;
                   const priceFormatted = formatServicePriceLabel(

@@ -30,7 +30,7 @@ const GALLERY_ITEMS = [
     asset: MEDIA_ASSETS.galleryOnlineGuidance,
     title: "Global 1-on-1 Guidance",
     caption:
-      "Private Kundli, Milan, Vastu & Hastrekha sessions across international timezones.",
+      "Private Kundli, Milan, Career & Vastu sessions across international timezones.",
   },
 ] as const;
 

@@ -249,11 +249,6 @@ export function mapServiceRowToDomain(row: DbServiceRow): Service {
     row.price_usd !== null &&
     row.price_usd > 0;
 
-  const isPalmistry =
-    row.id === "srv-palmistry-hastrekha" ||
-    row.slug.includes("palm") ||
-    row.slug.includes("hastrekha");
-
   const isFixedFlagship =
     row.id === "srv-kundli-life" ||
     row.id === "srv-vastu-consultation" ||
@@ -291,7 +286,7 @@ export function mapServiceRowToDomain(row: DbServiceRow): Service {
     intakeRequirements: {
       requiresBirthDetails:
         seedMeta?.intakeRequirements.requiresBirthDetails ??
-        (category === "vedic_astrology" && !isPalmistry),
+        category === "vedic_astrology",
       requiresGotraAndSankalpam:
         seedMeta?.intakeRequirements.requiresGotraAndSankalpam ??
         (category === "online_pooja" || category === "in_person_vidhi"),
