@@ -674,7 +674,7 @@ ON CONFLICT (id) DO UPDATE SET
   updated_at = NOW();
 
 -- ----------------------------------------------------------------------------
--- 11. All 8 Official YouTube Videos (Matches INITIAL_SACRED_MEDIA 100%)
+-- 11. All 9 Official YouTube Videos (Matches INITIAL_SACRED_MEDIA 100%)
 -- ----------------------------------------------------------------------------
 ALTER TABLE media_items DROP CONSTRAINT IF EXISTS media_items_platform_check;
 ALTER TABLE media_items ADD CONSTRAINT media_items_platform_check
@@ -810,6 +810,19 @@ VALUES
     'Stotra Recitation • YouTube Short',
     'Margashirsha 2026',
     'Melodious recitation of Govind Damodar Madhaveti Stotra inspiring daily Krishna-bhakti.',
+    FALSE,
+    TRUE
+  ),
+  (
+    'sm-mxn0cjb8',
+    'Horoscope Puja Online South Africa 🇿🇦 in India 🇮🇳',
+    'YouTube',
+    'NRI Videos',
+    'https://youtube.com/shorts/Ez3nQHhxpkk',
+    'Ez3nQHhxpkk',
+    'NRI Videos • Short • YouTube',
+    'Margashirsha 2026',
+    'Live NRI online horoscope consultation and Vedic Sankalp Pooja performed in India for devotees in South Africa.',
     FALSE,
     TRUE
   )

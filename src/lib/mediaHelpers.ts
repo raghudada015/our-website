@@ -14,6 +14,23 @@ export interface LiveMediaDisplayItem extends MediaItem {
   isFeatured: boolean;
 }
 
+/**
+ * Legacy seed placeholder IDs with no playable YouTube videos that older
+ * deployments stored in Supabase before the curated 9-video YouTube library.
+ */
+export const OBSOLETE_PLACEHOLDER_MEDIA_IDS = [
+  "sm-bhagwat-govardhan",
+  "sm-kundli-dasha-awareness",
+  "sm-vastu-home-temple",
+  "sm-bhajan-radhe-naam",
+  "sm-bhagwat-youth-dharma",
+  "sm-astrology-muhurat-clarity",
+] as const;
+
+export const OBSOLETE_PLACEHOLDER_MEDIA_ID_SET: ReadonlySet<string> = new Set(
+  OBSOLETE_PLACEHOLDER_MEDIA_IDS
+);
+
 const MONTH_ABBR = [
   "Jan",
   "Feb",

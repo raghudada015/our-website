@@ -1624,4 +1624,18 @@ export const INITIAL_SACRED_MEDIA: SacredMediaItem[] = [
     isFeatured: false,
     isPublished: true,
   },
+  {
+    id: "sm-mxn0cjb8",
+    title: "Horoscope Puja Online South Africa 🇿🇦 in India 🇮🇳",
+    platform: "YouTube",
+    category: "NRI Videos",
+    externalUrl: "https://youtube.com/shorts/Ez3nQHhxpkk",
+    youtubeVideoId: "Ez3nQHhxpkk",
+    durationLabel: "NRI Videos • Short • YouTube",
+    publishedLabel: "Margashirsha 2026",
+    summary:
+      "Live NRI online horoscope consultation and Vedic Sankalp Pooja performed in India for devotees in South Africa.",
+    isFeatured: false,
+    isPublished: true,
+  },
 ];

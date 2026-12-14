@@ -19,6 +19,7 @@ import {
   ENABLE_MULTI_LANGUAGE_SWITCHER,
   type DevotionalLocale,
 } from "@/lib/i18n";
+import { OBSOLETE_PLACEHOLDER_MEDIA_ID_SET } from "@/lib/mediaHelpers";
 import {
   AVAILABILITY_RULES_SEED,
   BLOCKED_RANGES_SEED,
@@ -404,9 +405,16 @@ function safeParseStoredState(raw: string | null): AppDataState | null {
       devoteeReflections: Array.isArray(parsed.devoteeReflections)
         ? parsed.devoteeReflections
         : defaults.devoteeReflections,
-      mediaItems: Array.isArray(parsed.mediaItems)
-        ? parsed.mediaItems
-        : defaults.mediaItems,
+      mediaItems:
+        Array.isArray(parsed.mediaItems) &&
+        parsed.mediaItems.some(
+          (item) =>
+            Boolean(item?.id) && !OBSOLETE_PLACEHOLDER_MEDIA_ID_SET.has(item.id)
+        )
+          ? parsed.mediaItems.filter(
+              (item) => !OBSOLETE_PLACEHOLDER_MEDIA_ID_SET.has(item.id)
+            )
+          : defaults.mediaItems,
     };
   } catch {
     return null;

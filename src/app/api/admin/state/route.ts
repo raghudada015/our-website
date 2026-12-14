@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { isAdminAuthenticated } from "@/lib/adminAuth";
 import { apiError, apiOk } from "@/lib/apiResponse";
 import { releaseExpiredSlotHolds } from "@/lib/bookingServer";
+import { resolveLiveMediaItemsFromSupabase } from "@/lib/mediaServer";
 import {
   AVAILABILITY_RULES_SEED,
   BLOCKED_RANGES_SEED,
@@ -27,7 +28,6 @@ import {
   mapInquiryRowToDomain,
   mapKathaEventRow,
   mapPaymentRowToDomain,
-  mapSacredMediaRow,
   mapServiceRowToDomain,
   type DbAvailabilityRuleRow,
   type DbBlockedRangeRow,
@@ -117,7 +117,7 @@ export async function GET() {
           .from("media_items")
           .select("*")
           .order("is_featured", { ascending: false })
-          .order("created_at", { ascending: false }),
+          .order("updated_at", { ascending: false }),
       ]);
 
       const firstError =
@@ -213,8 +213,9 @@ export async function GET() {
       const devoteeReflections = (reflectionsRes.data ?? []).map((row) =>
         mapDevoteeReflectionRow(row as Record<string, unknown>)
       );
-      const mediaItems = (mediaItemsRes.data ?? []).map((row) =>
-        mapSacredMediaRow(row as Record<string, unknown>)
+      const mediaItems = await resolveLiveMediaItemsFromSupabase(
+        supabase,
+        (mediaItemsRes.data ?? []) as Array<Record<string, unknown>>
       );
 
       return apiOk({

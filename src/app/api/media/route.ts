@@ -1,10 +1,10 @@
 import { connection } from "next/server";
 import { apiError, apiOk } from "@/lib/apiResponse";
+import { resolveLiveMediaItemsFromSupabase } from "@/lib/mediaServer";
 import { INITIAL_SACRED_MEDIA } from "@/lib/mockData";
 import {
   getSupabaseAdminClient,
   isSupabaseConfigured,
-  mapSacredMediaRow,
 } from "@/lib/supabaseServer";
 
 export async function GET() {
@@ -24,7 +24,6 @@ export async function GET() {
       const { data, error } = await supabase
         .from("media_items")
         .select("*")
-        .eq("is_published", true)
         .order("is_featured", { ascending: false })
         .order("updated_at", { ascending: false });
 
@@ -37,9 +36,11 @@ export async function GET() {
         );
       }
 
-      const mediaItems = (data ?? []).map((row) =>
-        mapSacredMediaRow(row as Record<string, unknown>)
+      const resolvedItems = await resolveLiveMediaItemsFromSupabase(
+        supabase,
+        (data ?? []) as Array<Record<string, unknown>>
       );
+      const mediaItems = resolvedItems.filter((item) => item.isPublished);
 
       return apiOk({
         source: "supabase" as const,
