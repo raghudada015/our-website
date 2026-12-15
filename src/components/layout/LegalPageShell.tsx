@@ -37,7 +37,7 @@ export function LegalPageShell({
   sections,
 }: LegalPageShellProps) {
   return (
-    <main className="flex-1 bg-ivory py-12 pb-24 md:py-20 md:pb-20">
+    <main className="flex-1 overflow-x-clip bg-ivory py-12 pb-24 md:py-20 md:pb-20">
       {/* Header Band */}
       <header className="mx-auto max-w-3xl px-4 sm:px-6">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-marigold">

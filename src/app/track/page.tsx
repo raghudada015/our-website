@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function TrackPage() {
   return (
-    <main className="flex-1 bg-ivory py-12 pb-24 md:py-16 md:pb-16">
+    <main className="flex-1 overflow-x-clip bg-ivory py-12 pb-24 md:py-16 md:pb-16">
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <Suspense
           fallback={

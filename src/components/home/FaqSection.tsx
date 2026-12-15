@@ -10,35 +10,9 @@ import {
   useSafeReducedMotion,
 } from "@/components/ui/MotionPrimitives";
 import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
+import { HOMEPAGE_STATIC_FAQS } from "@/lib/faqData";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
 import { getConsultationFeeRangeLabel } from "@/lib/serviceHelpers";
-
-const STATIC_FAQ_ITEMS = [
-  {
-    id: "faq-custom-muhurat",
-    question: "Why Yagnas, Pujas & Katha have custom Muhurat & Dakshina",
-    answer:
-      "Every family ritual depends on Panchang Muhurat, Gotra Sankalp, and Samagri scope. Our Seva Desk confirms auspicious dates and Dakshina personally before finalizing.",
-  },
-  {
-    id: "faq-prep-details",
-    question: "What details to keep ready before booking",
-    answer:
-      "Keep birth date, time, and city ready for Kundli, Milan, or Career sessions; keep compass-marked floor plans ready for Vastu.",
-  },
-  {
-    id: "faq-visa-epooja",
-    question: "How Videsh Visa Puja & Live E-Pooja work",
-    answer:
-      "Dada prepares all Samagri and Kalash offerings at our Indian altar on your Muhurat. Families join live on HD video for Sankalp, Mantra, and Aarti.",
-  },
-  {
-    id: "faq-reschedule",
-    question: "How rescheduling works",
-    answer:
-      "You can reschedule any consultation slot up to 12 hours before session start. Use your RD reference on Track Booking or message our WhatsApp Desk.",
-  },
-] as const;
 
 export function FaqSection() {
   const { services } = useAppStore();
@@ -57,7 +31,7 @@ export function FaqSection() {
           ? `India sessions are ${indiaRange}; NRI sessions are ${usdRange}. Slots anchor to IST and auto-convert to your local time.`
           : "Fixed-slot consultations display transparent India (INR) and Overseas/NRI (USD/GBP) fees. Slots anchor to IST and auto-convert to your local time.",
     },
-    ...STATIC_FAQ_ITEMS,
+    ...HOMEPAGE_STATIC_FAQS,
   ];
 
   const toggleItem = (id: string) => {

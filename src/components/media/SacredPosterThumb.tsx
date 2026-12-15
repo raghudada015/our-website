@@ -53,6 +53,7 @@ export function SacredPosterThumb({
       src={fallbackSrc}
       alt={alt}
       fill
+      loading="lazy"
       sizes={sizes}
       className={className}
     />

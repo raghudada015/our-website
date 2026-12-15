@@ -134,6 +134,7 @@ export function EditorialPhotoFrame({
           alt={alt}
           fill
           priority={priority}
+          loading={priority ? undefined : "lazy"}
           sizes={sizes}
           onError={() => {
             window.setTimeout(() => setHasError(true), 0);

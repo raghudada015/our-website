@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <main className="flex flex-1 flex-col">
+    <main className="flex flex-1 flex-col overflow-x-clip">
       <AboutHeroSection />
       <LineageStorySection />
       <PhilosophyEthicsSection />

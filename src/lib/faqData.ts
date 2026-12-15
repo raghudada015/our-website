@@ -135,3 +135,40 @@ export const FAQ_ITEMS: ReadonlyArray<FaqItem> = [
       "Sharing your host family or Samaj organization name, city and country, preferred format (7-day Shrimad Bhagwat Saptah, 3–5 day Katha, or Satsang evening), approximate gathering size, and preferred language (Gujarati, Hindi, or English) helps Pujya Shree Raghu Dada's Katha Desk prepare meaningfully before our coordination call.",
   },
 ] as const;
+
+export const HOMEPAGE_STATIC_FAQS: ReadonlyArray<{
+  id: string;
+  question: string;
+  answer: string;
+}> = [
+  {
+    id: "faq-custom-muhurat",
+    question: "Why Yagnas, Pujas & Katha have custom Muhurat & Dakshina",
+    answer:
+      "Every family ritual depends on Panchang Muhurat, Gotra Sankalp, and Samagri scope. Our Seva Desk confirms auspicious dates and Dakshina personally before finalizing.",
+  },
+  {
+    id: "faq-prep-details",
+    question: "What details to keep ready before booking",
+    answer:
+      "Keep birth date, time, and city ready for Kundli, Milan, or Career sessions; keep compass-marked floor plans ready for Vastu.",
+  },
+  {
+    id: "faq-visa-epooja",
+    question: "How Videsh Visa Puja & Live E-Pooja work",
+    answer:
+      "Dada prepares all Samagri and Kalash offerings at our Indian altar on your Muhurat. Families join live on HD video for Sankalp, Mantra, and Aarti.",
+  },
+  {
+    id: "faq-languages-modes",
+    question: "What languages & video room setup are used",
+    answer:
+      "Sessions run in Gujarati, Hindi, or English via auto-generated Google Meet links worldwide or in-person in Surat, Gujarat.",
+  },
+  {
+    id: "faq-reschedule",
+    question: "How rescheduling & Reference ID recovery work",
+    answer:
+      "Reschedule any slot up to 12 hours prior on /track, or recover forgotten RD-... codes on any device using your Registered Email + WhatsApp number.",
+  },
+];

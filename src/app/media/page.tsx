@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function MediaPage() {
   return (
-    <main className="flex flex-1 flex-col">
+    <main className="flex flex-1 flex-col overflow-x-clip">
       <MediaHeroSection />
       <MediaArchiveClient />
       <MediaClosingCta />

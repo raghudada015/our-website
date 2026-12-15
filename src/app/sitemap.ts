@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { SERVICES_SEED } from "@/lib/mockData";
 import { siteConfig } from "@/lib/siteConfig";
 
-const LAST_MODIFIED = new Date("2026-12-09T00:00:00.000Z");
+const LAST_MODIFIED = new Date("2026-12-15T00:00:00.000Z");
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteConfig.siteUrl;
@@ -35,6 +35,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: LAST_MODIFIED,
       changeFrequency: "daily",
       priority: 0.9,
+    },
+    {
+      url: `${base}/katha`,
+      lastModified: LAST_MODIFIED,
+      changeFrequency: "weekly",
+      priority: 0.85,
     },
     {
       url: `${base}/about`,

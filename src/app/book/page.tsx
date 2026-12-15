@@ -25,7 +25,7 @@ function BookingShellFallback() {
 
 export default function BookPage() {
   return (
-    <main className="flex flex-1 flex-col bg-ivory">
+    <main className="flex flex-1 flex-col overflow-x-clip bg-ivory">
       <Suspense fallback={<BookingShellFallback />}>
         <BookingFlowClient />
       </Suspense>

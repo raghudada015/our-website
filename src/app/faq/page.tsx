@@ -25,7 +25,7 @@ export default function FaqPage() {
   };
 
   return (
-    <main className="flex-1 bg-ivory py-12 pb-24 md:py-20 md:pb-20">
+    <main className="flex-1 overflow-x-clip bg-ivory py-12 pb-24 md:py-20 md:pb-20">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}

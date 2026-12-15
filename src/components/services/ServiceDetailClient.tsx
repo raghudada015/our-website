@@ -256,7 +256,7 @@ export function ServiceDetailClient({
 
   return (
     <>
-      <main className="flex-1 bg-[#FAF6F0] pt-5 pb-24 md:py-10">
+      <main className="flex-1 overflow-x-clip bg-[#FAF6F0] pt-5 pb-24 md:py-10">
         <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
           {/* Compact Breadcrumb */}
           <nav

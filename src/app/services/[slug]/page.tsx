@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ServiceDetailClient } from "@/components/services/ServiceDetailClient";
+import { resolvePricingAmount } from "@/lib/currency";
 import { SERVICES_SEED } from "@/lib/mockData";
 import { siteConfig } from "@/lib/siteConfig";
 import {
@@ -136,7 +137,7 @@ export async function generateMetadata({
 
 function ServiceDetailLoadingShell() {
   return (
-    <main className="flex-1 bg-[#FAF6F0] pt-5 pb-24 md:py-10">
+    <main className="flex-1 overflow-x-clip bg-[#FAF6F0] pt-5 pb-24 md:py-10">
       <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
         <div className="h-5 w-48 animate-pulse rounded-full bg-[#E8DCCB]" />
         <div className="h-72 animate-pulse rounded-3xl border border-[#C59B27]/35 bg-[#1A120E]/90" />
@@ -189,21 +190,43 @@ async function ServiceDetailContent({
 
   // Strict business rule: only fixed-slot Astrology & Vastu consultations publish fixed prices in JSON-LD
   if (service.bookingMode === "fixed-slot" && service.pricing) {
+    const inr = resolvePricingAmount(service.pricing, "INR");
+    const usd = resolvePricingAmount(service.pricing, "USD");
+    const gbp = resolvePricingAmount(service.pricing, "GBP");
     jsonLd.offers = [
-      {
-        "@type": "Offer",
-        priceCurrency: "INR",
-        price: String(Math.round(service.pricing.inrMinor / 100)),
-        availability: "https://schema.org/InStock",
-        url: `${siteConfig.siteUrl}/book?service=${service.id}`,
-      },
-      {
-        "@type": "Offer",
-        priceCurrency: "USD",
-        price: String(Math.round(service.pricing.usdMinor / 100)),
-        availability: "https://schema.org/InStock",
-        url: `${siteConfig.siteUrl}/book?service=${service.id}`,
-      },
+      ...(inr
+        ? [
+            {
+              "@type": "Offer",
+              priceCurrency: "INR",
+              price: String(Math.round(inr.amountMinor / 100)),
+              availability: "https://schema.org/InStock",
+              url: `${siteConfig.siteUrl}/book?service=${service.slug}`,
+            },
+          ]
+        : []),
+      ...(usd
+        ? [
+            {
+              "@type": "Offer",
+              priceCurrency: "USD",
+              price: String(Math.round(usd.amountMinor / 100)),
+              availability: "https://schema.org/InStock",
+              url: `${siteConfig.siteUrl}/book?service=${service.slug}`,
+            },
+          ]
+        : []),
+      ...(gbp
+        ? [
+            {
+              "@type": "Offer",
+              priceCurrency: "GBP",
+              price: String(Math.round(gbp.amountMinor / 100)),
+              availability: "https://schema.org/InStock",
+              url: `${siteConfig.siteUrl}/book?service=${service.slug}`,
+            },
+          ]
+        : []),
     ];
   }
 

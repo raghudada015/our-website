@@ -24,7 +24,7 @@ function InquiryFormFallback() {
 
 export default function ContactPage() {
   return (
-    <main className="flex flex-1 flex-col bg-ivory">
+    <main className="flex flex-1 flex-col overflow-x-clip bg-ivory">
       {/* Editorial Header Banner */}
       <ContactHeaderSection />
 

@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 function AdminLoadingFallback() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-ivory px-4 py-12">
+    <main className="flex min-h-screen items-center justify-center overflow-x-clip bg-ivory px-4 py-12">
       <div className="rounded-2xl border border-border-subtle bg-parchment/70 px-8 py-6 text-center">
         <p className="font-serif text-lg font-semibold text-ink">
           Loading Desk Operations Portal…

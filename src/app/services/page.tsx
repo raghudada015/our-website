@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function ServicesPage() {
   return (
-    <main className="flex flex-1 flex-col bg-[#FAF6F0]">
+    <main className="flex flex-1 flex-col overflow-x-clip bg-[#FAF6F0]">
       <ServicesHeroSection />
       <ServicesCatalogExplorer />
     </main>

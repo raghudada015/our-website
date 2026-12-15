@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
+import { BreadcrumbStructuredData } from "@/components/seo/StructuredData";
 import { Footer } from "./Footer";
 import { Navbar } from "./Navbar";
 import { TopDevotionalBar } from "./TopDevotionalBar";
@@ -50,11 +51,14 @@ export function PublicShell({ children }: { children: ReactNode }) {
     Boolean(pathname?.startsWith("/services/")) && pathname !== "/services";
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col overflow-x-clip">
+      {pathname && pathname !== "/" ? (
+        <BreadcrumbStructuredData pathname={pathname} />
+      ) : null}
       {skipLink}
       <TopDevotionalBar />
       <Navbar />
-      <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+      <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col overflow-x-clip outline-none">
         {children}
       </div>
       <div

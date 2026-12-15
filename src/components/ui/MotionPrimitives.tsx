@@ -22,21 +22,22 @@ import {
 
 const EASE_EDITORIAL: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+const FINE_HOVER_QUERY = "(hover: hover) and (pointer: fine)";
 
-function subscribeReducedMotion(callback: () => void): () => void {
+function subscribeMediaQuery(query: string, callback: () => void): () => void {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
     return () => { };
   }
-  const mql = window.matchMedia(REDUCED_MOTION_QUERY);
+  const mql = window.matchMedia(query);
   mql.addEventListener("change", callback);
   return () => mql.removeEventListener("change", callback);
 }
 
-function getReducedMotionSnapshot(): boolean {
+function getMediaQuerySnapshot(query: string, fallback = false): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-    return false;
+    return fallback;
   }
-  return window.matchMedia(REDUCED_MOTION_QUERY).matches;
+  return window.matchMedia(query).matches;
 }
 
 /**
@@ -45,8 +46,21 @@ function getReducedMotionSnapshot(): boolean {
  */
 export function useSafeReducedMotion(): boolean {
   return useSyncExternalStore(
-    subscribeReducedMotion,
-    getReducedMotionSnapshot,
+    (cb) => subscribeMediaQuery(REDUCED_MOTION_QUERY, cb),
+    () => getMediaQuerySnapshot(REDUCED_MOTION_QUERY, false),
+    () => false
+  );
+}
+
+/**
+ * Hydration-safe pointer capability hook: returns true strictly on desktop/trackpad
+ * devices supporting true hover + fine pointers (`(hover: hover) and (pointer: fine)`).
+ * Returns false on SSR and on touch screens (`(hover: none)`).
+ */
+export function useCanHoverFine(): boolean {
+  return useSyncExternalStore(
+    (cb) => subscribeMediaQuery(FINE_HOVER_QUERY, cb),
+    () => getMediaQuerySnapshot(FINE_HOVER_QUERY, false),
     () => false
   );
 }
@@ -100,7 +114,7 @@ export function Reveal({
           ? { duration: 0 }
           : { duration: 0.6, delay, ease: EASE_EDITORIAL }
       }
-      className={className}
+      className={`transform-gpu ${className}`}
     >
       {children}
     </motion.div>
@@ -148,14 +162,14 @@ export function SacredTabPill({
     >
       {isActive ? (
         <motion.span
-          layoutId={layoutId}
+          layoutId={prefersReduced ? undefined : layoutId}
           aria-hidden="true"
           transition={
             prefersReduced
               ? { duration: 0 }
               : { type: "spring", stiffness: 380, damping: 32 }
           }
-          className={`pointer-events-none absolute inset-0 ${radiusClassName} ${activeBgClassName}`}
+          className={`pointer-events-none absolute inset-0 transform-gpu ${radiusClassName} ${activeBgClassName}`}
         />
       ) : null}
       <span className="relative z-10 inline-flex items-center justify-center gap-1.5">
@@ -259,7 +273,7 @@ export function MobileCarouselDots({
             className="inline-flex h-7 min-w-[20px] cursor-pointer items-center justify-center px-1"
           >
             <span
-              className={`block h-1.5 rounded-full transition-all duration-300 ${isCurrent
+              className={`block h-1.5 rounded-full transition-[width,background-color] duration-300 ${isCurrent
                 ? "w-5 bg-[#C59B27]"
                 : "w-1.5 bg-[#C59B27]/35 hover:bg-[#C59B27]/60"
                 }`}
@@ -287,6 +301,8 @@ export function MagneticGoldButton({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const prefersReduced = useSafeReducedMotion();
+  const canHoverFine = useCanHoverFine();
+  const enableMagnetic = canHoverFine && !prefersReduced;
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const springX = useSpring(x, { stiffness: 320, damping: 24, mass: 0.45 });
@@ -294,14 +310,7 @@ export function MagneticGoldButton({
 
   const handleMouseMove = useCallback(
     (event: MouseEvent<HTMLDivElement>) => {
-      if (prefersReduced) return;
-      if (
-        typeof window !== "undefined" &&
-        typeof window.matchMedia === "function" &&
-        !window.matchMedia("(pointer: fine)").matches
-      ) {
-        return;
-      }
+      if (!enableMagnetic) return;
       const el = containerRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
@@ -311,13 +320,14 @@ export function MagneticGoldButton({
       x.set(relX * clampedPull);
       y.set(relY * clampedPull);
     },
-    [prefersReduced, strength, x, y]
+    [enableMagnetic, strength, x, y]
   );
 
   const handleMouseLeave = useCallback(() => {
+    if (!enableMagnetic) return;
     x.set(0);
     y.set(0);
-  }, [x, y]);
+  }, [enableMagnetic, x, y]);
 
   const hasExplicitDisplay = /\b(hidden|block|inline-block|flex|inline-flex|grid)\b/.test(
     className
@@ -326,20 +336,23 @@ export function MagneticGoldButton({
   return (
     <motion.div
       ref={containerRef}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      style={prefersReduced ? undefined : { x: springX, y: springY }}
-      className={`group/mag relative will-change-transform ${hasExplicitDisplay ? "" : "inline-block "
-        }${className}`}
+      onMouseMove={enableMagnetic ? handleMouseMove : undefined}
+      onMouseLeave={enableMagnetic ? handleMouseLeave : undefined}
+      style={enableMagnetic ? { x: springX, y: springY } : undefined}
+      className={`group/mag relative ${enableMagnetic ? "will-change-transform " : ""}${
+        hasExplicitDisplay ? "" : "inline-block "
+      }${className}`}
     >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -inset-1 -z-10 rounded-full opacity-0 blur-md transition-opacity duration-300 group-hover/mag:opacity-100"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(197, 155, 39, 0.34) 0%, rgba(197, 155, 39, 0) 72%)",
-        }}
-      />
+      {enableMagnetic ? (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-1 -z-10 rounded-full opacity-0 blur-md transition-opacity duration-300 group-hover/mag:opacity-100"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(197, 155, 39, 0.34) 0%, rgba(197, 155, 39, 0) 72%)",
+          }}
+        />
+      ) : null}
       {children}
     </motion.div>
   );
@@ -362,9 +375,10 @@ export function MaskedLineReveal({
   return (
     <span className={`block overflow-hidden ${className}`}>
       <motion.span
-        className="block"
+        className="block transform-gpu"
         initial={prefersReduced ? false : { y: "105%", opacity: 0.2 }}
-        animate={{ y: "0%", opacity: 1 }}
+        whileInView={{ y: "0%", opacity: 1 }}
+        viewport={{ once: true, amount: 0.12 }}
         transition={
           prefersReduced
             ? { duration: 0 }
@@ -379,7 +393,7 @@ export function MaskedLineReveal({
 
 /**
  * Editorial Bento / Card container with subtle Motion spring elevation
- * and delicate warm-gold cursor sheen (zero gimmicky 3D tilt).
+ * and delicate warm-gold cursor sheen on fine-hover desktop pointers only.
  */
 export function SpotlightCard({
   children,
@@ -392,30 +406,38 @@ export function SpotlightCard({
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const prefersReduced = useSafeReducedMotion();
+  const canHoverFine = useCanHoverFine();
+  const enableDesktopHover = canHoverFine && !prefersReduced;
 
-  const handleMouseMove = useCallback((event: MouseEvent<HTMLDivElement>) => {
-    const el = cardRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    el.style.setProperty("--spot-x", `${event.clientX - rect.left}px`);
-    el.style.setProperty("--spot-y", `${event.clientY - rect.top}px`);
-  }, []);
+  const handleMouseMove = useCallback(
+    (event: MouseEvent<HTMLDivElement>) => {
+      if (!enableDesktopHover) return;
+      const el = cardRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      el.style.setProperty("--spot-x", `${event.clientX - rect.left}px`);
+      el.style.setProperty("--spot-y", `${event.clientY - rect.top}px`);
+    },
+    [enableDesktopHover]
+  );
 
   return (
     <motion.div
       ref={cardRef}
-      onMouseMove={handleMouseMove}
-      whileHover={prefersReduced ? undefined : { y: -3 }}
+      onMouseMove={enableDesktopHover ? handleMouseMove : undefined}
+      whileHover={enableDesktopHover ? { y: -3 } : undefined}
       transition={{ type: "spring", stiffness: 260, damping: 24 }}
-      className={`group/spot relative overflow-hidden ${className}`}
+      className={`group/spot relative overflow-hidden transform-gpu ${className}`}
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -inset-px opacity-0 transition-opacity duration-300 group-hover/spot:opacity-100"
-        style={{
-          background: `radial-gradient(420px circle at var(--spot-x, 50%) var(--spot-y, 50%), ${spotlightColor}, transparent 65%)`,
-        }}
-      />
+      {enableDesktopHover ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-px opacity-0 transition-opacity duration-300 group-hover/spot:opacity-100"
+          style={{
+            background: `radial-gradient(420px circle at var(--spot-x, 50%) var(--spot-y, 50%), ${spotlightColor}, transparent 65%)`,
+          }}
+        />
+      ) : null}
       <div className="relative z-10 h-full">{children}</div>
     </motion.div>
   );
@@ -423,7 +445,7 @@ export function SpotlightCard({
 
 /**
  * Anime.js slow-rotating fine-line SVG Vedic geometric mandala watermark.
- * Uses integer SVG rotate transforms so SSR and client match byte-for-byte.
+ * Pauses off-screen via IntersectionObserver and uses GPU-only SVG rotation.
  */
 export function SacredMandalaBackdrop({
   className = "",
@@ -444,7 +466,27 @@ export function SacredMandalaBackdrop({
       loop: true,
     });
 
+    if (typeof IntersectionObserver !== "function") {
+      return () => {
+        anim.pause();
+      };
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const isVisible = entries.some((entry) => entry.isIntersecting);
+        if (isVisible) {
+          anim.play();
+        } else {
+          anim.pause();
+        }
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(node);
+
     return () => {
+      observer.disconnect();
       anim.pause();
     };
   }, [prefersReduced]);
@@ -455,7 +497,11 @@ export function SacredMandalaBackdrop({
       aria-hidden="true"
       viewBox="0 0 400 400"
       fill="none"
-      className={className}
+      style={{
+        transformOrigin: "50% 50%",
+        willChange: prefersReduced ? undefined : "transform",
+      }}
+      className={`transform-gpu ${className}`}
     >
       <circle
         cx="200"
@@ -616,10 +662,12 @@ export function GsapParallaxFrame({
     const ctx = gsap.context(() => {
       gsap.fromTo(
         el,
-        { y: -yOffset },
+        { y: -yOffset, force3D: true },
         {
           y: yOffset,
+          force3D: true,
           ease: "none",
+          clearProps: "transform",
           scrollTrigger: {
             trigger: el,
             start: "top bottom",
@@ -634,7 +682,7 @@ export function GsapParallaxFrame({
   }, [prefersReduced, yOffset]);
 
   return (
-    <div ref={targetRef} className={className}>
+    <div ref={targetRef} className={`transform-gpu ${className}`}>
       {children}
     </div>
   );
@@ -685,6 +733,7 @@ export function ScrollOpenStage({
             start: "top 94%",
             end: "top 60%",
             scrub: 0.55,
+            invalidateOnRefresh: true,
           },
         }
       );
@@ -695,7 +744,7 @@ export function ScrollOpenStage({
 
   return (
     <div ref={triggerRef} className={`overflow-x-clip ${className}`}>
-      <div ref={stageRef}>
+      <div ref={stageRef} className="transform-gpu">
         {children}
       </div>
     </div>
