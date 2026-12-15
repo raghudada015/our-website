@@ -4,7 +4,6 @@ import {
   persistConfirmedBookingAndPayment,
   verifyFixedSlotAvailability,
 } from "@/lib/bookingServer";
-import { sendBookingConfirmationEmails } from "@/lib/notificationsServer";
 import { isRazorpayConfigured } from "@/lib/razorpayServer";
 import { validateBookingPayload } from "@/lib/validation";
 
@@ -57,16 +56,6 @@ export async function POST(request: NextRequest) {
 
     if (!persisted.ok) {
       return apiError(persisted.error, persisted.status, persisted.code);
-    }
-
-    try {
-      await sendBookingConfirmationEmails({
-        booking: persisted.booking,
-        service: slotCheck.service,
-        payment: persisted.payment,
-      });
-    } catch (emailErr) {
-      console.error("Non-blocking booking confirmation email error:", emailErr);
     }
 
     return apiOk(

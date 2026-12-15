@@ -5,7 +5,6 @@ import {
   createGoogleEventForBooking,
   deleteGoogleCalendarEvent,
 } from "@/lib/googleCalendarServer";
-import { sendBookingRescheduledEmail } from "@/lib/notificationsServer";
 import {
   AVAILABILITY_RULES_SEED,
   BLOCKED_RANGES_SEED,
@@ -1206,12 +1205,6 @@ export async function PATCH(request: NextRequest) {
           }
         );
 
-        try {
-          await sendBookingRescheduledEmail({ booking, service });
-        } catch (emailErr) {
-          console.error("Non-blocking reschedule email error:", emailErr);
-        }
-
         return apiOk({
           source: "supabase" as const,
           booking,
@@ -1482,12 +1475,6 @@ export async function PATCH(request: NextRequest) {
         }
       );
 
-      try {
-        await sendBookingRescheduledEmail({ booking, service });
-      } catch (emailErr) {
-        console.error("Non-blocking reschedule email error:", emailErr);
-      }
-
       return apiOk({
         source: "supabase" as const,
         booking,
@@ -1559,17 +1546,6 @@ export async function PATCH(request: NextRequest) {
           status: "rescheduled" as const,
           updatedAt: new Date().toISOString(),
         };
-
-    if (seedTarget) {
-      try {
-        await sendBookingRescheduledEmail({
-          booking: updatedDemoBooking as Booking,
-          service: seedService ?? null,
-        });
-      } catch (emailErr) {
-        console.error("Non-blocking demo reschedule email error:", emailErr);
-      }
-    }
 
     return apiOk({
       source: "demo" as const,

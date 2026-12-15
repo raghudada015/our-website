@@ -16,7 +16,6 @@ interface HealthChecks {
   databaseReachable?: boolean | null;
   paymentsMode: "live" | "test" | "demo";
   webhookConfigured: boolean;
-  email: boolean;
   adminPasscodeCustom: boolean;
   googleCalendarMode: GoogleCalendarMode;
 }
@@ -341,15 +340,6 @@ export function SystemReadinessCard() {
                 : "Connect Google Calendar in Calendar tab to block busy slots & issue Meet rooms.",
         },
         {
-          id: "email",
-          label: "Transactional Email",
-          statusLabel: checks.email ? "Resend Active" : "Email Skipped",
-          tone: checks.email ? "ready" : "attention",
-          detail: checks.email
-            ? "Confirmations, reschedules & desk alerts active via Resend."
-            : "Receipts & inquiry alerts skipped cleanly until RESEND_API_KEY is set.",
-        },
-        {
           id: "passcode",
           label: "Desk Passcode",
           statusLabel: checks.adminPasscodeCustom
@@ -369,7 +359,6 @@ export function SystemReadinessCard() {
         checks.databaseReachable === false ||
         checks.paymentsMode !== "live" ||
         !checks.webhookConfigured ||
-        !checks.email ||
         !checks.adminPasscodeCustom)
   );
 
@@ -561,7 +550,6 @@ export function SystemReadinessCard() {
             "Payments (INR/USD)",
             "Razorpay Webhook (payment.captured)",
             "Google Calendar Sync",
-            "Transactional Email",
             "Desk Passcode",
           ].map((label) => (
             <div

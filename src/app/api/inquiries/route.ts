@@ -1,6 +1,5 @@
 import { connection, type NextRequest } from "next/server";
 import { apiError, apiOk } from "@/lib/apiResponse";
-import { sendInquiryReceivedEmails } from "@/lib/notificationsServer";
 import { getSupabaseAdminClient, isSupabaseConfigured } from "@/lib/supabaseServer";
 import type { ServiceInquiry } from "@/lib/types";
 import {
@@ -106,12 +105,6 @@ export async function POST(request: NextRequest) {
         updatedAt: insertRes.data.updated_at as string,
       };
 
-      try {
-        await sendInquiryReceivedEmails({ inquiry });
-      } catch (emailErr) {
-        console.error("Non-blocking inquiry email error:", emailErr);
-      }
-
       return apiOk(
         {
           source: "supabase" as const,
@@ -139,12 +132,6 @@ export async function POST(request: NextRequest) {
       createdAt: nowIso,
       updatedAt: nowIso,
     };
-
-    try {
-      await sendInquiryReceivedEmails({ inquiry });
-    } catch (emailErr) {
-      console.error("Non-blocking inquiry email error:", emailErr);
-    }
 
     return apiOk(
       {

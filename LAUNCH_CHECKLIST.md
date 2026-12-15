@@ -1,6 +1,6 @@
 # Production Go-Live Checklist — Pujya Shree Raghu Dada
 
-This runbook covers everything required to take the **Pujya Shree Raghu Dada** platform from local demo mode (`localStorage` + `mockData.ts`) to full live production with Supabase PostgreSQL, Razorpay dual-currency (`INR` & `USD`) payments, Resend notifications, and Vercel hosting.
+This runbook covers everything required to take the **Pujya Shree Raghu Dada** platform from local demo mode (`localStorage` + `mockData.ts`) to full live production with Supabase PostgreSQL, Razorpay dual-currency (`INR` & `USD`) payments, Google Calendar + Google Meet sync, and Vercel hosting.
 
 ---
 
@@ -50,25 +50,15 @@ Place real photographs into `public/images/` using these exact filenames from [`
 
 ---
 
-## 4. Resend Domain & Email Notifications
+## 4. Vercel Deployment & Security Hardening
 
-1. Add and verify your sending domain (e.g., `raghudada.com`) in [Resend](https://resend.com/) (SPF + DKIM DNS records).
-2. Configure environment variables:
-   - `RESEND_API_KEY`
-   - `RESEND_FROM_EMAIL` (e.g., `Pujya Shree Raghu Dada Desk <desk@raghudada.com>`)
-   - `DESK_NOTIFICATION_EMAIL` (receiving internal alerts for new paid consultations and Pooja/Katha inquiries)
-
----
-
-## 5. Vercel Deployment & Security Hardening
-
-1. Import the repository into Vercel and copy all variables from [`.env.example`](.env.example).
+1. Import the repository into Vercel and configure your production environment variables.
 2. **Replace demo admin credentials before going live**:
    - Set `NEXT_PUBLIC_SITE_URL` to your canonical `https://...` URL (no trailing slash).
    - Set a strong custom `ADMIN_DESK_PASSCODE` (must not stay `1080`).
    - Generate a 32+ character `ADMIN_SESSION_SECRET` (e.g., `openssl rand -hex 32`).
 3. Deploy and connect your custom domain in Vercel.
 4. Verify live diagnostics and crawl endpoints after deployment:
-   - `GET /api/health` → confirm `status: "healthy"`, `database: "supabase"`, `databaseReachable: true`, `payments: "razorpay-live-or-test"`, `webhook: true`, `email: true`, and `adminPasscodeCustom: true`.
+   - `GET /api/health` → confirm `status: "healthy"`, `database: "supabase"`, `databaseReachable: true`, `paymentsMode: "live"`, `webhookConfigured: true`, and `adminPasscodeCustom: true`.
    - `GET /robots.txt` → confirms `/admin` and `/api/` are disallowed.
    - `GET /sitemap.xml` → confirms all public routes resolve with your canonical `NEXT_PUBLIC_SITE_URL`.

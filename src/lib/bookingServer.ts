@@ -10,7 +10,6 @@ import {
   DATE_OVERRIDES_SEED,
   SERVICES_SEED,
 } from "./mockData";
-import { sendBookingConfirmationEmails } from "./notificationsServer";
 import { normalizeRazorpayMethod } from "./razorpayServer";
 import { generateSlotsForDate, hasSlotConflict } from "./slotEngine";
 import {
@@ -989,22 +988,6 @@ async function syncGoogleCalendarAndPersist(
   }
 }
 
-async function sendConfirmationEmailsNonBlocking(params: {
-  booking: Booking;
-  service: Service;
-  payment: Payment;
-}): Promise<void> {
-  try {
-    await sendBookingConfirmationEmails({
-      booking: params.booking,
-      service: params.service,
-      payment: params.payment,
-    });
-  } catch (emailErr) {
-    console.error("Non-blocking booking confirmation email error:", emailErr);
-  }
-}
-
 async function insertFreshConfirmedBookingAndPayment(params: {
   supabase: SupabaseClient;
   input: ValidatedBookingInput;
@@ -1570,12 +1553,6 @@ export async function finalizeHeldBookingPayment(
       paymentCreatedAt: nowIso,
     });
 
-    await sendConfirmationEmailsNonBlocking({
-      booking,
-      service: params.slotCheck.service,
-      payment,
-    });
-
     return { ok: true, source: "demo", booking, payment };
   }
 
@@ -1610,12 +1587,6 @@ export async function finalizeHeldBookingPayment(
       if (!inserted.ok) {
         return inserted;
       }
-
-      await sendConfirmationEmailsNonBlocking({
-        booking: inserted.booking,
-        service: params.slotCheck.service,
-        payment: inserted.payment,
-      });
 
       return inserted;
     }
@@ -1845,11 +1816,6 @@ export async function finalizeHeldBookingPayment(
   const shouldRunSideEffects = wonPromotionClaim || wonPaymentClaim;
   if (shouldRunSideEffects) {
     await syncGoogleCalendarAndPersist(supabase, hydrated.booking, service.title);
-    await sendConfirmationEmailsNonBlocking({
-      booking: hydrated.booking,
-      service,
-      payment: hydrated.payment,
-    });
   }
 
   return {

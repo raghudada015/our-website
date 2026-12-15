@@ -338,7 +338,7 @@ export function BookingConfirmationView({
               03 • Desk Support
             </p>
             <p className="mt-1 text-xs leading-relaxed text-umber">
-              Share floor plans, palm photos, or rescheduling requests via{" "}
+              Share floor plans or rescheduling requests via{" "}
               <strong className="font-semibold text-ink">
                 {ACHARYA_PROFILE.kathaContactDisplay}
               </strong>
@@ -377,7 +377,7 @@ export function BookingConfirmationView({
             />
             <span>
               {showGoogleMeetRoomCard
-                ? "Your Google Meet room above and email confirmation are prepared for "
+                ? "Your Google Meet room above and sacred voucher are confirmed for "
                 : "Your Google Meet / video link and reminder will be shared to "}
               <strong className="font-medium text-ink">
                 {booking.clientPhoneSnapshot}

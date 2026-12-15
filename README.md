@@ -32,15 +32,11 @@ Open [http://localhost:3000](http://localhost:3000). Without Supabase or Razorpa
 
 ---
 
-## 3. Razorpay (`INR` & `USD`) & Resend Configuration
+## 3. Razorpay (`INR` & `USD`) Configuration
 
-1. **Razorpay**:
-   - Enable domestic (`INR`) and international (`USD`) payment methods in the Razorpay Dashboard.
-   - Configure `NEXT_PUBLIC_RAZORPAY_KEY_ID`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET`.
-   - Point a Razorpay Webhook to `https://<your-domain>/api/payments/razorpay/webhook` for `payment.captured`, `payment.failed`, and `refund.processed`.
-2. **Resend**:
-   - Verify your sending domain (SPF + DKIM) in [Resend](https://resend.com/).
-   - Set `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (e.g. `Pujya Shree Raghu Dada Desk <desk@raghudada.com>`), and `DESK_NOTIFICATION_EMAIL`.
+- Enable domestic (`INR`) and international (`USD`) payment methods in the Razorpay Dashboard.
+- Configure `NEXT_PUBLIC_RAZORPAY_KEY_ID`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET`.
+- Point a Razorpay Webhook to `https://<your-domain>/api/payments/razorpay/webhook` for `payment.captured`, `order.paid`, `payment.failed`, and `refund.processed`.
 
 ---
 
@@ -56,7 +52,7 @@ Open [http://localhost:3000](http://localhost:3000). Without Supabase or Razorpa
 1. Set `ADMIN_PASSCODE` (or `ADMIN_DESK_PASSCODE`) to a private production passcode (never leave `1080` live) and set a random 32+ character `ADMIN_SESSION_SECRET`.
 2. Set `NEXT_PUBLIC_SITE_URL` to your canonical `https://...` domain (no trailing slash).
 3. Deploy to [Vercel](https://vercel.com/) and verify:
-   - `GET /api/health` confirms Supabase connectivity, Razorpay, webhook, Resend, and custom passcode readiness.
+   - `GET /api/health` confirms Supabase connectivity, Razorpay, webhook, Google Calendar, and custom passcode readiness.
    - `GET /robots.txt` disallows `/admin` and `/api/`.
    - `GET /sitemap.xml` emits canonical URLs for all public routes.
    - `npm run lint` and `npm run build` pass cleanly before every production release.

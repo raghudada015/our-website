@@ -2,7 +2,6 @@ import { connection, NextResponse } from "next/server";
 import { isCustomAdminPasscodeConfigured } from "@/lib/adminAuth";
 import { apiOk } from "@/lib/apiResponse";
 import { getGoogleCalendarStatus } from "@/lib/googleCalendarServer";
-import { isEmailConfigured } from "@/lib/notificationsServer";
 import {
   getRazorpayKeyMode,
   isRazorpayConfigured,
@@ -63,7 +62,6 @@ export async function GET() {
     ...(supabaseEnabled ? { databaseReachable, servicesCount } : {}),
     paymentsMode,
     webhookConfigured,
-    email: isEmailConfigured(),
     adminPasscodeCustom: isCustomAdminPasscodeConfigured(),
     googleCalendarMode,
   };
