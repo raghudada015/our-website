@@ -4,6 +4,7 @@ import Link from "next/link";
 import { SacredPosterThumb } from "@/components/media/SacredPosterThumb";
 import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
 import { MEDIA_ASSETS } from "@/lib/mediaAssets";
+import { warmYouTubePlaybackConnections } from "@/lib/mediaHelpers";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
 import type { MediaItem, MediaPlatform } from "@/lib/types";
 
@@ -66,7 +67,13 @@ export function SpotlightVideoCard({
           {isPlayable ? (
             <button
               type="button"
-              onClick={() => onPlay(item)}
+              onPointerEnter={warmYouTubePlaybackConnections}
+              onTouchStart={warmYouTubePlaybackConnections}
+              onFocus={warmYouTubePlaybackConnections}
+              onClick={() => {
+                warmYouTubePlaybackConnections();
+                onPlay(item);
+              }}
               aria-label={`Play featured ${isLandscape ? "16:9" : "9:16"} video: ${item.title}`}
               className={`group/play group/poster relative block cursor-pointer overflow-hidden rounded-[22px] border border-[#C59B27]/55 bg-[#120A07] text-left shadow-[var(--shadow-temple-dark)] transition-transform duration-300 hover:-translate-y-0.5 hover:border-[#F0D278] ${
                 isLandscape
@@ -80,6 +87,7 @@ export function SpotlightVideoCard({
                 alt={item.title}
                 fallbackSrc={MEDIA_ASSETS.galleryVedicPooja.src}
                 sizes="(max-width: 768px) 290px, 340px"
+                eager
                 className="object-cover object-center transition-transform duration-700 ease-out group-hover/play:scale-[1.04]"
               />
 

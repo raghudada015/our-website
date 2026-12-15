@@ -15,6 +15,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   motion,
+  useInView,
   useMotionValue,
   useScroll,
   useSpring,
@@ -108,7 +109,7 @@ export function Reveal({
     <motion.div
       initial={prefersReduced ? false : { opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.12 }}
+      viewport={{ once: true, amount: "some" }}
       transition={
         prefersReduced
           ? { duration: 0 }
@@ -371,18 +372,19 @@ export function MaskedLineReveal({
   delay?: number;
 }) {
   const prefersReduced = useSafeReducedMotion();
+  const wrapperRef = useRef<HTMLSpanElement>(null);
+  const isInView = useInView(wrapperRef, { once: true, amount: "some" });
 
   return (
-    <span className={`block overflow-hidden ${className}`}>
+    <span ref={wrapperRef} className={`block ${className}`}>
       <motion.span
         className="block transform-gpu"
-        initial={prefersReduced ? false : { y: "105%", opacity: 0.2 }}
-        whileInView={{ y: "0%", opacity: 1 }}
-        viewport={{ once: true, amount: 0.12 }}
+        initial={prefersReduced ? false : { y: 12, opacity: 0 }}
+        animate={isInView || prefersReduced ? { y: 0, opacity: 1 } : undefined}
         transition={
           prefersReduced
             ? { duration: 0 }
-            : { duration: 0.72, delay, ease: EASE_EDITORIAL }
+            : { duration: 0.65, delay, ease: EASE_EDITORIAL }
         }
       >
         {children}

@@ -11,6 +11,7 @@ import { MEDIA_ASSETS } from "@/lib/mediaAssets";
 import {
   getPublishedDisplayMedia,
   pickSpotlightMediaItem,
+  warmYouTubePlaybackConnections,
   type LiveMediaDisplayItem,
 } from "@/lib/mediaHelpers";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
@@ -354,7 +355,13 @@ export function MediaArchiveClient() {
                 {item.youtubeVideoId ? (
                   <button
                     type="button"
-                    onClick={() => setPlayingItem(item)}
+                    onPointerEnter={warmYouTubePlaybackConnections}
+                    onTouchStart={warmYouTubePlaybackConnections}
+                    onFocus={warmYouTubePlaybackConnections}
+                    onClick={() => {
+                      warmYouTubePlaybackConnections();
+                      setPlayingItem(item);
+                    }}
                     aria-label={`Play ${item.title}`}
                     className="group/poster relative flex aspect-[3/4] w-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-[#C59B27]/45 bg-[#1A120E] text-left shadow-[var(--shadow-card)] transition-all duration-300 hover:-translate-y-1 hover:border-[#E5C158] hover:shadow-[var(--shadow-temple-dark)]"
                   >

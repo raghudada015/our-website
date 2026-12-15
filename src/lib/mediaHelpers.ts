@@ -122,11 +122,57 @@ export function buildYouTubeThumbnailCandidates(
 }
 
 /**
- * Privacy-enhanced YouTube embed URL with mobile inline playback (`playsinline=1`)
- * and end-screen recommendations restricted (`rel=0`).
+ * Fast, mobile-compatible YouTube embed URL using `www.youtube.com` (leveraging
+ * warm H2/H3 & cached player scripts) with inline playback (`playsinline=1`)
+ * and JS `postMessage` API (`enablejsapi=1`) for instant start & autoplay recovery.
  */
-export function buildYouTubeEmbedUrl(videoId: string): string {
-  return `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&playsinline=1&modestbranding=1`;
+export function buildYouTubeEmbedUrl(
+  videoId: string,
+  clientOrigin?: string
+): string {
+  const params = new URLSearchParams({
+    autoplay: "1",
+    playsinline: "1",
+    rel: "0",
+    modestbranding: "1",
+    enablejsapi: "1",
+  });
+  if (clientOrigin) {
+    params.set("origin", clientOrigin);
+  }
+  return `https://www.youtube.com/embed/${videoId}?${params.toString()}`;
+}
+
+let didWarmYouTubeConnections = false;
+
+/**
+ * Idempotently opens early preconnect + dns-prefetch sockets to YouTube & ytimg
+ * CDNs on hover/touch/focus so the player starts immediately on tap.
+ */
+export function warmYouTubePlaybackConnections(): void {
+  if (didWarmYouTubeConnections || typeof document === "undefined") {
+    return;
+  }
+  didWarmYouTubeConnections = true;
+
+  const origins = [
+    "https://www.youtube.com",
+    "https://s.ytimg.com",
+    "https://i.ytimg.com",
+    "https://www.youtube-nocookie.com",
+  ];
+
+  for (const href of origins) {
+    if (!document.head.querySelector(`link[rel="preconnect"][href="${href}"]`)) {
+      const link = document.createElement("link");
+      link.rel = "preconnect";
+      link.href = href;
+      if (href !== "https://www.youtube.com") {
+        link.crossOrigin = "anonymous";
+      }
+      document.head.appendChild(link);
+    }
+  }
 }
 
 /**

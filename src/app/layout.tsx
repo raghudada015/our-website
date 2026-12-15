@@ -96,6 +96,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       data-scroll-behavior="smooth"
       className={`${cormorantGaramond.variable} ${plusJakartaSans.variable} ${cinzel.variable} h-full antialiased`}
     >
+      <head>
+        <link rel="preconnect" href="https://www.youtube.com" />
+        <link rel="preconnect" href="https://s.ytimg.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://i.ytimg.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://www.youtube.com" />
+        <link rel="dns-prefetch" href="https://s.ytimg.com" />
+      </head>
       <body className="min-h-full flex flex-col bg-ivory text-ink font-sans">
         <PreferencesProvider>
           <AppStoreProvider>

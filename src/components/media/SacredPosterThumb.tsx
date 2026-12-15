@@ -10,6 +10,7 @@ interface SacredPosterThumbProps {
   alt: string;
   fallbackSrc: string;
   sizes: string;
+  eager?: boolean;
   className?: string;
 }
 
@@ -24,6 +25,7 @@ export function SacredPosterThumb({
   alt,
   fallbackSrc,
   sizes,
+  eager = false,
   className = "object-cover object-center transition-transform duration-700 ease-out group-hover/poster:scale-105",
 }: SacredPosterThumbProps) {
   const candidates = youtubeVideoId
@@ -39,7 +41,9 @@ export function SacredPosterThumb({
       <img
         src={activeYouTubeSrc}
         alt={alt}
-        loading="lazy"
+        loading={eager ? "eager" : "lazy"}
+        fetchPriority={eager ? "high" : "auto"}
+        decoding="async"
         onError={() => {
           setCandidateIndex((prev) => prev + 1);
         }}
@@ -53,7 +57,8 @@ export function SacredPosterThumb({
       src={fallbackSrc}
       alt={alt}
       fill
-      loading="lazy"
+      priority={eager}
+      loading={eager ? "eager" : "lazy"}
       sizes={sizes}
       className={className}
     />

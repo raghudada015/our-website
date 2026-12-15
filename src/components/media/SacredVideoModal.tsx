@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { SacredPosterThumb } from "@/components/media/SacredPosterThumb";
 import { SocialBrandIcon } from "@/components/ui/SocialBrandIcons";
+import { MEDIA_ASSETS } from "@/lib/mediaAssets";
 import {
   buildYouTubeEmbedUrl,
+  warmYouTubePlaybackConnections,
   type LiveMediaDisplayItem,
 } from "@/lib/mediaHelpers";
 import type { MediaPlatform } from "@/lib/types";
@@ -20,6 +23,194 @@ interface SacredVideoModalProps {
   onClose: () => void;
   playlist?: readonly LiveMediaDisplayItem[];
   onSelectItem?: (nextItem: LiveMediaDisplayItem) => void;
+}
+
+function postYouTubeCommand(
+  iframe: HTMLIFrameElement | null,
+  func: "playVideo" | "mute" | "unMute"
+) {
+  iframe?.contentWindow?.postMessage(
+    JSON.stringify({ event: "command", func, args: [] }),
+    "*"
+  );
+}
+
+/**
+ * Keyed per-video stage providing instant poster preview with zero black-box lag,
+ * automatic `postMessage` playback nudge, and silent-muted mobile autoplay recovery
+ * whenever mobile browsers block unmuted autoplay after an async modal mount.
+ */
+function SacredVideoStage({
+  item,
+  videoId,
+  isLandscape,
+}: {
+  item: LiveMediaDisplayItem;
+  videoId: string;
+  isLandscape: boolean;
+}) {
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const hasStartedRef = useRef(false);
+  const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [showPosterOverlay, setShowPosterOverlay] = useState(true);
+  const [isAutoMuted, setIsAutoMuted] = useState(false);
+
+  const embedSrc = useMemo(() => {
+    const clientOrigin =
+      typeof window !== "undefined" ? window.location.origin : undefined;
+    return buildYouTubeEmbedUrl(videoId, clientOrigin);
+  }, [videoId]);
+
+  useEffect(() => {
+    warmYouTubePlaybackConnections();
+  }, [videoId]);
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (
+        typeof event.origin !== "string" ||
+        (!event.origin.includes("youtube.com") &&
+          !event.origin.includes("youtube-nocookie.com"))
+      ) {
+        return;
+      }
+
+      let payload: unknown = event.data;
+      if (typeof payload === "string") {
+        try {
+          payload = JSON.parse(payload);
+        } catch {
+          return;
+        }
+      }
+
+      if (!payload || typeof payload !== "object") return;
+      const msg = payload as {
+        event?: string;
+        info?: { playerState?: number; muted?: boolean };
+      };
+
+      if (msg.event === "onReady") {
+        postYouTubeCommand(iframeRef.current, "playVideo");
+        return;
+      }
+
+      const playerState = msg.info?.playerState;
+      if (playerState === 1) {
+        hasStartedRef.current = true;
+        setShowPosterOverlay(false);
+        if (typeof msg.info?.muted === "boolean") {
+          setIsAutoMuted(msg.info.muted);
+        }
+      } else if (playerState === 3) {
+        hasStartedRef.current = true;
+      }
+    };
+
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
+  useEffect(() => {
+    if (!iframeLoaded) return;
+
+    // Fallback: if mobile Safari/Chrome blocked unmuted autoplay (~750ms after load),
+    // nudge playback in muted mode so the video starts moving immediately instead of stalling.
+    const autoplayRecoveryTimer = window.setTimeout(() => {
+      if (!hasStartedRef.current) {
+        postYouTubeCommand(iframeRef.current, "mute");
+        postYouTubeCommand(iframeRef.current, "playVideo");
+        setIsAutoMuted(true);
+      }
+    }, 750);
+
+    // Always clear the poster cover shortly after iframe load so player controls stay accessible
+    const clearPosterTimer = window.setTimeout(() => {
+      setShowPosterOverlay(false);
+    }, 1200);
+
+    return () => {
+      window.clearTimeout(autoplayRecoveryTimer);
+      window.clearTimeout(clearPosterTimer);
+    };
+  }, [iframeLoaded]);
+
+  const handleIframeLoad = useCallback(() => {
+    const frame = iframeRef.current;
+    frame?.contentWindow?.postMessage(
+      JSON.stringify({ event: "listening", id: videoId, channel: "widget" }),
+      "*"
+    );
+    postYouTubeCommand(frame, "playVideo");
+    setIframeLoaded(true);
+  }, [videoId]);
+
+  const handleUnmuteClick = () => {
+    postYouTubeCommand(iframeRef.current, "unMute");
+    postYouTubeCommand(iframeRef.current, "playVideo");
+    setIsAutoMuted(false);
+  };
+
+  return (
+    <div
+      className="relative overflow-hidden rounded-xl border border-[#C59B27]/30 bg-black shadow-[var(--shadow-elevated)] sm:rounded-2xl"
+      style={{
+        aspectRatio: isLandscape ? "16 / 9" : "9 / 16",
+        width: isLandscape
+          ? "min(calc(100vw - 2.25rem), 860px, calc((90dvh - 9.25rem) * 16 / 9))"
+          : "min(calc(100vw - 2.25rem), 420px, calc((90dvh - 9.25rem) * 9 / 16))",
+        maxHeight: "calc(90dvh - 9.25rem)",
+      }}
+    >
+      <iframe
+        ref={iframeRef}
+        src={embedSrc}
+        title={item.title}
+        onLoad={handleIframeLoad}
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+        referrerPolicy="strict-origin-when-cross-origin"
+        allowFullScreen
+        className="h-full w-full border-0"
+      />
+
+      {/* Instant Poster + Shimmering Gold Loader (eliminates cold black screen) */}
+      <div
+        aria-hidden={!showPosterOverlay}
+        className={`pointer-events-none absolute inset-0 z-10 overflow-hidden bg-[#120A07] transition-opacity duration-300 ${
+          showPosterOverlay ? "opacity-100" : "opacity-0"
+        }`}
+      >
+        <SacredPosterThumb
+          youtubeVideoId={videoId}
+          aspect={item.aspect}
+          alt={item.title}
+          fallbackSrc={MEDIA_ASSETS.galleryVedicPooja.src}
+          sizes="(max-width: 768px) 95vw, 860px"
+          eager
+          className="object-cover object-center opacity-75"
+        />
+        <span className="absolute inset-0 bg-[#0E0805]/45" />
+        <span className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2.5">
+          <span className="h-11 w-11 animate-spin rounded-full border-2 border-[#F0D278]/30 border-t-[#F0D278]" />
+          <span className="rounded-full border border-[#F0D278]/50 bg-[#120A07]/85 px-3.5 py-1 text-[11px] font-semibold tracking-wide text-[#F0D278] backdrop-blur-md">
+            Starting Video…
+          </span>
+        </span>
+      </div>
+
+      {/* 1-Tap Sound Pill when Mobile Browsers Require Muted Autoplay */}
+      {isAutoMuted ? (
+        <button
+          type="button"
+          onClick={handleUnmuteClick}
+          className="absolute right-3 top-3 z-20 inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border border-[#F0D278]/85 bg-[#120A07]/90 px-3.5 py-1.5 text-xs font-semibold text-[#F0D278] shadow-[var(--shadow-elevated)] backdrop-blur-md transition-colors hover:bg-[#9E3B24] hover:text-[#FAF6F0]"
+        >
+          <span aria-hidden="true">🔊</span>
+          <span>Tap for Sound</span>
+        </button>
+      ) : null}
+    </div>
+  );
 }
 
 /**
@@ -203,26 +394,12 @@ export function SacredVideoModal({
 
         {/* Exact Aspect-Matched Viewport Video Stage (Zero Cutoff, Zero Inner Scroll) */}
         <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden p-2 sm:p-3">
-          <div
-            className="overflow-hidden rounded-xl border border-[#C59B27]/30 bg-black shadow-[var(--shadow-elevated)] sm:rounded-2xl"
-            style={{
-              aspectRatio: isLandscape ? "16 / 9" : "9 / 16",
-              width: isLandscape
-                ? "min(calc(100vw - 2.25rem), 860px, calc((90dvh - 9.25rem) * 16 / 9))"
-                : "min(calc(100vw - 2.25rem), 420px, calc((90dvh - 9.25rem) * 9 / 16))",
-              maxHeight: "calc(90dvh - 9.25rem)",
-            }}
-          >
-            <iframe
-              key={videoId}
-              src={buildYouTubeEmbedUrl(videoId)}
-              title={item.title}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-              referrerPolicy="strict-origin-when-cross-origin"
-              allowFullScreen
-              className="h-full w-full border-0"
-            />
-          </div>
+          <SacredVideoStage
+            key={videoId}
+            item={item}
+            videoId={videoId}
+            isLandscape={isLandscape}
+          />
         </div>
 
         {/* Single-Row Compact Footer & Playlist Switcher */}
