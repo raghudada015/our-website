@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/SocialBrandIcons";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
 import { getConsultationFeeRangeLabel } from "@/lib/serviceHelpers";
+import { siteConfig } from "@/lib/siteConfig";
 
 const OFFICIAL_CHANNELS: ReadonlyArray<{
   platform: SocialPlatformKind;
@@ -96,6 +97,25 @@ export function ContactDeskInfo() {
             </p>
             <p className="mt-1 text-xs font-semibold text-[#FAF6F0]">
               Gujarati • Hindi • English
+            </p>
+          </div>
+          <a
+            href={`mailto:${siteConfig.supportEmail}`}
+            className="rounded-xl border border-[#C59B27]/30 bg-[#120A07]/70 p-3 transition-colors hover:border-[#F0D278]"
+          >
+            <p className="font-ceremonial-eyebrow text-[9px] font-bold text-[#E8C973]">
+              Official Email
+            </p>
+            <p className="mt-1 truncate text-xs font-semibold text-[#FAF6F0]">
+              {siteConfig.supportEmail}
+            </p>
+          </a>
+          <div className="rounded-xl border border-[#C59B27]/30 bg-[#120A07]/70 p-3">
+            <p className="font-ceremonial-eyebrow text-[9px] font-bold text-[#E8C973]">
+              Base Location
+            </p>
+            <p className="mt-1 text-xs font-semibold text-[#FAF6F0]">
+              {siteConfig.locationDisplay}
             </p>
           </div>
         </div>

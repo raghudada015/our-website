@@ -54,7 +54,7 @@ export function getDeskNotificationEmail(): string | null {
 function getFromEmail(): string {
   return (
     (process.env.RESEND_FROM_EMAIL ?? "").trim() ||
-    "Pujya Shree Raghu Dada Desk <desk@raghudada.com>"
+    "Pujya Shree Raghu Dada Desk <desk@pujyashreeraghudada.com>"
   );
 }
 

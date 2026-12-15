@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ACHARYA_PROFILE } from "@/lib/mockData";
+import { siteConfig } from "@/lib/siteConfig";
 
 export type PolicyRoute = "/privacy" | "/terms" | "/cancellation-policy";
 
@@ -166,8 +167,15 @@ export function LegalPageShell({
             Questions About a Booking, Refund, or Data Request?
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-umber">
-            Reach Pujya Shree Raghu Dada&apos;s official Seva &amp; Katha Desk
-            directly via WhatsApp, phone, or our inquiry form.
+            Reach Pujya Shree Raghu Dada&apos;s official Seva &amp; Katha Desk (
+            {siteConfig.locationDisplay}) via WhatsApp, phone, email (
+            <a
+              href={`mailto:${siteConfig.supportEmail}`}
+              className="font-semibold text-kumkum underline decoration-marigold/60 underline-offset-4 hover:text-kumkum-hover"
+            >
+              {siteConfig.supportEmail}
+            </a>
+            ), or our inquiry form.
           </p>
 
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
@@ -184,6 +192,12 @@ export function LegalPageShell({
               className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-border-strong bg-ivory px-5 py-2 text-sm font-semibold text-ink transition-colors hover:border-marigold"
             >
               Call {ACHARYA_PROFILE.kathaContactDisplay}
+            </a>
+            <a
+              href={`mailto:${siteConfig.supportEmail}`}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-border-strong bg-ivory px-5 py-2 text-sm font-semibold text-ink transition-colors hover:border-marigold"
+            >
+              Email {siteConfig.supportEmail}
             </a>
             <Link
               href="/contact"

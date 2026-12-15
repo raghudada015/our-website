@@ -42,7 +42,7 @@ export const FAQ_ITEMS: ReadonlyArray<FaqItem> = [
     question:
       "Can I ask about marriage compatibility (Kundli Milan), career, health, or Muhurat in a single session?",
     answer:
-      "Yes. During a 45-minute Complete Janma Kundli or Kundli Milan consultation, you may cover interconnected family, career, and timing questions. For dedicated two-chart marriage compatibility + Vivah Muhurat selection, choosing the Kundli Milan option ensures partner birth details are collected cleanly during intake.",
+      "Yes. During a focused 15-minute Complete Janma Kundli or Kundli Milan consultation, you may cover interconnected family, career, and timing questions. For dedicated two-chart marriage compatibility + Vivah Muhurat selection, choosing the Kundli Milan option ensures partner birth details are collected cleanly during intake.",
     prepTip:
       "Prioritize your top 3 questions in the intake notes so Pujya Shree Raghu Dada can allocate unhurried focus to what matters most right now.",
   },

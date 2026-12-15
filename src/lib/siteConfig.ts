@@ -1,5 +1,5 @@
 const rawSiteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://raghudada.com";
+  process.env.NEXT_PUBLIC_SITE_URL || "https://www.pujyashreeraghudada.com";
 
 export const siteConfig = {
   siteUrl: rawSiteUrl.replace(/\/+$/, ""),
@@ -8,7 +8,9 @@ export const siteConfig = {
   lineage: "Son of Bhagwatacharya Pujya Shree Harshad Dada",
   deskPhoneDisplay: "+91 63555 80770",
   deskPhoneE164: "+916355580770",
+  supportEmail: "raghudada015@gmail.com",
   calendarEmail: "raghudada015@gmail.com",
+  locationDisplay: "Adajan, Surat, Gujarat, India",
   sameAs: [
     "https://www.instagram.com/pujya_shree_raghudada",
     "https://www.youtube.com/@raghudadaradheradhe",

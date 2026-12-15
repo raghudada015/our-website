@@ -836,7 +836,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       );
 
       const resolvedPrice = getServicePrice(service, input.currency) ?? {
-        amountMinor: service.pricing?.inrMinor ?? 110000,
+        amountMinor: service.pricing?.inrMinor ?? 50100,
         currency: "INR",
       };
 

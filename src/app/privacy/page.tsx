@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 const SUMMARY_POINTS = [
   "Your Janma Kundli birth details, family Gotra, property plans, and personal questions are held in strict spiritual confidentiality.",
   "We never sell, rent, or share devotee records with third-party marketers or external astrology aggregators.",
-  "Online card and UPI payments for fixed-slot Astrology & Vastu consultations are processed directly by PCI-compliant gateways (Razorpay / Stripe) — we do not store card numbers.",
+  "Online UPI, card, and NetBanking payments for fixed-slot Astrology & Vastu consultations are processed securely by Razorpay — we never store card numbers or UPI PINs.",
 ] as const;
 
 const SECTIONS: readonly LegalSection[] = [
@@ -23,13 +23,13 @@ const SECTIONS: readonly LegalSection[] = [
     id: "information-we-collect",
     heading: "1. Information We Collect",
     paragraphs: [
-      "We collect only the details reasonably needed to prepare your Vedic consultation, coordinate your live or on-site Pooja Vidhi, or respond to a Shrimad Bhagwat Katha invitation.",
+      "We collect only the details reasonably needed to prepare your Vedic consultation, coordinate your live or on-site Pooja Vidhi, or respond to a Shrimad Bhagwat Katha invitation on www.pujyashreeraghudada.com.",
     ],
     bullets: [
       "Contact & Timezone Details: Full name, email address, WhatsApp/mobile number, city, country, preferred language (English, Gujarati, or Hindi), and browser/selected timezone.",
       "Astrology & Kundli Intake: Date of birth, exact or approximate time of birth, birthplace, optional partner birth details for Kundli Milan, and your specific life questions.",
       "Vastu Shastra Details: Property type, directional orientation notes, and general layout questions shared before your session.",
-      "Pooja, Live E-Pooja & Katha Inquiries: Family Gotra, Sankalp member names, preferred tithi or month, and event location notes submitted through our inquiry desk.",
+      "Pooja, Yagna & Katha Inquiries: Family Gotra, Sankalp member names, preferred tithi or month, and event location notes submitted through /contact.",
     ],
   },
   {
@@ -37,30 +37,31 @@ const SECTIONS: readonly LegalSection[] = [
     heading: "2. Strict Spiritual & Client Confidentiality",
     paragraphs: [
       "Trust between a devotee and an Acharya is sacred. Birth charts, personal family concerns, marriage compatibility inquiries, and business or property plans reviewed by Pujya Shree Raghu Dada are used solely to deliver your requested guidance or ritual.",
-      "We do not publish testimonials, chart details, or family names without explicit permission, and we never sell or disclose devotee information to third parties.",
+      "We do not publish devotee testimonials or names without voluntary submission or explicit permission, and we never sell or disclose devotee information to third parties.",
     ],
   },
   {
     id: "payment-security",
-    heading: "3. Payment Processor Security (INR & USD)",
+    heading: "3. Payment Gateway Security (INR & USD via Razorpay)",
     paragraphs: [
-      "Fixed-slot payments apply exclusively to Astrology and Vastu Shastra consultations booked through /book. Card numbers, CVV codes, bank credentials, and UPI PINs are handled directly by regulated payment partners (Razorpay for INR / UPI / domestic cards and Stripe or international gateways for USD).",
-      "Our platform stores only transaction references, receipt numbers, payment status, and currency totals required for accounting and rescheduling support.",
+      "Fixed-slot payments apply exclusively to Vedic Astrology and Vastu Shastra consultations booked through /book. All card numbers, CVV codes, bank credentials, and UPI PINs are processed directly by Razorpay (PCI-DSS compliant) for both domestic INR payments (UPI, cards, NetBanking) and international USD card payments.",
+      "Our platform stores only booking references (RD-...), Razorpay order/payment IDs, receipt numbers, payment status, and currency totals required for consultation delivery, receipts, and rescheduling support.",
     ],
   },
   {
     id: "international-nri-care",
     heading: "4. International & NRI Devotee Data Care",
     paragraphs: [
-      "Because our platform serves devotees in India alongside NRIs in the United States, United Kingdom, Canada, UAE, Australia, and worldwide, contact details and session preferences are synchronized with India Standard Time (IST) solely for appointment scheduling and WhatsApp/email reminders.",
-      "Pooja, Live NRI E-Pooja, and Bhagwat Katha inquiries do not process online card payments through the website; coordination happens directly with our official desk.",
+      "Because our platform serves devotees across India alongside NRI families in the United States, United Kingdom, Canada, UAE, Australia, South Africa, and worldwide, contact details and session preferences are synchronized with India Standard Time (IST) solely for appointment scheduling, Google Meet room generation, and WhatsApp/email reminders.",
+      "8 Sacred Yagnas, 9 Pujas & Sacred Paths (including Live NRI E-Pooja and Videsh Visa Puja), and Shrimad Bhagwat Katha inquiries do not process online card payments through the website; coordination happens directly with our official Seva Desk.",
     ],
   },
   {
     id: "data-retention-and-deletion",
-    heading: "5. Access, Correction & Deletion Requests",
+    heading: "5. Access, Correction, Grievance & Deletion Requests",
     paragraphs: [
-      "You may request an update to your contact details or ask for removal of your birth-chart and consultation notes at any time by writing or messaging our official Seva Desk at +91 63555 80770. Minimal payment receipt metadata may be retained where required for statutory financial records.",
+      "Devotees can look up their records or recover forgotten Reference IDs anytime on /track using Registered Email and WhatsApp verification.",
+      "You may request updates or removal of your birth-chart and consultation notes at any time by emailing raghudada015@gmail.com or messaging our official Seva & Grievance Desk on +91 63555 80770 (Adajan, Surat, Gujarat, India). Minimal payment receipt metadata may be retained where required for statutory accounting records.",
     ],
   },
 ];
