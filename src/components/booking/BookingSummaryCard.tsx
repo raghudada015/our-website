@@ -39,12 +39,12 @@ export function BookingSummaryCard({
     : "—";
 
   const slotPrimaryLine = selectedSlot
-    ? `${selectedSlot.visitorDateLabel ?? selectedDateLabel ?? selectedSlot.clientDate} • ${selectedSlot.clientTimeLabel}`
+    ? `${selectedSlot.istDateLabel ?? selectedDateLabel ?? selectedSlot.anchorDate} • ${selectedSlot.anchorTimeLabel}`
     : "Selected in Step 02";
 
-  const slotIstSecondaryLine =
+  const slotLocalSecondaryLine =
     selectedSlot && !selectedSlot.isSameZone
-      ? `${selectedSlot.istDateLabel ?? selectedSlot.anchorDate} • ${selectedSlot.anchorTimeLabel}`
+      ? `${selectedSlot.visitorDateLabel ?? selectedSlot.clientDate} • ${selectedSlot.clientTimeLabel}`
       : null;
 
   const summaryBody = (
@@ -74,20 +74,24 @@ export function BookingSummaryCard({
         </div>
 
         <div className="flex items-start justify-between gap-4">
-          <dt className="text-umber">Date &amp; Time</dt>
+          <dt className="text-umber">Date &amp; Time (IST)</dt>
           <dd className="text-right font-medium text-ink">
             <span className="block">{slotPrimaryLine}</span>
-            {slotIstSecondaryLine ? (
+            {slotLocalSecondaryLine ? (
               <span className="mt-0.5 block text-xs text-umber">
-                IST: {slotIstSecondaryLine}
+                Local: {slotLocalSecondaryLine}
               </span>
             ) : null}
           </dd>
         </div>
 
         <div className="flex items-start justify-between gap-4">
-          <dt className="text-umber">Your Timezone</dt>
-          <dd className="text-right font-medium text-ink">{timezoneShort}</dd>
+          <dt className="text-umber">Schedule Timezone</dt>
+          <dd className="text-right font-medium text-ink">
+            {timezoneShort === "IST"
+              ? "IST (India Standard Time)"
+              : `IST • Local: ${timezoneShort}`}
+          </dd>
         </div>
       </dl>
 
@@ -117,7 +121,10 @@ export function BookingSummaryCard({
         </li>
         <li className="flex items-center gap-2">
           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-marigold" />
-          <span>Automatic Timezone Sync ({timezoneShort})</span>
+          <span>
+            IST Master Schedule (
+            {timezoneShort === "IST" ? "IST" : `IST + ${timezoneShort}`})
+          </span>
         </li>
         <li className="flex items-center gap-2">
           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-marigold" />

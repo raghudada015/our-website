@@ -540,16 +540,15 @@ export function StepReviewPay({
           <div className="flex items-start justify-between gap-4 py-4">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-umber">
-                Selected Date &amp; Time
+                Selected Date &amp; Time (IST)
               </p>
               <p className="mt-1 text-sm font-semibold text-ink">
-                {slot.visitorDateLabel ?? slot.clientDate} •{" "}
-                {slot.clientTimeLabel}
+                {slot.istDateLabel ?? slot.anchorDate} • {slot.anchorTimeLabel}
               </p>
               {!slot.isSameZone ? (
                 <p className="mt-0.5 text-xs text-umber">
-                  IST Reference: {slot.istDateLabel ?? slot.anchorDate} •{" "}
-                  {slot.anchorTimeLabel}
+                  Local Conversion: {slot.visitorDateLabel ?? slot.clientDate} •{" "}
+                  {slot.clientTimeLabel}
                 </p>
               ) : null}
             </div>

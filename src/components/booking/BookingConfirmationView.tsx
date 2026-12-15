@@ -46,6 +46,7 @@ export function BookingConfirmationView({
   service,
 }: BookingConfirmationViewProps) {
   const startDate = new Date(booking.slot.startTimeUtc);
+  const istDateLabel = formatReadableDateInTimezone(startDate, ANCHOR_TIMEZONE);
   const clientDateLabel = formatReadableDateInTimezone(
     startDate,
     booking.slot.clientTimezone
@@ -133,8 +134,8 @@ export function BookingConfirmationView({
       "Radhe Radhe! My consultation is confirmed.",
       `Booking Ref: ${booking.bookingReference}`,
       `Service: ${resolvedServiceTitle}`,
-      `Date & Time: ${clientDateLabel}, ${clientTimeLabel}${
-        showDualTime ? ` (${istTimeLabel})` : ""
+      `Date & Time (IST): ${istDateLabel}, ${istTimeLabel}${
+        showDualTime ? ` (Local: ${clientDateLabel}, ${clientTimeLabel})` : ""
       }`,
       `Name: ${booking.clientNameSnapshot}`,
       meetingHref ? `Google Meet: ${meetingHref}` : "",
@@ -147,8 +148,8 @@ export function BookingConfirmationView({
     [
       `Radhe Radhe — Sacred Consultation Voucher (${booking.bookingReference})`,
       `Offering: ${resolvedServiceTitle}`,
-      `Date & Time: ${clientDateLabel}, ${clientTimeLabel}${
-        showDualTime ? ` (${istTimeLabel})` : ""
+      `Date & Time (IST): ${istDateLabel}, ${istTimeLabel}${
+        showDualTime ? ` (Local: ${clientDateLabel}, ${clientTimeLabel})` : ""
       }`,
       `Track Booking: ${
         typeof window !== "undefined"
@@ -208,8 +209,10 @@ export function BookingConfirmationView({
                 Your Private Consultation Room Is Ready
               </h2>
               <p className="mt-1.5 text-xs text-[#D8CBB8] sm:text-sm">
-                {clientDateLabel} • {clientTimeLabel}
-                {showDualTime ? ` (${istTimeLabel})` : ""}
+                {istDateLabel} • {istTimeLabel}
+                {showDualTime
+                  ? ` (Local: ${clientDateLabel} • ${clientTimeLabel})`
+                  : ""}
               </p>
               <p className="mt-2.5 truncate rounded-lg border border-[#C59B27]/35 bg-[#120C09]/80 px-3 py-2 font-mono text-xs text-[#F0D278]">
                 {meetingHref}

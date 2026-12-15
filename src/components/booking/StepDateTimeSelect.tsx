@@ -375,12 +375,12 @@ export function StepDateTimeSelect({
     };
 
     for (const slot of visibleSlots) {
-      const localHour = getVisitorLocalHour(slot.startTimeUtc, timeZone);
-      groups[getDayPeriod(localHour)].push(slot);
+      const istHour = getVisitorLocalHour(slot.startTimeUtc, ANCHOR_TIMEZONE);
+      groups[getDayPeriod(istHour)].push(slot);
     }
 
     return groups;
-  }, [visibleSlots, timeZone]);
+  }, [visibleSlots]);
 
   const nextAvailableDate = useMemo(() => {
     const afterCurrent = dateSummaries.find(
@@ -416,11 +416,11 @@ export function StepDateTimeSelect({
             Step 02 • Date &amp; Fixed Time
           </p>
           <p className="mt-1 text-sm font-medium text-[#1E1B18]">
-            Times shown in your local timezone
+            All consultation hours follow IST (India Standard Time)
           </p>
           {showIstSyncBadge ? (
             <p className="mt-0.5 text-xs text-[#5C534A]">
-              Auto-synced with IST (India Standard Time)
+              Primary slots in IST • Showing secondary local conversion below
             </p>
           ) : null}
         </div>
@@ -683,6 +683,19 @@ export function StepDateTimeSelect({
                       const istStart = `${extractStartLabel(
                         slot.anchorTimeLabel
                       )} IST`;
+                      const visitorTzCode =
+                        slot.clientTimeLabel
+                          .match(/\b(?:AM|PM)\s+(.+)$/i)?.[1]
+                          ?.trim() ?? "";
+                      const dayShiftTag =
+                        slot.dayShiftLabel === "Next day"
+                          ? " (+1d)"
+                          : slot.dayShiftLabel === "Previous day"
+                            ? " (-1d)"
+                            : "";
+                      const visitorConversionLabel = `Local: ${visitorStart}${
+                        visitorTzCode ? ` ${visitorTzCode}` : ""
+                      }${dayShiftTag}`;
 
                       return (
                         <button
@@ -704,7 +717,7 @@ export function StepDateTimeSelect({
                           }`}
                         >
                           <span className="text-sm font-semibold tabular-nums">
-                            {visitorStart}
+                            {istStart}
                           </span>
 
                           {!slot.isAvailable ? (
@@ -717,7 +730,9 @@ export function StepDateTimeSelect({
                                 isSelected ? "text-ivory/85" : "text-umber"
                               }`}
                             >
-                              {slot.isSameZone ? "IST Confirmed" : istStart}
+                              {slot.isSameZone
+                                ? "IST Confirmed"
+                                : visitorConversionLabel}
                             </span>
                           )}
                         </button>

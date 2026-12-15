@@ -86,12 +86,18 @@ export function BookingStepper({
             •
           </span>
           <span>
-            Your Local Time: <strong>{timezoneShort}</strong>
+            Schedule: <strong>IST</strong>
           </span>
-          <span aria-hidden="true" className="hidden text-[#C59B27] sm:inline">
-            •
-          </span>
-          <span className="hidden text-umber sm:inline">Anchor: IST</span>
+          {timezoneShort !== "IST" ? (
+            <>
+              <span aria-hidden="true" className="hidden text-[#C59B27] sm:inline">
+                •
+              </span>
+              <span className="hidden text-umber sm:inline">
+                Local: <strong>{timezoneShort}</strong>
+              </span>
+            </>
+          ) : null}
         </div>
       </div>
 
