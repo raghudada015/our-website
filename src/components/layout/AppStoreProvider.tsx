@@ -260,9 +260,6 @@ export interface AppStoreContextValue extends AppStoreSnapshot {
       language?: KathaLanguage;
     };
   }) => Promise<{ ok: boolean; error?: string }>;
-  upsertService: (service: Service) => Promise<AdminMutationResult>;
-  toggleServiceActive: (serviceId: string) => Promise<AdminMutationResult>;
-  deleteService: (serviceId: string) => Promise<AdminMutationResult>;
   updateAvailabilityRule: (
     dayOfWeek: DayOfWeek,
     patch: Partial<Omit<AvailabilityRule, "dayOfWeek">>
@@ -282,9 +279,6 @@ export interface AppStoreContextValue extends AppStoreSnapshot {
     options?: { skipAdminSync?: boolean }
   ) => Promise<AdminMutationResult>;
   deleteDevoteeReflection: (id: string) => Promise<AdminMutationResult>;
-  upsertMediaItem: (item: SacredMediaItem) => Promise<AdminMutationResult>;
-  deleteMediaItem: (id: string) => Promise<AdminMutationResult>;
-  syncOfficialMediaLibrary: () => Promise<AdminMutationResult>;
   setLocale: (next: DevotionalLocale) => void;
   preferredCurrency: "INR" | "USD" | "GBP";
   setPreferredCurrency: (currency: "INR" | "USD" | "GBP") => void;
@@ -1288,7 +1282,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       commitStoreState((prev) => ({
         ...prev,
         bookings: prev.bookings.map((booking) =>
-          booking.id === bookingId
+          booking.id === bookingId || booking.bookingReference === bookingId
             ? {
                 ...booking,
                 rescheduleRequest: request,
@@ -1652,166 +1646,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       }));
 
       return true;
-    },
-    []
-  );
-
-  const upsertService = useCallback(
-    async (service: Service): Promise<AdminMutationResult> => {
-      const nowIso = new Date().toISOString();
-      const source = getClientSnapshot().dataSource;
-
-      if (source === "supabase") {
-        const isFixed = service.bookingMode === "fixed-slot" && service.pricing;
-        const result = await executeAdminJsonRequest<{ service?: Service }>(
-          "/api/admin/services",
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              id: service.id,
-              slug: service.slug,
-              title: service.title,
-              category: service.category,
-              bookingMode: service.bookingMode,
-              shortDescription: service.shortDescription,
-              priceINR: isFixed ? Math.round(service.pricing!.inrMinor / 100) : null,
-              priceUSD: isFixed ? Math.round(service.pricing!.usdMinor / 100) : null,
-              pricingLabel: service.pricingLabel ?? null,
-              durationMinutes: service.durationMinutes,
-              supportedModes: service.deliveryModes,
-              highlights: service.highlights,
-              isActive: service.isActive,
-              sortOrder: service.sortOrder,
-            }),
-          },
-          "Failed to save service configuration."
-        );
-
-        if (!result.ok) {
-          return { ok: false, error: result.error };
-        }
-
-        const savedService = result.data.service ?? {
-          ...service,
-          updatedAt: nowIso,
-        };
-        commitStoreState((prev) => {
-          const exists = prev.services.some((s) => s.id === savedService.id);
-          const nextServices = exists
-            ? prev.services.map((s) =>
-                s.id === savedService.id ? savedService : s
-              )
-            : [...prev.services, savedService];
-
-          return {
-            ...prev,
-            services: [...nextServices].sort((a, b) => a.sortOrder - b.sortOrder),
-          };
-        });
-        return { ok: true };
-      }
-
-      commitStoreState((prev) => {
-        const exists = prev.services.some((s) => s.id === service.id);
-        const nextServices = exists
-          ? prev.services.map((s) =>
-              s.id === service.id ? { ...service, updatedAt: nowIso } : s
-            )
-          : [...prev.services, { ...service, updatedAt: nowIso }];
-
-        return {
-          ...prev,
-          services: [...nextServices].sort((a, b) => a.sortOrder - b.sortOrder),
-        };
-      });
-      return { ok: true };
-    },
-    []
-  );
-
-  const toggleServiceActive = useCallback(
-    async (serviceId: string): Promise<AdminMutationResult> => {
-      const nowIso = new Date().toISOString();
-      const current = getClientSnapshot();
-      const target = current.services.find((s) => s.id === serviceId);
-      if (!target) {
-        return { ok: false, error: "Service offering was not found." };
-      }
-      const nextIsActive = !target.isActive;
-
-      if (current.dataSource === "supabase") {
-        const result = await executeAdminJsonRequest<{ service?: Service }>(
-          "/api/admin/services",
-          {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              serviceId,
-              isActive: nextIsActive,
-            }),
-          },
-          "Failed to update service visibility."
-        );
-
-        if (!result.ok) {
-          return { ok: false, error: result.error };
-        }
-
-        const savedService = result.data.service ?? {
-          ...target,
-          isActive: nextIsActive,
-          updatedAt: nowIso,
-        };
-        commitStoreState((prev) => ({
-          ...prev,
-          services: prev.services.map((s) =>
-            s.id === serviceId ? savedService : s
-          ),
-        }));
-        return { ok: true };
-      }
-
-      commitStoreState((prev) => ({
-        ...prev,
-        services: prev.services.map((s) =>
-          s.id === serviceId
-            ? { ...s, isActive: nextIsActive, updatedAt: nowIso }
-            : s
-        ),
-      }));
-      return { ok: true };
-    },
-    []
-  );
-
-  const deleteService = useCallback(
-    async (serviceId: string): Promise<AdminMutationResult> => {
-      const current = getClientSnapshot();
-      if (current.bookings.some((b) => b.serviceId === serviceId)) {
-        return {
-          ok: false,
-          error:
-            "This offering is linked to existing consultation bookings and cannot be deleted permanently. Use 'Pause' instead to hide it from devotees.",
-        };
-      }
-
-      if (current.dataSource === "supabase") {
-        const result = await executeAdminJsonRequest<{ deletedId?: string }>(
-          `/api/admin/services?id=${encodeURIComponent(serviceId)}`,
-          { method: "DELETE" },
-          "Failed to delete service offering."
-        );
-        if (!result.ok) {
-          return { ok: false, error: result.error };
-        }
-      }
-
-      commitStoreState((prev) => ({
-        ...prev,
-        services: prev.services.filter((s) => s.id !== serviceId),
-      }));
-      return { ok: true };
     },
     []
   );
@@ -2436,116 +2270,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  const upsertMediaItem = useCallback(
-    async (item: SacredMediaItem): Promise<AdminMutationResult> => {
-      const source = getClientSnapshot().dataSource;
-
-      if (source === "supabase") {
-        const result = await executeAdminJsonRequest<{
-          item?: SacredMediaItem;
-        }>(
-          "/api/admin/media",
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(item),
-          },
-          "Failed to save sacred media entry."
-        );
-        if (!result.ok) {
-          return { ok: false, error: result.error };
-        }
-
-        const savedItem = result.data.item ?? item;
-        commitStoreState((prev) => {
-          const exists = prev.mediaItems.some((m) => m.id === savedItem.id);
-          return {
-            ...prev,
-            mediaItems: exists
-              ? prev.mediaItems.map((m) =>
-                  m.id === savedItem.id ? savedItem : m
-                )
-              : [savedItem, ...prev.mediaItems],
-          };
-        });
-        return { ok: true };
-      }
-
-      commitStoreState((prev) => {
-        const exists = prev.mediaItems.some((m) => m.id === item.id);
-        return {
-          ...prev,
-          mediaItems: exists
-            ? prev.mediaItems.map((m) => (m.id === item.id ? item : m))
-            : [item, ...prev.mediaItems],
-        };
-      });
-      return { ok: true };
-    },
-    []
-  );
-
-  const deleteMediaItem = useCallback(
-    async (id: string): Promise<AdminMutationResult> => {
-      const source = getClientSnapshot().dataSource;
-
-      if (source === "supabase") {
-        const result = await executeAdminJsonRequest<{ deletedId?: string }>(
-          `/api/admin/media?id=${encodeURIComponent(id)}`,
-          { method: "DELETE" },
-          "Failed to delete sacred media entry."
-        );
-        if (!result.ok) {
-          return { ok: false, error: result.error };
-        }
-      }
-
-      commitStoreState((prev) => ({
-        ...prev,
-        mediaItems: prev.mediaItems.filter((m) => m.id !== id),
-      }));
-      return { ok: true };
-    },
-    []
-  );
-
-  const syncOfficialMediaLibrary = useCallback(
-    async (): Promise<AdminMutationResult> => {
-      const source = getClientSnapshot().dataSource;
-
-      if (source === "supabase") {
-        const result = await executeAdminJsonRequest<{
-          mediaItems?: SacredMediaItem[];
-        }>(
-          "/api/admin/media",
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "sync-official" }),
-          },
-          "Failed to sync official YouTube library."
-        );
-        if (!result.ok) {
-          return { ok: false, error: result.error };
-        }
-
-        const nextMedia = result.data.mediaItems ?? [...INITIAL_SACRED_MEDIA];
-        commitStoreState((prev) => ({
-          ...prev,
-          mediaItems: nextMedia,
-        }));
-        return { ok: true };
-      }
-
-      commitStoreState((prev) => ({
-        ...prev,
-        mediaItems: [...INITIAL_SACRED_MEDIA],
-      }));
-      return { ok: true };
-    },
-    []
-  );
-
   const updatePaymentStatus = useCallback(
     async (
       paymentId: string,
@@ -2811,9 +2535,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       updateInquiryStatus,
       updateInquiryCoordination,
       decideInquirySchedule,
-      upsertService,
-      toggleServiceActive,
-      deleteService,
       updateAvailabilityRule,
       addBlockedRange,
       removeBlockedRange,
@@ -2823,9 +2544,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       deleteKathaEvent,
       upsertDevoteeReflection,
       deleteDevoteeReflection,
-      upsertMediaItem,
-      deleteMediaItem,
-      syncOfficialMediaLibrary,
       setLocale,
       preferredCurrency,
       setPreferredCurrency,
@@ -2851,9 +2569,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       updateInquiryStatus,
       updateInquiryCoordination,
       decideInquirySchedule,
-      upsertService,
-      toggleServiceActive,
-      deleteService,
       updateAvailabilityRule,
       addBlockedRange,
       removeBlockedRange,
@@ -2863,9 +2578,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       deleteKathaEvent,
       upsertDevoteeReflection,
       deleteDevoteeReflection,
-      upsertMediaItem,
-      deleteMediaItem,
-      syncOfficialMediaLibrary,
       setLocale,
       updatePaymentStatus,
       ingestServerBooking,

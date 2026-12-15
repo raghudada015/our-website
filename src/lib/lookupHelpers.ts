@@ -68,8 +68,9 @@ export function doesContactMatch(
 }
 
 /**
- * Strips private desk notes, raw intake details, and internal reschedule
- * audit history before returning a booking record to public /track routes.
+ * Strips private desk notes, raw intake details, reschedule audit history,
+ * and internal database/third-party IDs before returning a booking record to
+ * public /track routes.
  */
 export function sanitizePublicBooking(booking: Booking): Booking {
   const isOnlineConsultation =
@@ -89,6 +90,12 @@ export function sanitizePublicBooking(booking: Booking): Booking {
 
   return {
     ...booking,
+    id: booking.bookingReference,
+    clientId: undefined as unknown as string,
+    razorpayOrderId: undefined,
+    googleEventId: undefined,
+    holdExpiresAt: undefined,
+    isSlotHold: undefined,
     meetingUrl: resolvedMeetingUrl,
     meetingLink: resolvedMeetingUrl,
     devoteeGuidanceSummary: resolvedGuidanceSummary,
@@ -98,16 +105,20 @@ export function sanitizePublicBooking(booking: Booking): Booking {
         : undefined,
     adminNotes: undefined,
     consultationIntake: undefined,
+    poojaIntake: undefined,
     rescheduleHistory: undefined,
   };
 }
 
 /**
- * Strips private desk notes before returning an inquiry record to public /track routes.
+ * Strips private desk notes and internal calendar block IDs before returning
+ * an inquiry record to public /track routes.
  */
 export function sanitizePublicInquiry(inquiry: ServiceInquiry): ServiceInquiry {
   return {
     ...inquiry,
+    id: inquiry.inquiryReference,
+    linkedBlockedRangeId: undefined,
     confirmedMuhuratLabel:
       typeof inquiry.confirmedMuhuratLabel === "string" &&
       inquiry.confirmedMuhuratLabel.trim()

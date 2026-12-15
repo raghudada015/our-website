@@ -36,7 +36,8 @@ export function apiOk<T extends Record<string, unknown>>(
 export function apiError(
   message: string,
   status = 400,
-  code?: string
+  code?: string,
+  extraHeaders?: Record<string, string>
 ): NextResponse<ApiErrorResponse> {
   return NextResponse.json(
     {
@@ -48,6 +49,7 @@ export function apiError(
       status,
       headers: {
         "Cache-Control": "no-store",
+        ...(extraHeaders ?? {}),
       },
     }
   );

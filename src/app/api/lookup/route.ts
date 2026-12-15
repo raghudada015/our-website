@@ -1,6 +1,10 @@
 import { connection, type NextRequest } from "next/server";
 import { apiError, apiOk } from "@/lib/apiResponse";
 import {
+  checkSlidingWindowRateLimit,
+  getRequestClientIp,
+} from "@/lib/rateLimit";
+import {
   doesContactMatch,
   sanitizePublicBooking,
   sanitizePublicInquiry,
@@ -30,6 +34,21 @@ const GENERIC_NOT_FOUND_MESSAGE =
 
 export async function POST(request: NextRequest) {
   await connection();
+
+  const rateLimit = checkSlidingWindowRateLimit({
+    bucket: "public_lookup",
+    identifier: getRequestClientIp(request),
+    maxRequests: 20,
+    windowMs: 15 * 60 * 1000,
+  });
+  if (!rateLimit.allowed) {
+    return apiError(
+      `Too many booking lookup attempts. Please wait ${rateLimit.retryAfterSeconds} seconds before checking your reference again.`,
+      429,
+      "RATE_LIMITED",
+      { "Retry-After": String(rateLimit.retryAfterSeconds) }
+    );
+  }
 
   let rawBody: unknown;
   try {

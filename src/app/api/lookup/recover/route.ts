@@ -1,6 +1,10 @@
 import { connection, type NextRequest } from "next/server";
 import { apiError, apiOk } from "@/lib/apiResponse";
 import {
+  checkSlidingWindowRateLimit,
+  getRequestClientIp,
+} from "@/lib/rateLimit";
+import {
   classifyBookingHoldStatus,
   isAbandonedCheckoutHold,
 } from "@/lib/bookingHoldStatus";
@@ -40,6 +44,21 @@ const GENERIC_RECOVERY_NOT_FOUND_MESSAGE =
 
 export async function POST(request: NextRequest) {
   await connection();
+
+  const rateLimit = checkSlidingWindowRateLimit({
+    bucket: "public_lookup_recover",
+    identifier: getRequestClientIp(request),
+    maxRequests: 8,
+    windowMs: 15 * 60 * 1000,
+  });
+  if (!rateLimit.allowed) {
+    return apiError(
+      `Too many Reference ID recovery attempts. Please wait ${rateLimit.retryAfterSeconds} seconds or message our WhatsApp Seva Desk (+91 63555 80770).`,
+      429,
+      "RATE_LIMITED",
+      { "Retry-After": String(rateLimit.retryAfterSeconds) }
+    );
+  }
 
   let rawBody: unknown;
   try {
@@ -193,7 +212,7 @@ export async function POST(request: NextRequest) {
             clientName: client?.fullName,
             clientEmail: client?.email,
             clientPhone: client?.phoneE164,
-            paymentId: payment?.receiptNumber ?? payment?.id,
+            paymentId: payment?.receiptNumber ?? undefined,
             paymentStatus: payment?.status,
           });
 

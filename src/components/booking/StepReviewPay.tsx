@@ -164,6 +164,13 @@ export function StepReviewPay({
 
     if (!agreedToPolicy) {
       setPolicyError(true);
+      if (typeof document !== "undefined") {
+        const policyEl = document.getElementById("booking-policy-checkbox");
+        if (policyEl) {
+          policyEl.scrollIntoView({ behavior: "smooth", block: "center" });
+          policyEl.focus({ preventScroll: true });
+        }
+      }
       return;
     }
 
@@ -789,8 +796,10 @@ export function StepReviewPay({
       <div className="rounded-2xl border border-border-subtle bg-ivory p-4">
         <label className="flex min-h-[44px] cursor-pointer items-start gap-3 text-sm text-ink">
           <input
+            id="booking-policy-checkbox"
             type="checkbox"
             checked={agreedToPolicy}
+            aria-invalid={policyError}
             onChange={(e) => {
               setAgreedToPolicy(e.target.checked);
               if (e.target.checked) setPolicyError(false);

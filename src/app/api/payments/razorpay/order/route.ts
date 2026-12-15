@@ -2,6 +2,10 @@ import { randomBytes } from "node:crypto";
 import { connection, type NextRequest } from "next/server";
 import { apiError, apiOk, isValidIsoDate, sanitizeTimeZone } from "@/lib/apiResponse";
 import {
+  checkSlidingWindowRateLimit,
+  getRequestClientIp,
+} from "@/lib/rateLimit";
+import {
   createHeldBookingAndPendingPayment,
   verifyFixedSlotAvailability,
 } from "@/lib/bookingServer";
@@ -40,6 +44,21 @@ const INTAKE_BODY_KEYS = [
 
 export async function POST(request: NextRequest) {
   await connection();
+
+  const rateLimit = checkSlidingWindowRateLimit({
+    bucket: "razorpay_order_init",
+    identifier: getRequestClientIp(request),
+    maxRequests: 12,
+    windowMs: 15 * 60 * 1000,
+  });
+  if (!rateLimit.allowed) {
+    return apiError(
+      `Too many checkout initialization attempts from this connection. Please wait ${rateLimit.retryAfterSeconds} seconds before reserving a consultation slot again.`,
+      429,
+      "RATE_LIMITED",
+      { "Retry-After": String(rateLimit.retryAfterSeconds) }
+    );
+  }
 
   let rawBody: unknown;
   try {

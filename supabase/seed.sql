@@ -7,7 +7,7 @@
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
--- 1. Services Catalog (4 Fixed-Slot Consultations + Core & Representative Inquiry Offerings)
+-- 1. Services Catalog (4 Fixed-Slot Consultations + 4 Core Inquiry Services + 8 Yagnas + 9 Pujas & Paths)
 -- ----------------------------------------------------------------------------
 DELETE FROM services WHERE id = 'srv-palmistry-hastrekha';
 
@@ -147,7 +147,7 @@ VALUES
     TRUE,
     9
   ),
-  -- Representative Sacred Yagnas, Pujas & Paths (aligned 1:1 with SACRED_YAGNAS_LIST & SACRED_PUJAS_PATHS_LIST)
+  -- All 8 Sacred Yagnas (aligned 1:1 with SACRED_YAGNAS_LIST, price_inr = NULL, price_usd = NULL)
   (
     'yagna-grah-shanti',
     'grah-shanti-yagna',
@@ -197,6 +197,38 @@ VALUES
     12
   ),
   (
+    'yagna-ganesh',
+    'ganesh-yagna',
+    'Ganesh Yagna',
+    'in_person_vidhi',
+    'connect-inquiry',
+    'Obstacle-Free Auspicious Starts',
+    NULL,
+    NULL,
+    'Connect for Muhurat',
+    150,
+    '["in_person_residence", "online_video"]'::jsonb,
+    '["Ganapati Atharvashirsha & Modak Ahuti Havan", "Ideal for new beginnings, home, or business launch", "Panchang Muhurat & Samagri coordinated by desk"]'::jsonb,
+    TRUE,
+    13
+  ),
+  (
+    'yagna-vishnu',
+    'vishnu-yagna',
+    'Vishnu Yagna',
+    'in_person_vidhi',
+    'connect-inquiry',
+    'Sattvik Abundance & Prosperity',
+    NULL,
+    NULL,
+    'Connect for Muhurat',
+    180,
+    '["in_person_residence", "online_video"]'::jsonb,
+    '["Vishnu Sahasranama & Purusha Sukta Havan", "Family peace, dharmic prosperity & harmony", "On-site or live NRI video Sankalp supported"]'::jsonb,
+    TRUE,
+    14
+  ),
+  (
     'yagna-rudra',
     'rudra-yagna',
     'Rudra Yagna',
@@ -210,23 +242,120 @@ VALUES
     '["in_person_residence", "online_video"]'::jsonb,
     '["Shri Rudram chanting, Panchamrit Abhishek & Havan", "Ideal for Shravan, Mahashivratri & health prayers", "Live NRI video Sankalp available"]'::jsonb,
     TRUE,
-    13
+    15
   ),
   (
-    'puja-videsh-visa',
-    'videsh-visa-puja',
-    'Videsh Visa Puja',
-    'online_pooja',
+    'yagna-laghurudra',
+    'laghurudra-yagna',
+    'LaghuRudra Yagna',
+    'in_person_vidhi',
     'connect-inquiry',
-    'Smooth Foreign Journey Sankalp',
+    'Elevenfold Rudri Healing Chant',
     NULL,
     NULL,
     'Connect for Muhurat',
-    60,
-    '["online_video", "in_person_temple"]'::jsonb,
-    '["Focused Ganesh, Hanuman & Graha Anukulya Sankalp", "Ideal before student, work, PR or visa milestones", "Join live via video from anywhere in the world"]'::jsonb,
+    300,
+    '["in_person_residence", "online_video"]'::jsonb,
+    '["11-avarthan Shukla Yajurveda Rudrashtadhyayi Path & Havan", "Deep spiritual purification & ancestral peace", "Coordinated with Vedic pandit team via desk"]'::jsonb,
     TRUE,
-    14
+    16
+  ),
+  (
+    'yagna-satchandi',
+    'satchandi-yagna',
+    'Satchandi Yagna',
+    'in_person_vidhi',
+    'connect-inquiry',
+    'Supreme Devi Shakti Protection',
+    NULL,
+    NULL,
+    'Connect for Muhurat',
+    360,
+    '["in_person_residence", "online_video"]'::jsonb,
+    '["100-parayan Durga Saptashati Maha Yagna", "Multi-day sankalp & Dashansh Havan Vidhi", "Full arrangements finalized directly with Seva Desk"]'::jsonb,
+    TRUE,
+    17
+  ),
+  -- All 9 Sacred Pujas, Paths & Events (aligned 1:1 with SACRED_PUJAS_PATHS_LIST, price_inr = NULL, price_usd = NULL)
+  (
+    'puja-home',
+    'home-puja',
+    'Home Puja',
+    'in_person_vidhi',
+    'connect-inquiry',
+    'Calm Griha Pujan Blessings',
+    NULL,
+    NULL,
+    'Connect for Muhurat',
+    120,
+    '["in_person_residence", "online_video"]'::jsonb,
+    '["Kalash Sthapana, Ganesh-Laxmi Pujan & Havan", "Ideal for new home, milestone, or family peace", "Muhurat & Samagri checklist shared by desk"]'::jsonb,
+    TRUE,
+    18
+  ),
+  (
+    'puja-office',
+    'office-puja',
+    'Office Puja',
+    'in_person_vidhi',
+    'connect-inquiry',
+    'Workspace Clarity & Growth',
+    NULL,
+    NULL,
+    'Connect for Muhurat',
+    120,
+    '["in_person_residence", "online_video"]'::jsonb,
+    '["Ganesh, Saraswati & Shubh Labh workspace pujan", "Auspicious muhurat for office inauguration or Diwali", "Live online Sankalp supported for overseas offices"]'::jsonb,
+    TRUE,
+    19
+  ),
+  (
+    'puja-showroom',
+    'show-room-puja',
+    'Show Room Puja',
+    'in_person_vidhi',
+    'connect-inquiry',
+    'Auspicious Showroom Opening',
+    NULL,
+    NULL,
+    'Connect for Muhurat',
+    120,
+    '["in_person_residence", "online_video"]'::jsonb,
+    '["Vastu-aligned opening Pujan & Vighnaharta Sankalp", "Shubh Choghadiya & Muhurat selected by Acharya", "Full Samagri guidance provided ahead of opening"]'::jsonb,
+    TRUE,
+    20
+  ),
+  (
+    'puja-factory',
+    'factory-puja',
+    'Factory Puja',
+    'in_person_vidhi',
+    'connect-inquiry',
+    'Industrial & Machinery Protection',
+    NULL,
+    NULL,
+    'Connect for Muhurat',
+    150,
+    '["in_person_residence", "online_video"]'::jsonb,
+    '["Vishwakarma, Ayudha & Vastu Shanti factory pujan", "Team wellbeing & smooth industrial operations prayer", "Flexible site or live remote coordination"]'::jsonb,
+    TRUE,
+    21
+  ),
+  (
+    'puja-festival',
+    'festival-puja',
+    'Festival Puja',
+    'in_person_vidhi',
+    'connect-inquiry',
+    'Navratri & Diwali Vidhi',
+    NULL,
+    NULL,
+    'Connect for Muhurat',
+    120,
+    '["in_person_residence", "online_video"]'::jsonb,
+    '["Shastric Navratri Ghatasthapana, Chopda Pujan & Shivratri", "Clear Muhurat timings for India & global timezones", "Live NRI video participation available"]'::jsonb,
+    TRUE,
+    22
   ),
   (
     'path-durga-saptashati',
@@ -242,7 +371,7 @@ VALUES
     '["in_person_residence", "online_video"]'::jsonb,
     '["13-chapter Devi Mahatmyam Path with Shastric Vidhi", "Auspicious Ashtami, Navami or family sankalp timing", "Live NRI video participation supported"]'::jsonb,
     TRUE,
-    15
+    23
   ),
   (
     'path-sunderkand',
@@ -258,7 +387,7 @@ VALUES
     '["in_person_residence", "online_video"]'::jsonb,
     '["Heartfelt Shri Ramcharitmanas Sunderkand recitation", "Tuesday, Saturday & auspicious family gatherings", "Sattvik Prasad & Aarti guidance included"]'::jsonb,
     TRUE,
-    16
+    24
   ),
   (
     'puja-vaidik-marriage',
@@ -274,7 +403,23 @@ VALUES
     '["in_person_residence"]'::jsonb,
     '["Ganesh Sthapana, Kanyadaan, Hastamelap & Saptapadi", "Clear English, Gujarati & Hindi meaning for guests", "Pre-wedding Muhurat & Samagri checklist coordinated"]'::jsonb,
     TRUE,
-    17
+    25
+  ),
+  (
+    'puja-videsh-visa',
+    'videsh-visa-puja',
+    'Videsh Visa Puja',
+    'online_pooja',
+    'connect-inquiry',
+    'Smooth Foreign Journey Sankalp',
+    NULL,
+    NULL,
+    'Connect for Muhurat',
+    60,
+    '["online_video", "in_person_temple"]'::jsonb,
+    '["Focused Ganesh, Hanuman & Graha Anukulya Sankalp", "Ideal before student, work, PR or visa milestones", "Join live via video from anywhere in the world"]'::jsonb,
+    TRUE,
+    26
   )
 ON CONFLICT (id) DO UPDATE SET
   slug = EXCLUDED.slug,
@@ -375,7 +520,7 @@ VALUES
     'srv-kundli-life',
     '20000000-0000-4000-8000-000000000002',
     'online_video',
-    '2026-12-15',
+    '2026-12-27',
     '19:30',
     '19:45',
     'America/New_York',

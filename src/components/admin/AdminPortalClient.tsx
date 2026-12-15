@@ -13,7 +13,6 @@ import { BookingsManager } from "./BookingsManager";
 import { ClientDetailDrawer } from "./ClientDetailDrawer";
 import { InquiriesManager } from "./InquiriesManager";
 import { InquiryDetailDrawer } from "./InquiryDetailDrawer";
-import { MediaCuratorManager } from "./MediaCuratorManager";
 import { OverviewDashboard } from "./OverviewDashboard";
 import { PaymentsClientsManager } from "./PaymentsClientsManager";
 import { ReflectionsManager } from "./ReflectionsManager";
@@ -25,7 +24,6 @@ function parseTabParam(raw: string | null): AdminTabId {
     raw === "inquiries" ||
     raw === "schedule" ||
     raw === "content" ||
-    raw === "media" ||
     raw === "clients"
   ) {
     return raw;
@@ -114,8 +112,6 @@ export function AdminPortalClient() {
               <AvailabilityManager />
             ) : activeTab === "content" ? (
               <ReflectionsManager />
-            ) : activeTab === "media" ? (
-              <MediaCuratorManager />
             ) : (
               <PaymentsClientsManager />
             )}

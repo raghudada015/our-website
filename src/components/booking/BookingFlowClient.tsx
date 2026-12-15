@@ -236,6 +236,13 @@ export function BookingFlowClient() {
     setSelectedDateISO(dateISO);
   };
 
+  const handleSelectMode = (nextMode: DeliveryMode) => {
+    if (nextMode !== effectiveSelectedMode) {
+      setSelectedSlot(null);
+    }
+    setSelectedMode(nextMode);
+  };
+
   const handleSelectSlot = (slot: ComputedSlot) => {
     setSelectedDateISO(slot.anchorDate);
     setSelectedSlot(slot);
@@ -392,7 +399,7 @@ export function BookingFlowClient() {
                   selectedServiceId={effectiveSelectedServiceId}
                   selectedMode={effectiveSelectedMode}
                   onSelectService={handleSelectService}
-                  onSelectMode={setSelectedMode}
+                  onSelectMode={handleSelectMode}
                   nonFixedNoticeServiceTitle={nonFixedNoticeServiceTitle}
                 />
 

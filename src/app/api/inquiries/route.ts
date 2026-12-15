@@ -1,5 +1,9 @@
 import { connection, type NextRequest } from "next/server";
 import { apiError, apiOk } from "@/lib/apiResponse";
+import {
+  checkSlidingWindowRateLimit,
+  getRequestClientIp,
+} from "@/lib/rateLimit";
 import { getSupabaseAdminClient, isSupabaseConfigured } from "@/lib/supabaseServer";
 import type { ServiceInquiry } from "@/lib/types";
 import {
@@ -10,6 +14,21 @@ import {
 
 export async function POST(request: NextRequest) {
   await connection();
+
+  const rateLimit = checkSlidingWindowRateLimit({
+    bucket: "public_inquiries",
+    identifier: getRequestClientIp(request),
+    maxRequests: 8,
+    windowMs: 15 * 60 * 1000,
+  });
+  if (!rateLimit.allowed) {
+    return apiError(
+      `We have received multiple inquiry submissions from this connection. Please wait ${rateLimit.retryAfterSeconds} seconds or message our WhatsApp Seva Desk (+91 63555 80770).`,
+      429,
+      "RATE_LIMITED",
+      { "Retry-After": String(rateLimit.retryAfterSeconds) }
+    );
+  }
 
   let rawBody: unknown;
   try {

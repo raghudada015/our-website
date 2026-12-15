@@ -623,14 +623,14 @@ export function ServiceDetailClient({
                     </p>
                     {nextOpenSlot ? (
                       <div className="mt-1.5 space-y-0.5 tabular-sacred">
-                        {nextOpenSlot.localLabel ? (
-                          <p className="text-sm font-semibold text-[#1E1B18]">
-                            {nextOpenSlot.localLabel}
-                          </p>
-                        ) : null}
-                        <p className="text-xs font-medium text-[#5C534A]">
+                        <p className="text-sm font-semibold text-[#1E1B18]">
                           {nextOpenSlot.istLabel}
                         </p>
+                        {nextOpenSlot.localLabel ? (
+                          <p className="text-xs font-medium text-[#5C534A]">
+                            Local: {nextOpenSlot.localLabel}
+                          </p>
+                        ) : null}
                       </div>
                     ) : (
                       <p className="mt-1.5 text-xs font-medium text-[#5C534A]">

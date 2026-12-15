@@ -1,5 +1,9 @@
 import { connection, type NextRequest } from "next/server";
 import { apiError, apiOk, isValidIsoDate } from "@/lib/apiResponse";
+import {
+  checkSlidingWindowRateLimit,
+  getRequestClientIp,
+} from "@/lib/rateLimit";
 import { fetchGoogleCalendarBusyRanges } from "@/lib/googleCalendarServer";
 import { doesContactMatch } from "@/lib/lookupHelpers";
 import {
@@ -50,6 +54,21 @@ const GENERIC_NOT_FOUND_MESSAGE =
 
 export async function POST(request: NextRequest) {
   await connection();
+
+  const rateLimit = checkSlidingWindowRateLimit({
+    bucket: "public_lookup_reschedule",
+    identifier: getRequestClientIp(request),
+    maxRequests: 10,
+    windowMs: 15 * 60 * 1000,
+  });
+  if (!rateLimit.allowed) {
+    return apiError(
+      `Too many reschedule requests in a short window. Please wait ${rateLimit.retryAfterSeconds} seconds or reach our WhatsApp Seva Desk (+91 63555 80770).`,
+      429,
+      "RATE_LIMITED",
+      { "Retry-After": String(rateLimit.retryAfterSeconds) }
+    );
+  }
 
   let rawBody: unknown;
   try {

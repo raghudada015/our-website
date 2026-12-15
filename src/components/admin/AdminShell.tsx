@@ -12,7 +12,6 @@ export type AdminTabId =
   | "inquiries"
   | "schedule"
   | "content"
-  | "media"
   | "clients";
 
 interface AdminNavItem {
@@ -46,11 +45,6 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     id: "content",
     label: "Devotee Reviews",
     description: "Testimonials & Blessings",
-  },
-  {
-    id: "media",
-    label: "Sacred Media",
-    description: "Home & /media Video Links",
   },
   {
     id: "clients",
