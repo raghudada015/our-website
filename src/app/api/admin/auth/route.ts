@@ -4,6 +4,7 @@ import {
   createAdminSessionToken,
   getAdminCookieOptions,
   isAdminAuthenticated,
+  isCustomAdminPasscodeConfigured,
   verifyAdminPasscode,
 } from "@/lib/adminAuth";
 import { apiError, apiOk } from "@/lib/apiResponse";
@@ -59,7 +60,10 @@ function recordFailedAttempt(ip: string, now: number): void {
 export async function GET() {
   await connection();
   const authenticated = await isAdminAuthenticated();
-  return apiOk({ authenticated });
+  return apiOk({
+    authenticated,
+    customPasscode: isCustomAdminPasscodeConfigured(),
+  });
 }
 
 export async function POST(request: NextRequest) {

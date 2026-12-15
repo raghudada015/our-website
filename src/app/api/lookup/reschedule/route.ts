@@ -191,6 +191,14 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      if (domainBooking.rescheduleRequest) {
+        return apiError(
+          "A reschedule request is already pending desk review for this consultation. Please reach our WhatsApp desk for updates.",
+          409,
+          "RESCHEDULE_ALREADY_PENDING"
+        );
+      }
+
       const scheduledStartUtcMs = istDateTimeToUtc(
         row.date_iso,
         row.start_time_ist
@@ -315,6 +323,14 @@ export async function POST(request: NextRequest) {
           "Only confirmed consultations can submit a self-service reschedule request.",
           400,
           "INVALID_BOOKING_STATUS"
+        );
+      }
+
+      if (bookingMatch.rescheduleRequest) {
+        return apiError(
+          "A reschedule request is already pending desk review for this consultation. Please reach our WhatsApp desk for updates.",
+          409,
+          "RESCHEDULE_ALREADY_PENDING"
         );
       }
 

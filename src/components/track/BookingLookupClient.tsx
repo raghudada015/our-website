@@ -137,7 +137,7 @@ function ConfirmedReschedulePanel({
   if (booking.rescheduleRequest) {
     const req = booking.rescheduleRequest;
     const durationMinutes =
-      resolvedService?.durationMinutes || booking.slot.durationMinutes || 45;
+      resolvedService?.durationMinutes || booking.slot.durationMinutes || 15;
     const reqEndIST = minutesToTime(
       parseTimeToMinutes(req.requestedStartTimeIST) + durationMinutes
     );

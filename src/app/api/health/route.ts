@@ -1,4 +1,5 @@
 import { connection, NextResponse } from "next/server";
+import { isCustomAdminPasscodeConfigured } from "@/lib/adminAuth";
 import { apiOk } from "@/lib/apiResponse";
 import { getGoogleCalendarStatus } from "@/lib/googleCalendarServer";
 import { isEmailConfigured } from "@/lib/notificationsServer";
@@ -54,12 +55,6 @@ export async function GET() {
     googleCalendarMode = "local-only";
   }
 
-  const adminPasscodeVal = (
-    process.env.ADMIN_DESK_PASSCODE?.trim() ||
-    process.env.ADMIN_PASSCODE?.trim() ||
-    ""
-  ).trim();
-
   const paymentsMode = isRazorpayConfigured() ? getRazorpayKeyMode() : "demo";
   const webhookConfigured = isRazorpayWebhookConfigured();
 
@@ -69,7 +64,7 @@ export async function GET() {
     paymentsMode,
     webhookConfigured,
     email: isEmailConfigured(),
-    adminPasscodeCustom: Boolean(adminPasscodeVal && adminPasscodeVal !== "1080"),
+    adminPasscodeCustom: isCustomAdminPasscodeConfigured(),
     googleCalendarMode,
   };
 

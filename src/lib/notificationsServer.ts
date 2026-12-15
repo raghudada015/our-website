@@ -24,7 +24,7 @@ export interface EmailSendResult {
 const WHATSAPP_DESK_URL = "https://wa.me/916355580770";
 
 const MODE_LABELS: Record<DeliveryMode, string> = {
-  online_video: "Online Video (Zoom / WhatsApp Video)",
+  online_video: "Online Video (Google Meet / WhatsApp Video)",
   online_audio: "Online Audio Consultation",
   in_person_temple: "In-Person Consultation",
   in_person_residence: "In-Person Residence / Site Visit",

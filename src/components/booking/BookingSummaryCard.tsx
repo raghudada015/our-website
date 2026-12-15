@@ -17,7 +17,7 @@ interface BookingSummaryCardProps {
 }
 
 const MODE_LABELS: Record<DeliveryMode, string> = {
-  online_video: "Online Video (Zoom / WhatsApp)",
+  online_video: "Online Video (Google Meet / WhatsApp)",
   online_audio: "Online Audio Call",
   in_person_temple: "In-Person Consultation",
   in_person_residence: "In-Person Residence / Site Visit",
@@ -91,13 +91,23 @@ export function BookingSummaryCard({
         </div>
       </dl>
 
-      <div className="mt-5 flex items-baseline justify-between border-t border-border-subtle pt-4">
-        <span className="text-xs font-semibold uppercase tracking-wider text-umber">
-          Consultation Fee
-        </span>
-        <span className="font-display text-2xl font-semibold text-kumkum">
-          {feeDisplay}
-        </span>
+      <div className="mt-5 border-t border-border-subtle pt-4">
+        <div className="flex items-baseline justify-between">
+          <span className="text-xs font-semibold uppercase tracking-wider text-umber">
+            Consultation Fee
+          </span>
+          <span className="font-display text-2xl font-semibold text-kumkum">
+            {feeDisplay}
+          </span>
+        </div>
+        {selectedService && currency === "GBP" ? (
+          <p className="mt-1.5 text-right text-[11px] font-medium text-umber">
+            International Razorpay checkout settles in{" "}
+            <strong className="font-semibold text-ink">
+              USD ({formatServicePriceLabel(selectedService, "USD")})
+            </strong>
+          </p>
+        ) : null}
       </div>
 
       <ul className="mt-5 space-y-1.5 border-t border-border-subtle pt-4 text-xs text-umber">

@@ -96,7 +96,7 @@ export const FAQ_ITEMS: ReadonlyArray<FaqItem> = [
     question:
       "How does a Live NRI E-Pooja work when our family lives abroad and the ceremony is performed in India?",
     answer:
-      "Once your Muhurat and Sankalp details are finalized with our Seva Desk, Pujya Shree Raghu Dada prepares the Kalash, altar, and pure Samagri in India. At your confirmed time, your family joins live over Zoom or WhatsApp Video from the USA, UK, Canada, UAE, Australia, or elsewhere as your Gotra, Nakshatra, and family names are recited in the Vedic Sankalpam.",
+      "Once your Muhurat and Sankalp details are finalized with our Seva Desk, Pujya Shree Raghu Dada prepares the Kalash, altar, and pure Samagri in India. At your confirmed time, your family joins live over Google Meet or WhatsApp Video from the USA, UK, Canada, UAE, Australia, or elsewhere as your Gotra, Nakshatra, and family names are recited in the Vedic Sankalpam.",
     prepTip:
       "Keep a small lit ghee diya, fresh flowers, and a quiet corner ready at home during the live video Sankalp and concluding Aarti.",
   },

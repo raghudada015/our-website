@@ -32,7 +32,7 @@ export type SacredVoucherCardProps =
     };
 
 const MODE_LABELS: Record<DeliveryMode, string> = {
-  online_video: "Online Video (Zoom / WhatsApp)",
+  online_video: "Online Video (Google Meet / WhatsApp)",
   online_audio: "Online Audio Consultation",
   in_person_temple: "In-Person Consultation",
   in_person_residence: "In-Person Residence / Site Visit",

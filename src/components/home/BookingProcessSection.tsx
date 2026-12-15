@@ -104,7 +104,7 @@ const BOOKING_STEPS = [
   {
     number: "03",
     title: "1-on-1 Video Call & Sattvik Guidance",
-    caption: "Calm clarity via Zoom, call, or temple.",
+    caption: "Calm clarity via Google Meet, call, or temple.",
     icon: (
       <svg
         viewBox="0 0 28 28"

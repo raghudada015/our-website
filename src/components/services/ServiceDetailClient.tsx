@@ -154,7 +154,7 @@ export function ServiceDetailClient({
   } = useAppStore();
   const { timeZone, clientSessionTimestamp, setCurrency } = usePreferences();
 
-  const handleCurrencyChange = (nextCurrency: "INR" | "USD") => {
+  const handleCurrencyChange = (nextCurrency: "INR" | "USD" | "GBP") => {
     setPreferredCurrency(nextCurrency);
     setCurrency(nextCurrency);
   };
@@ -315,14 +315,26 @@ export function ServiceDetailClient({
                       <button
                         type="button"
                         onClick={() => handleCurrencyChange("USD")}
-                        aria-pressed={preferredCurrency !== "INR"}
+                        aria-pressed={preferredCurrency === "USD"}
                         className={`cursor-pointer rounded-full px-3 py-1 transition-colors ${
-                          preferredCurrency !== "INR"
+                          preferredCurrency === "USD"
                             ? "bg-[#9E3B24] text-[#FAF6F0]"
                             : "text-[#D8CBB8] hover:text-[#FAF6F0]"
                         }`}
                       >
                         NRI $
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCurrencyChange("GBP")}
+                        aria-pressed={preferredCurrency === "GBP"}
+                        className={`cursor-pointer rounded-full px-3 py-1 transition-colors ${
+                          preferredCurrency === "GBP"
+                            ? "bg-[#9E3B24] text-[#FAF6F0]"
+                            : "text-[#D8CBB8] hover:text-[#FAF6F0]"
+                        }`}
+                      >
+                        UK £
                       </button>
                     </div>
 
@@ -332,7 +344,9 @@ export function ServiceDetailClient({
                     <p className="text-xs font-medium tabular-sacred text-[#E8C973]">
                       {preferredCurrency === "INR"
                         ? `Overseas NRI: ${inrOrUsdOther}`
-                        : `India Fee: ${inrOrUsdOther}`}
+                        : preferredCurrency === "GBP"
+                          ? `Checkout settles in ${formatServicePriceLabel(liveService, "USD")} USD`
+                          : `India Fee: ${inrOrUsdOther}`}
                     </p>
                   </div>
                 ) : (

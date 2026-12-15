@@ -262,7 +262,7 @@ function formatDeliveryModesLabel(modes: DeliveryMode[]): string {
     return "Online Video / In-Person";
   }
   if (hasOnline) {
-    return "Online Video (Zoom / Google Meet)";
+    return "Online Video (Google Meet / WhatsApp)";
   }
   return "In-Person Session";
 }

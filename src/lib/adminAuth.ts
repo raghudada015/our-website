@@ -12,6 +12,18 @@ function getExpectedPasscode(): string {
   );
 }
 
+/**
+ * Returns true when an environment passcode other than the default demo PIN ("1080") is active.
+ */
+export function isCustomAdminPasscodeConfigured(): boolean {
+  const configured = (
+    process.env.ADMIN_DESK_PASSCODE?.trim() ||
+    process.env.ADMIN_PASSCODE?.trim() ||
+    ""
+  ).trim();
+  return Boolean(configured && configured !== "1080");
+}
+
 function getSigningSecret(): string {
   return (
     process.env.ADMIN_SESSION_SECRET?.trim() ||

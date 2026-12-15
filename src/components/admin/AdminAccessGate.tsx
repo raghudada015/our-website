@@ -21,6 +21,7 @@ export function AdminAccessGate({ children }: AdminAccessGateProps) {
   const { syncAdminStateFromServer } = useAppStore();
 
   const [authStatus, setAuthStatus] = useState<AuthGateStatus>("checking");
+  const [customPasscode, setCustomPasscode] = useState(true);
   const [pin, setPin] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,10 +34,18 @@ export function AdminAccessGate({ children }: AdminAccessGateProps) {
       try {
         const res = await fetch("/api/admin/auth", { cache: "no-store" });
         const json = res.ok
-          ? ((await res.json()) as { ok?: boolean; authenticated?: boolean })
+          ? ((await res.json()) as {
+              ok?: boolean;
+              authenticated?: boolean;
+              customPasscode?: boolean;
+            })
           : null;
 
         if (cancelled) return;
+
+        if (typeof json?.customPasscode === "boolean") {
+          setCustomPasscode(json.customPasscode);
+        }
 
         if (json?.ok && json.authenticated) {
           await syncAdminStateFromServer();
@@ -150,9 +159,11 @@ export function AdminAccessGate({ children }: AdminAccessGateProps) {
             <input
               id="admin-desk-pin"
               type="password"
-              inputMode="numeric"
+              inputMode={customPasscode ? "text" : "numeric"}
               autoComplete="one-time-code"
-              placeholder="Enter Desk PIN"
+              placeholder={
+                customPasscode ? "Enter Authorized Passcode" : "Enter Desk PIN"
+              }
               value={pin}
               onChange={(event) => {
                 setPin(event.target.value);
@@ -163,7 +174,9 @@ export function AdminAccessGate({ children }: AdminAccessGateProps) {
                 error ? "border-kumkum" : "border-border-strong"
               }`}
             />
-            <p className="mt-1.5 text-xs text-umber">Demo Desk PIN: 1080</p>
+            {!customPasscode ? (
+              <p className="mt-1.5 text-xs text-umber">Demo Desk PIN: 1080</p>
+            ) : null}
             {error ? (
               <p className="mt-1.5 text-xs font-medium text-kumkum">{error}</p>
             ) : null}

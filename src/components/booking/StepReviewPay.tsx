@@ -150,9 +150,13 @@ export function StepReviewPay({
   }, []);
 
   const isIndiaRegion = currency === "INR";
+  const isGbpDisplay = currency === "GBP";
   const checkoutCurrency: "INR" | "USD" = isIndiaRegion ? "INR" : "USD";
   const isVastuService = service.category === "muhurat_vastu";
   const formattedFee = formatServicePriceLabel(service, checkoutCurrency);
+  const gbpReferenceFee = isGbpDisplay
+    ? formatServicePriceLabel(service, "GBP")
+    : null;
   const activePaymentMethod = isIndiaRegion ? inrMethod : usdMethod;
 
   const handleConfirmAndPay = async () => {
@@ -276,10 +280,13 @@ export function StepReviewPay({
         } else {
           setCheckoutFeedback({
             kind: "slot_conflict",
-            title: "Slot Unavailable",
+            title:
+              orderJson.code === "SLOT_CONFLICT" || orderRes.status === 409
+                ? "Slot Unavailable"
+                : "Checkout Initialization Issue",
             message:
               orderJson.error ||
-              "This sacred slot is no longer available. Please select another time.",
+              "Unable to reserve your consultation slot right now. Please try again or pick another time.",
           });
         }
         setIsSubmitting(false);
@@ -619,7 +626,11 @@ export function StepReviewPay({
             <p className="mt-0.5 text-xs text-umber sm:text-sm">
               Track:{" "}
               <strong className="font-semibold text-ink">
-                {isIndiaRegion ? "India (₹ INR)" : "Overseas NRI ($ USD)"}
+                {isIndiaRegion
+                  ? "India (₹ INR)"
+                  : isGbpDisplay
+                    ? `Overseas NRI (${gbpReferenceFee} GBP ref • Billed USD)`
+                    : "Overseas NRI ($ USD)"}
               </strong>{" "}
               • Total:{" "}
               <strong className="font-display text-lg font-bold tabular-sacred text-[#9E3B24]">
@@ -667,6 +678,23 @@ export function StepReviewPay({
           aria-label="Payment method options"
           className="mt-4 space-y-3"
         >
+          {isGbpDisplay && gbpReferenceFee ? (
+            <div
+              role="note"
+              className="rounded-xl border border-[#C59B27]/55 bg-[#FBF3DC] px-4 py-2.5 text-xs leading-relaxed text-[#5C4E44]"
+            >
+              <strong className="font-semibold text-[#1E1B18]">
+                UK Display Currency ({gbpReferenceFee} GBP):
+              </strong>{" "}
+              Razorpay international checkout settles securely in USD (
+              <strong className="font-semibold text-[#1E1B18]">
+                {formattedFee}
+              </strong>
+              ), or switch to{" "}
+              <strong className="font-semibold text-[#1E1B18]">India (₹)</strong>{" "}
+              for Indian cards &amp; UPI.
+            </div>
+          ) : null}
           {(currency === "INR" ? INR_METHODS : USD_METHODS).map((option) => {
             const isSelected = activePaymentMethod === option.id;
             return (

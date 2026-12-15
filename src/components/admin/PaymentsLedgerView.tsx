@@ -948,7 +948,7 @@ export function PaymentsLedgerView() {
                                     onChange={(e) =>
                                       setMethodDraft(e.target.value)
                                     }
-                                    className="min-h-[44px] border border-border-subtle bg-[#FAF6F0] px-3 text-sm text-ink focus:border-kumkum focus:outline-none"
+                                    className="min-h-[44px] border border-border-subtle bg-[#FAF6F0] px-3 text-base text-ink focus:border-kumkum focus:outline-none sm:text-sm"
                                   >
                                     <option value="Desk / UPI Transfer">
                                       Desk / UPI Transfer
@@ -963,7 +963,7 @@ export function PaymentsLedgerView() {
                                     value={utrDraft}
                                     onChange={(e) => setUtrDraft(e.target.value)}
                                     placeholder="Optional UTR / Receipt Ref"
-                                    className="min-h-[44px] w-56 border border-border-subtle bg-[#FAF6F0] px-3 text-sm text-ink focus:border-kumkum focus:outline-none"
+                                    className="min-h-[44px] w-56 border border-border-subtle bg-[#FAF6F0] px-3 text-base text-ink focus:border-kumkum focus:outline-none sm:text-sm"
                                   />
                                 </div>
 
@@ -998,7 +998,7 @@ export function PaymentsLedgerView() {
                                     value={utrDraft}
                                     onChange={(e) => setUtrDraft(e.target.value)}
                                     placeholder="Optional refund UTR / note"
-                                    className="min-h-[44px] w-56 border border-border-subtle bg-[#FAF6F0] px-3 text-sm text-ink focus:border-kumkum focus:outline-none"
+                                    className="min-h-[44px] w-56 border border-border-subtle bg-[#FAF6F0] px-3 text-base text-ink focus:border-kumkum focus:outline-none sm:text-sm"
                                   />
                                 </div>
 

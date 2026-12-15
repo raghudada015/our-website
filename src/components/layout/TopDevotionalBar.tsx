@@ -92,7 +92,7 @@ export function TopDevotionalBar() {
                   strokeWidth="1.1"
                 />
               </svg>
-              <span>$ USD</span>
+              <span>{activeCurrency === "GBP" ? "£ GBP" : "$ USD"}</span>
             </button>
           </div>
         </div>

@@ -31,7 +31,7 @@ const DELIVERY_MODE_META: Record<
   { title: string; guidance: string }
 > = {
   online_video: {
-    title: "Online Video (Zoom / WhatsApp Video)",
+    title: "Online Video (Google Meet / WhatsApp Video)",
     guidance: "Recommended worldwide • Private 1-on-1 call",
   },
   online_audio: {
@@ -67,7 +67,8 @@ export function StepServiceSelect({
   const { timezoneShort, setCurrency: setPrefCurrency } = usePreferences();
 
   const isIndiaRegion = currency === "INR";
-  const displayCurrency: "INR" | "USD" = isIndiaRegion ? "INR" : "USD";
+  const isGbpDisplay = currency === "GBP";
+  const displayCurrency = currency;
 
   const handleRegionCurrencyPick = (nextCurrency: "INR" | "USD") => {
     setCurrency(nextCurrency);
@@ -87,6 +88,7 @@ export function StepServiceSelect({
     secondaryServices,
     inrFeeRange,
     usdFeeRange,
+    gbpFeeRange,
     secondaryFeeLabel,
   } = useMemo(() => {
     const partitioned = getFlagshipServices(fixedSlotServices);
@@ -95,6 +97,7 @@ export function StepServiceSelect({
       secondaryServices: partitioned.secondaryList,
       inrFeeRange: getConsultationFeeRangeLabel(fixedSlotServices, "INR"),
       usdFeeRange: getConsultationFeeRangeLabel(fixedSlotServices, "USD"),
+      gbpFeeRange: getConsultationFeeRangeLabel(fixedSlotServices, "GBP"),
       secondaryFeeLabel: getConsultationFeeRangeLabel(
         partitioned.secondaryList,
         displayCurrency
@@ -140,7 +143,9 @@ export function StepServiceSelect({
           <p className="mt-1 text-xs text-[#D8CBB8] sm:text-sm">
             {isIndiaRegion
               ? `India Residents${inrFeeRange ? ` • INR ${inrFeeRange}` : ""} • Timezone: ${timezoneShort}`
-              : `Overseas NRI${usdFeeRange ? ` • USD ${usdFeeRange}` : ""} • Auto-syncs to ${timezoneShort}`}
+              : isGbpDisplay
+                ? `UK GBP Preview${gbpFeeRange ? ` (${gbpFeeRange})` : ""} • Razorpay checkout settles in USD${usdFeeRange ? ` (${usdFeeRange})` : ""}`
+                : `Overseas NRI${usdFeeRange ? ` • USD ${usdFeeRange}` : ""} • Auto-syncs to ${timezoneShort}`}
           </p>
         </div>
 

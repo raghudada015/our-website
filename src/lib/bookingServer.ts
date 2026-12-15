@@ -146,9 +146,24 @@ function computeDurationMinutesFromIST(
   );
 }
 
+function isMissingHoldSchemaError(
+  error: { code?: string | null; message?: string | null } | null | undefined
+): boolean {
+  if (!error) return false;
+  const code = String(error.code ?? "");
+  const msg = String(error.message ?? "");
+  return (
+    code === "42703" ||
+    code === "PGRST204" ||
+    code === "23514" ||
+    /hold_expires_at|razorpay_order_id|bookings_status_check|schema cache/i.test(msg)
+  );
+}
+
 /**
  * Releases any expired slot holds (`status = 'held'` AND `hold_expires_at < NOW()`)
  * back to `cancelled`, and marks any linked `pending` payment records as `failed`.
+ * Falls back cleanly via `payments` timestamps when pre-migration DBs lack `hold_expires_at`.
  */
 export async function releaseExpiredSlotHolds(
   supabase: SupabaseClient
@@ -166,10 +181,53 @@ export async function releaseExpiredSlotHolds(
     .select("id");
 
   if (releaseError) {
-    // Gracefully skip if schema.sql hold_expires_at migration hasn't run yet
-    if (/hold_expires_at/i.test(releaseError.message ?? "")) {
+    if (isMissingHoldSchemaError(releaseError)) {
+      const cutoffIso = new Date(
+        Date.now() - SLOT_HOLD_DURATION_MINUTES * 60_000
+      ).toISOString();
+
+      const { data: stalePayments } = await supabase
+        .from("payments")
+        .select("id, booking_id")
+        .eq("status", "pending")
+        .eq("provider", "razorpay")
+        .lt("created_at", cutoffIso);
+
+      const staleList = (stalePayments ?? []) as Array<{
+        id: string;
+        booking_id: string;
+      }>;
+      if (staleList.length === 0) {
+        return;
+      }
+
+      const staleBookingIds = staleList.map((row) => row.booking_id);
+      const { data: releasedPending } = await supabase
+        .from("bookings")
+        .update({
+          status: "cancelled",
+          updated_at: nowIso,
+        })
+        .in("id", staleBookingIds)
+        .eq("status", "pending")
+        .select("id");
+
+      const confirmedCancelledIds = new Set(
+        ((releasedPending ?? []) as Array<{ id?: string }>)
+          .map((r) => r.id)
+          .filter((id): id is string => Boolean(id))
+      );
+
+      if (confirmedCancelledIds.size > 0) {
+        await supabase
+          .from("payments")
+          .update({ status: "failed" })
+          .in("booking_id", Array.from(confirmedCancelledIds))
+          .eq("status", "pending");
+      }
       return;
     }
+
     console.error("releaseExpiredSlotHolds booking update error:", releaseError);
     return;
   }
@@ -975,7 +1033,7 @@ async function insertFreshConfirmedBookingAndPayment(params: {
   const bookingRef = generateBookingRef();
   const paymentRef = generatePaymentRef();
 
-  const bookingInsert = await supabase
+  let bookingInsert = await supabase
     .from("bookings")
     .insert({
       booking_ref: bookingRef,
@@ -996,6 +1054,28 @@ async function insertFreshConfirmedBookingAndPayment(params: {
     })
     .select("id, created_at, updated_at")
     .single();
+
+  if (bookingInsert.error && isMissingHoldSchemaError(bookingInsert.error)) {
+    bookingInsert = await supabase
+      .from("bookings")
+      .insert({
+        booking_ref: bookingRef,
+        service_id: service.id,
+        client_id: clientRes.clientId,
+        consultation_mode: input.consultationMode,
+        date_iso: input.dateISO,
+        start_time_ist: input.startTimeIST,
+        end_time_ist: endTimeIST,
+        visitor_timezone: input.visitorTimeZone,
+        status: "confirmed",
+        currency: input.currency,
+        amount: amountMajor,
+        intake_data: input.intakeData,
+        pandit_notes: null,
+      })
+      .select("id, created_at, updated_at")
+      .single();
+  }
 
   if (bookingInsert.error) {
     if (bookingInsert.error.code === "23505") {
@@ -1132,7 +1212,7 @@ export async function createHeldBookingAndPendingPayment(params: {
 
   const { service, endTimeIST, amountMajor } = slotCheck;
 
-  const bookingInsert = await supabase
+  let bookingInsert = await supabase
     .from("bookings")
     .insert({
       booking_ref: bookingRef,
@@ -1153,6 +1233,29 @@ export async function createHeldBookingAndPendingPayment(params: {
     })
     .select("id")
     .single();
+
+  // Backwards-compatible fallback when live DB hasn't run hold_expires_at / held CHECK migration
+  if (bookingInsert.error && isMissingHoldSchemaError(bookingInsert.error)) {
+    bookingInsert = await supabase
+      .from("bookings")
+      .insert({
+        booking_ref: bookingRef,
+        service_id: service.id,
+        client_id: clientRes.clientId,
+        consultation_mode: input.consultationMode,
+        date_iso: input.dateISO,
+        start_time_ist: input.startTimeIST,
+        end_time_ist: endTimeIST,
+        visitor_timezone: input.visitorTimeZone,
+        status: "pending",
+        currency: input.currency,
+        amount: amountMajor,
+        intake_data: input.intakeData,
+        pandit_notes: null,
+      })
+      .select("id")
+      .single();
+  }
 
   if (bookingInsert.error) {
     if (bookingInsert.error.code === "23505") {
@@ -1265,7 +1368,12 @@ export async function markHeldBookingPaymentFailed(params: {
       .eq("status", "pending");
   }
 
-  if (bundle.bookingRow.status !== "held") {
+  const isPendingCheckoutHold =
+    bundle.bookingRow.status === "held" ||
+    (bundle.bookingRow.status === "pending" &&
+      (!bundle.paymentRow || bundle.paymentRow.status !== "paid"));
+
+  if (!isPendingCheckoutHold) {
     return { source: "supabase", released: false, bookingId };
   }
 
@@ -1273,7 +1381,7 @@ export async function markHeldBookingPaymentFailed(params: {
     .from("bookings")
     .update({ status: "cancelled", updated_at: new Date().toISOString() })
     .eq("id", bookingId)
-    .eq("status", "held");
+    .in("status", ["held", "pending"]);
 
   if (cancelError) {
     console.error("markHeldBookingPaymentFailed update error:", cancelError);
@@ -1335,22 +1443,46 @@ export async function findBookingRowByOrderId(
     .limit(1)
     .maybeSingle();
 
-  if (error || !data) return null;
-  return data as {
-    id: string;
-    booking_ref: string;
-    service_id: string;
-    date_iso: string;
-    start_time_ist: string;
-    currency: string;
-    amount: number;
-    status: string;
-    client_id: string;
-    google_event_id: string | null;
-    meeting_url: string | null;
-    created_at: string;
-    updated_at: string;
-  };
+  if (!error && data) {
+    return data as {
+      id: string;
+      booking_ref: string;
+      service_id: string;
+      date_iso: string;
+      start_time_ist: string;
+      currency: string;
+      amount: number;
+      status: string;
+      client_id: string;
+      google_event_id: string | null;
+      meeting_url: string | null;
+      created_at: string;
+      updated_at: string;
+    };
+  }
+
+  // Fallback via payments.provider_order_id when pre-migration DBs lack bookings.razorpay_order_id
+  const bundle = await fetchOrderPaymentBundle(supabase, razorpayOrderId);
+  if (bundle?.bookingRow) {
+    const b = bundle.bookingRow;
+    return {
+      id: b.id,
+      booking_ref: b.booking_ref,
+      service_id: b.service_id,
+      date_iso: b.date_iso,
+      start_time_ist: b.start_time_ist,
+      currency: b.currency,
+      amount: b.amount,
+      status: b.status,
+      client_id: b.client_id,
+      google_event_id: b.google_event_id ?? null,
+      meeting_url: b.meeting_url ?? null,
+      created_at: b.created_at,
+      updated_at: b.updated_at,
+    };
+  }
+
+  return null;
 }
 
 async function fetchHydratedConfirmedResult(params: {
@@ -1541,13 +1673,27 @@ export async function finalizeHeldBookingPayment(
       bookingUpdate.intake_data = params.input.intakeData;
     }
 
-    const { data: promotedBooking, error: promoteError } = await supabase
+    let { data: promotedBooking, error: promoteError } = await supabase
       .from("bookings")
       .update(bookingUpdate)
       .eq("id", bookingRow.id)
       .in("status", ["held", "pending", "cancelled"])
       .select("*")
       .maybeSingle();
+
+    if (promoteError && isMissingHoldSchemaError(promoteError)) {
+      const legacyUpdate = { ...bookingUpdate };
+      delete legacyUpdate.hold_expires_at;
+      const retryPromote = await supabase
+        .from("bookings")
+        .update(legacyUpdate)
+        .eq("id", bookingRow.id)
+        .in("status", ["pending", "cancelled"])
+        .select("*")
+        .maybeSingle();
+      promotedBooking = retryPromote.data;
+      promoteError = retryPromote.error;
+    }
 
     if (promoteError) {
       if (promoteError.code === "23505") {
