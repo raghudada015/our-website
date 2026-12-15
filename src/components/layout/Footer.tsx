@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import {
   SocialBrandIcon,
@@ -216,12 +217,33 @@ export function Footer() {
             </span>
           </div>
 
-          <Link
-            href="/admin"
-            className="text-xs font-medium text-[#CFC1AF]/80 underline-offset-4 transition-colors hover:text-[#E5C158] hover:underline"
-          >
-            Admin Portal
-          </Link>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+            <div className="inline-flex items-center gap-2">
+              <span className="text-[11px] font-medium text-[#CFC1AF]/85">
+                Designed &amp; Built by
+              </span>
+              <span className="inline-flex items-center rounded-full border border-[#C59B27]/45 bg-[#FAF6F0] px-2.5 py-1 shadow-[var(--shadow-subtle)]">
+                <Image
+                  src="/WEBIOX_icon+name1-removebg-preview.png"
+                  alt="Webiox Digital Solutions"
+                  width={132}
+                  height={34}
+                  className="h-4.5 w-auto object-contain sm:h-5"
+                />
+              </span>
+            </div>
+
+            <span aria-hidden="true" className="hidden text-[#C59B27]/45 sm:inline">
+              •
+            </span>
+
+            <Link
+              href="/admin"
+              className="text-xs font-medium text-[#CFC1AF]/80 underline-offset-4 transition-colors hover:text-[#E5C158] hover:underline"
+            >
+              Admin Portal
+            </Link>
+          </div>
         </div>
       </div>
     </footer>
