@@ -4,8 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
 import {
   fireCapacitorDeskNotification,
+  getCapacitorNotificationStatus,
   initCapacitorAdminShell,
   isCapacitorNativeApp,
+  requestCapacitorNotificationPermission,
+  type NativeNotificationState,
 } from "@/lib/capacitorAdminBridge";
 import { formatMoney } from "@/lib/currency";
 import {
@@ -76,7 +79,10 @@ function formatIstNow(): string {
   }).format(new Date());
 }
 
-function buildQuickWhatsAppLink(phone: string | undefined, text: string): string | null {
+function buildQuickWhatsAppLink(
+  phone: string | undefined,
+  text: string
+): string | null {
   const digits = (phone ?? "").replace(/\D/g, "");
   if (digits.length < 8) return null;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
@@ -104,18 +110,30 @@ export function AdminLiveAlertsBar({
   const [notifPermission, setNotifPermission] = useState<
     NotificationPermission | "unsupported"
   >("unsupported");
+  const [nativeNotifState, setNativeNotifState] =
+    useState<NativeNotificationState>("unavailable");
   const [lastSyncedLabel, setLastSyncedLabel] = useState<string>("");
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isCapacitorNative, setIsCapacitorNative] = useState(false);
+  const [isStandaloneInstalled, setIsStandaloneInstalled] = useState(false);
   const [installPromptEvent, setInstallPromptEvent] =
     useState<BeforeInstallPromptEvent | null>(null);
-  const [isStandaloneInstalled, setIsStandaloneInstalled] = useState(false);
+  const [notifOffPopupDismissed, setNotifOffPopupDismissed] = useState(false);
+  const [notifSettingsHint, setNotifSettingsHint] = useState<string | null>(
+    null
+  );
 
   const baselineCapturedRef = useRef(false);
   const seenBookingIdsRef = useRef<Set<string>>(new Set());
   const seenInquiryIdsRef = useRef<Set<string>>(new Set());
   const seenReflectionIdsRef = useRef<Set<string>>(new Set());
   const soundEnabledRef = useRef(soundEnabled);
+
+  const isInstalledAdminApp = isCapacitorNative || isStandaloneInstalled;
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
 
   useEffect(() => {
     const t = window.setTimeout(() => {
@@ -126,23 +144,40 @@ export function AdminLiveAlertsBar({
       } catch {
         // Ignore storage errors.
       }
-      if ("Notification" in window) {
-        setNotifPermission(Notification.permission);
-      }
-      if (isCapacitorNativeApp()) {
-        setIsCapacitorNative(true);
-        void initCapacitorAdminShell();
-      } else if (
-        window.matchMedia?.("(display-mode: standalone)").matches ||
-        (window.navigator as unknown as { standalone?: boolean }).standalone
-      ) {
-        setIsStandaloneInstalled(true);
-      }
 
       if ("serviceWorker" in navigator) {
         void navigator.serviceWorker
           .register("/admin-sw.js", { scope: "/admin" })
           .catch(() => undefined);
+      }
+
+      if (isCapacitorNativeApp()) {
+        setIsCapacitorNative(true);
+        void initCapacitorAdminShell().then((permState) => {
+          setNativeNotifState(permState);
+        });
+        return;
+      }
+
+      const standalone =
+        window.matchMedia?.("(display-mode: standalone)").matches ||
+        Boolean(
+          (window.navigator as unknown as { standalone?: boolean }).standalone
+        );
+
+      if (standalone) {
+        setIsStandaloneInstalled(true);
+        if ("Notification" in window) {
+          const currentPerm = Notification.permission;
+          setNotifPermission(currentPerm);
+          if (currentPerm === "default") {
+            void Notification.requestPermission()
+              .then((nextPerm) => {
+                setNotifPermission(nextPerm);
+              })
+              .catch(() => undefined);
+          }
+        }
       }
     }, 0);
 
@@ -183,10 +218,6 @@ export function AdminLiveAlertsBar({
     }
   };
 
-  useEffect(() => {
-    soundEnabledRef.current = soundEnabled;
-  }, [soundEnabled]);
-
   const handleToggleSound = () => {
     setSoundEnabled((prev) => {
       const next = !prev;
@@ -200,22 +231,55 @@ export function AdminLiveAlertsBar({
     });
   };
 
-  const handleEnableBrowserPopups = async () => {
+  const handleTurnOnNotifications = async () => {
+    setNotifSettingsHint(null);
+
+    if (!soundEnabled) {
+      setSoundEnabled(true);
+      try {
+        window.localStorage.setItem(SOUND_PREF_KEY, "on");
+      } catch {
+        // Ignore storage errors.
+      }
+    }
+
+    if (isCapacitorNative) {
+      const status = await requestCapacitorNotificationPermission();
+      setNativeNotifState(status);
+      if (status === "granted") {
+        playSacredAlertChime();
+        setNotifOffPopupDismissed(false);
+        return;
+      }
+      setNotifSettingsHint(
+        "Notifications are blocked at the phone level. Open Phone Settings → Apps → Raghu Dada Seva Desk → Notifications → Turn ON."
+      );
+      return;
+    }
+
     if (typeof window === "undefined" || !("Notification" in window)) {
       setNotifPermission("unsupported");
       return;
     }
+
     try {
-      const permission = await Notification.requestPermission();
-      setNotifPermission(permission);
-      if (permission === "granted") {
-        if (soundEnabledRef.current) playSacredAlertChime();
+      const perm = await Notification.requestPermission();
+      setNotifPermission(perm);
+      if (perm === "granted") {
+        playSacredAlertChime();
         new Notification("Pujya Shree Raghu Dada — Seva Desk Active", {
-          body: "You will now receive instant alerts whenever a client books a consultation or submits an inquiry.",
+          body: "Automatic consultation & inquiry notifications are now ON.",
         });
+        setNotifOffPopupDismissed(false);
+        return;
       }
+      setNotifSettingsHint(
+        "Browser/App notifications are blocked in site permissions. Tap the lock/site icon → Permissions → Notifications → Allow."
+      );
     } catch {
-      // Ignore permission rejection errors.
+      setNotifSettingsHint(
+        "Unable to prompt automatically. Please enable Notifications for this app in your device Settings."
+      );
     }
   };
 
@@ -226,25 +290,19 @@ export function AdminLiveAlertsBar({
     setIsRefreshing(false);
   }, [syncAdminStateFromServer]);
 
-  // Background live poll every 15s + tab focus refresh
+  // Installed Admin App ONLY: background automatic 15s polling + OS permission re-check on focus
   useEffect(() => {
     const initTimer = window.setTimeout(() => {
       setLastSyncedLabel(formatIstNow());
     }, 0);
 
-    const pollInterval = window.setInterval(() => {
-      if (
-        typeof document !== "undefined" &&
-        document.visibilityState === "hidden"
-      ) {
-        return;
-      }
-      void syncAdminStateFromServer().then(() => {
-        setLastSyncedLabel(formatIstNow());
-      });
-    }, POLL_INTERVAL_MS);
+    if (!isInstalledAdminApp) {
+      return () => {
+        window.clearTimeout(initTimer);
+      };
+    }
 
-    const onFocusOrVisible = () => {
+    const syncPermissionsAndState = () => {
       if (
         typeof document !== "undefined" &&
         document.visibilityState === "hidden"
@@ -254,22 +312,33 @@ export function AdminLiveAlertsBar({
       void syncAdminStateFromServer().then(() => {
         setLastSyncedLabel(formatIstNow());
       });
+      if (isCapacitorNative) {
+        void getCapacitorNotificationStatus().then((status) => {
+          setNativeNotifState(status);
+        });
+      } else if (typeof window !== "undefined" && "Notification" in window) {
+        setNotifPermission(Notification.permission);
+      }
     };
 
-    window.addEventListener("focus", onFocusOrVisible);
-    document.addEventListener("visibilitychange", onFocusOrVisible);
+    const pollInterval = window.setInterval(
+      syncPermissionsAndState,
+      POLL_INTERVAL_MS
+    );
+    window.addEventListener("focus", syncPermissionsAndState);
+    document.addEventListener("visibilitychange", syncPermissionsAndState);
 
     return () => {
       window.clearTimeout(initTimer);
       window.clearInterval(pollInterval);
-      window.removeEventListener("focus", onFocusOrVisible);
-      document.removeEventListener("visibilitychange", onFocusOrVisible);
+      window.removeEventListener("focus", syncPermissionsAndState);
+      document.removeEventListener("visibilitychange", syncPermissionsAndState);
     };
-  }, [syncAdminStateFromServer]);
+  }, [isInstalledAdminApp, isCapacitorNative, syncAdminStateFromServer]);
 
-  // Detect brand-new incoming consultations, inquiries, or pending reviews
+  // Detect brand-new incoming consultations, inquiries, or pending reviews (Installed Admin App ONLY)
   useEffect(() => {
-    if (dataSource !== "supabase") return;
+    if (!isInstalledAdminApp || dataSource !== "supabase") return;
 
     const activeConsultationIds = bookings
       .filter(
@@ -313,7 +382,9 @@ export function AdminLiveAlertsBar({
         );
         const feeLabel = formatMoney(booking.quotedAmount);
         const statusWord =
-          booking.status === "confirmed" ? "Confirmed" : "Checkout Hold / Pending";
+          booking.status === "confirmed"
+            ? "Confirmed"
+            : "Checkout Hold / Pending";
         const msgText = `Radhe Radhe ${booking.clientNameSnapshot.split(" ")[0]} ji 🙏 We have received your ${booking.serviceTitleSnapshot} booking (${booking.bookingReference}) for ${dateLabel}.`;
 
         newlyArrived.push({
@@ -372,10 +443,7 @@ export function AdminLiveAlertsBar({
       if (soundEnabledRef.current) {
         playSacredAlertChime();
       }
-      if (
-        typeof window !== "undefined" &&
-        isCapacitorNativeApp()
-      ) {
+      if (isCapacitorNative) {
         for (const item of newlyArrived.slice(0, 3)) {
           void fireCapacitorDeskNotification({
             title: item.title,
@@ -404,24 +472,142 @@ export function AdminLiveAlertsBar({
       }, 0);
       return () => window.clearTimeout(scheduleTimer);
     }
-  }, [bookings, inquiries, devoteeReflections, dataSource]);
+  }, [
+    isInstalledAdminApp,
+    isCapacitorNative,
+    bookings,
+    inquiries,
+    devoteeReflections,
+    dataSource,
+  ]);
 
   const dismissAlert = (id: string) => {
     setAlerts((prev) => prev.filter((item) => item.id !== id));
   };
 
+  // Installed Admin App ONLY: check whether OS/App notifications are currently OFF or muted
+  const isNotificationOffInInstalledApp =
+    isInstalledAdminApp &&
+    ((isCapacitorNative && nativeNotifState !== "granted") ||
+      (!isCapacitorNative &&
+        notifPermission !== "unsupported" &&
+        notifPermission !== "granted") ||
+      !soundEnabled);
+
+  const showTurnOnNotificationPopup =
+    isNotificationOffInInstalledApp && !notifOffPopupDismissed;
+
+  // Normal Website Browser View (Quiet — no background notification alerts or prompts)
+  if (!isInstalledAdminApp) {
+    return (
+      <div className="mb-5">
+        <div className="flex flex-col gap-2.5 rounded-2xl border border-border-subtle bg-parchment/70 px-4 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2 text-ink">
+            <span className="font-semibold">Website Browser View</span>
+            <span className="text-umber">
+              Automatic live notifications activate when opened inside the
+              installed Admin App.
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {installPromptEvent ? (
+              <button
+                type="button"
+                onClick={() => void handleInstallDeskApp()}
+                className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border border-[#C59B27] bg-kumkum px-3.5 py-1 text-[11px] font-semibold text-ivory transition-colors hover:bg-[#611515]"
+              >
+                <span>Install Desk App (Auto Alerts)</span>
+              </button>
+            ) : null}
+
+            <button
+              type="button"
+              onClick={() => void runManualSync()}
+              disabled={isRefreshing}
+              className="inline-flex min-h-[36px] cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-[#FAF6F0] px-3 py-1 text-[11px] font-semibold text-ink transition-colors hover:border-marigold disabled:opacity-60"
+            >
+              {isRefreshing ? "Refreshing…" : "Refresh Data"}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mb-5 space-y-3">
-      {/* Compact Live Desk Notification Control Strip */}
+      {/* Turn On Notifications Popup when Installed App has notifications OFF */}
+      {showTurnOnNotificationPopup ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="turn-on-notif-heading"
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-[#0E0805]/70 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md space-y-4 rounded-2xl border-2 border-[#C59B27] bg-[#FAF6F0] p-5 text-ink shadow-xl sm:p-6">
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-kumkum">
+                Notifications Turned Off
+              </p>
+              <h2
+                id="turn-on-notif-heading"
+                className="font-display text-2xl font-semibold text-ink"
+              >
+                Turn On Admin Notifications
+              </h2>
+              <p className="text-sm leading-relaxed text-umber">
+                Notifications or sound alerts are currently OFF for{" "}
+                <strong className="text-ink">Raghu Dada Seva Desk</strong>. Turn
+                them ON so you receive an immediate alert whenever a client
+                books a consultation or submits an inquiry.
+              </p>
+            </div>
+
+            {notifSettingsHint ? (
+              <div
+                role="status"
+                className="rounded-xl border border-[#C88A2B] bg-[#F3ECE1] p-3 text-xs leading-relaxed text-ink"
+              >
+                {notifSettingsHint}
+              </div>
+            ) : null}
+
+            <div className="flex flex-col gap-2.5 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => void handleTurnOnNotifications()}
+                className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center rounded-full border border-kumkum bg-kumkum px-5 py-2 text-xs font-semibold text-ivory transition-colors hover:bg-[#611515]"
+              >
+                Turn On Notifications
+              </button>
+              <button
+                type="button"
+                onClick={() => setNotifOffPopupDismissed(true)}
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-parchment px-4 py-2 text-xs font-medium text-umber hover:text-ink"
+              >
+                Not Now
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Installed App Live Notification Status Bar */}
       <div className="flex flex-col gap-2.5 rounded-2xl border border-[#C59B27]/45 bg-parchment/80 px-4 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2 text-ink">
           <span className="relative flex h-2.5 w-2.5 shrink-0">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#2D6A4F] opacity-75" />
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#2D6A4F]" />
           </span>
-          <span className="font-semibold">Live Client Notification Monitor</span>
+          <span className="font-semibold">
+            {isCapacitorNative
+              ? "Seva Desk App • Automatic Live Alerts"
+              : "Installed Admin App • Automatic Live Alerts"}
+          </span>
           <span className="text-umber">
-            Auto-checks every 15s{lastSyncedLabel ? ` • Last synced: ${lastSyncedLabel} IST` : ""}
+            Checks every 15s
+            {lastSyncedLabel ? ` • Last synced: ${lastSyncedLabel} IST` : ""}
           </span>
         </div>
 
@@ -432,50 +618,29 @@ export function AdminLiveAlertsBar({
             className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors ${
               soundEnabled
                 ? "border-[#2D6A4F]/40 bg-[#FAF6F0] text-[#1B4332]"
-                : "border-border-subtle bg-ivory text-umber"
+                : "border-kumkum/40 bg-[#FDF2EE] text-kumkum"
             }`}
           >
             <span aria-hidden="true">{soundEnabled ? "🔔" : "🔕"}</span>
-            <span>{soundEnabled ? "Bell Sound: On" : "Bell Sound: Muted"}</span>
+            <span>{soundEnabled ? "Bell Sound: On" : "Bell Sound: Off"}</span>
           </button>
 
-          {notifPermission !== "unsupported" ? (
+          {isNotificationOffInInstalledApp ? (
             <button
               type="button"
-              onClick={() => void handleEnableBrowserPopups()}
-              className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors ${
-                notifPermission === "granted"
-                  ? "border-[#2D6A4F]/40 bg-[#FAF6F0] text-[#1B4332]"
-                  : "border-kumkum/60 bg-kumkum px-3 py-1 text-ivory hover:bg-[#611515]"
-              }`}
+              onClick={() => {
+                setNotifOffPopupDismissed(false);
+                void handleTurnOnNotifications();
+              }}
+              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border border-kumkum bg-kumkum px-3 py-1 text-[11px] font-semibold text-ivory transition-colors hover:bg-[#611515]"
             >
-              <span>
-                {notifPermission === "granted"
-                  ? "Desktop Alerts: On ✓"
-                  : notifPermission === "denied"
-                    ? "Browser Alerts Blocked"
-                    : "Enable Desktop Alerts"}
-              </span>
+              Turn On Alerts
             </button>
-          ) : null}
-
-          {isCapacitorNative ? (
+          ) : (
             <span className="inline-flex min-h-[36px] items-center rounded-full border border-[#2D6A4F]/40 bg-[#FAF6F0] px-3 py-1 text-[11px] font-semibold text-[#1B4332]">
-              Capacitor App Mode ✓
+              Auto Alerts Active ✓
             </span>
-          ) : installPromptEvent && !isStandaloneInstalled ? (
-            <button
-              type="button"
-              onClick={() => void handleInstallDeskApp()}
-              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border border-[#C59B27] bg-kumkum px-3.5 py-1 text-[11px] font-semibold text-ivory transition-colors hover:bg-[#611515]"
-            >
-              <span>Install Desk App</span>
-            </button>
-          ) : isStandaloneInstalled ? (
-            <span className="inline-flex min-h-[36px] items-center rounded-full border border-[#2D6A4F]/40 bg-[#FAF6F0] px-3 py-1 text-[11px] font-semibold text-[#1B4332]">
-              Installed App ✓
-            </span>
-          ) : null}
+          )}
 
           <button
             type="button"
@@ -488,7 +653,7 @@ export function AdminLiveAlertsBar({
         </div>
       </div>
 
-      {/* Real-Time Arrival Banners */}
+      {/* Real-Time Arrival Banners inside Installed Admin App */}
       {alerts.map((alert) => (
         <div
           key={alert.id}
