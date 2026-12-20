@@ -34,6 +34,15 @@ interface LiveDeskAlert {
   arrivedAtLabel: string;
 }
 
+function detectIsIosDevice(): boolean {
+  if (typeof window === "undefined") return false;
+  const ua = window.navigator.userAgent || "";
+  const isTouchMac =
+    window.navigator.platform === "MacIntel" &&
+    window.navigator.maxTouchPoints > 1;
+  return /iPhone|iPad|iPod/i.test(ua) || isTouchMac;
+}
+
 function playSacredAlertChime() {
   if (typeof window === "undefined") return;
   try {
@@ -44,6 +53,9 @@ function playSacredAlertChime() {
     if (!AudioCtx) return;
 
     const ctx = new AudioCtx();
+    if (ctx.state === "suspended") {
+      void ctx.resume().catch(() => undefined);
+    }
     const now = ctx.currentTime;
 
     const notes = [528, 660];
@@ -66,6 +78,50 @@ function playSacredAlertChime() {
     }, 1000);
   } catch {
     // Ignore autoplay AudioContext restrictions before user interaction.
+  }
+}
+
+/**
+ * Displays a notification in iOS 16.4+ Home Screen Web Apps (which require
+ * ServiceWorkerRegistration.showNotification instead of `new Notification`)
+ * as well as Android/Desktop browsers. Never throws on notification display.
+ */
+async function showWebOrSwNotification(params: {
+  title: string;
+  body: string;
+  tag: string;
+}) {
+  if (typeof window === "undefined") return;
+
+  try {
+    if ("serviceWorker" in navigator) {
+      const reg =
+        (await navigator.serviceWorker.getRegistration("/admin")) ||
+        (await navigator.serviceWorker.ready);
+      if (reg && typeof reg.showNotification === "function") {
+        await reg.showNotification(params.title, {
+          body: params.body,
+          icon: "/icon.png",
+          badge: "/icon.png",
+          tag: params.tag,
+        });
+        return;
+      }
+    }
+  } catch {
+    // Fall through to window.Notification if SW showNotification is unavailable.
+  }
+
+  try {
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification(params.title, {
+        body: params.body,
+        icon: "/icon.png",
+        tag: params.tag,
+      });
+    }
+  } catch {
+    // Ignore iOS Safari constructor restriction when SW is unavailable.
   }
 }
 
@@ -116,12 +172,14 @@ export function AdminLiveAlertsBar({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isCapacitorNative, setIsCapacitorNative] = useState(false);
   const [isStandaloneInstalled, setIsStandaloneInstalled] = useState(false);
+  const [isIosDevice, setIsIosDevice] = useState(false);
   const [installPromptEvent, setInstallPromptEvent] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [notifOffPopupDismissed, setNotifOffPopupDismissed] = useState(false);
   const [notifSettingsHint, setNotifSettingsHint] = useState<string | null>(
     null
   );
+  const [isRequestingNotif, setIsRequestingNotif] = useState(false);
 
   const baselineCapturedRef = useRef(false);
   const seenBookingIdsRef = useRef<Set<string>>(new Set());
@@ -137,6 +195,8 @@ export function AdminLiveAlertsBar({
 
   useEffect(() => {
     const t = window.setTimeout(() => {
+      setIsIosDevice(detectIsIosDevice());
+
       try {
         if (window.localStorage.getItem(SOUND_PREF_KEY) === "muted") {
           setSoundEnabled(false);
@@ -167,16 +227,12 @@ export function AdminLiveAlertsBar({
 
       if (standalone) {
         setIsStandaloneInstalled(true);
+        // NOTE: Do NOT call Notification.requestPermission() automatically here.
+        // iOS Safari strictly requires a direct button tap (`Turn On Notifications`).
         if ("Notification" in window) {
-          const currentPerm = Notification.permission;
-          setNotifPermission(currentPerm);
-          if (currentPerm === "default") {
-            void Notification.requestPermission()
-              .then((nextPerm) => {
-                setNotifPermission(nextPerm);
-              })
-              .catch(() => undefined);
-          }
+          setNotifPermission(Notification.permission);
+        } else {
+          setNotifPermission("unsupported");
         }
       }
     }, 0);
@@ -232,53 +288,77 @@ export function AdminLiveAlertsBar({
   };
 
   const handleTurnOnNotifications = async () => {
+    if (isRequestingNotif) return;
     setNotifSettingsHint(null);
 
-    if (!soundEnabled) {
-      setSoundEnabled(true);
-      try {
-        window.localStorage.setItem(SOUND_PREF_KEY, "on");
-      } catch {
-        // Ignore storage errors.
-      }
+    // Unlock Web Audio synchronously inside user tap so iPhone plays future chimes cleanly.
+    setSoundEnabled(true);
+    try {
+      window.localStorage.setItem(SOUND_PREF_KEY, "on");
+    } catch {
+      // Ignore storage errors.
     }
+    playSacredAlertChime();
 
     if (isCapacitorNative) {
+      setIsRequestingNotif(true);
       const status = await requestCapacitorNotificationPermission();
       setNativeNotifState(status);
+      setIsRequestingNotif(false);
       if (status === "granted") {
-        playSacredAlertChime();
         setNotifOffPopupDismissed(false);
         return;
       }
       setNotifSettingsHint(
-        "Notifications are blocked at the phone level. Open Phone Settings → Apps → Raghu Dada Seva Desk → Notifications → Turn ON."
+        "Notifications are turned OFF in your phone settings. Open Settings → Apps → Raghu Dada Seva Desk → Notifications → Allow."
       );
       return;
     }
 
     if (typeof window === "undefined" || !("Notification" in window)) {
       setNotifPermission("unsupported");
+      if (isIosDevice) {
+        setNotifSettingsHint(
+          "On iPhone, real lock-screen alerts require iOS 16.4+ and installing from Safari: tap Share (↑) → Add to Home Screen, then open the Seva Desk icon."
+        );
+      } else {
+        setNotifSettingsHint(
+          "Browser push popups are unavailable on this device, so In-App Bell Sound & Live Banners have been turned ON."
+        );
+      }
       return;
     }
 
+    setIsRequestingNotif(true);
+    let perm: NotificationPermission = Notification.permission;
     try {
-      const perm = await Notification.requestPermission();
+      // Support both Promise and legacy callback form safely
+      perm = await Promise.resolve(Notification.requestPermission());
       setNotifPermission(perm);
-      if (perm === "granted") {
-        playSacredAlertChime();
-        new Notification("Pujya Shree Raghu Dada — Seva Desk Active", {
-          body: "Automatic consultation & inquiry notifications are now ON.",
-        });
-        setNotifOffPopupDismissed(false);
-        return;
-      }
-      setNotifSettingsHint(
-        "Browser/App notifications are blocked in site permissions. Tap the lock/site icon → Permissions → Notifications → Allow."
-      );
     } catch {
+      perm = Notification.permission;
+      setNotifPermission(perm);
+    } finally {
+      setIsRequestingNotif(false);
+    }
+
+    if (perm === "granted") {
+      void showWebOrSwNotification({
+        title: "Pujya Shree Raghu Dada — Seva Desk Active",
+        body: "Automatic consultation & inquiry notifications are now ON.",
+        tag: "seva-desk-enabled",
+      });
+      setNotifOffPopupDismissed(false);
+      return;
+    }
+
+    if (isIosDevice) {
       setNotifSettingsHint(
-        "Unable to prompt automatically. Please enable Notifications for this app in your device Settings."
+        "Notifications are OFF on this iPhone for Seva Desk. Open iPhone Settings → Notifications → Raghu Dada Seva Desk → Turn ON Allow Notifications, then return to this app."
+      );
+    } else {
+      setNotifSettingsHint(
+        "Notifications are blocked in your browser/app settings. Open your browser Site Settings or Phone App Settings → Notifications → Allow."
       );
     }
   };
@@ -456,14 +536,11 @@ export function AdminLiveAlertsBar({
         Notification.permission === "granted"
       ) {
         for (const item of newlyArrived.slice(0, 3)) {
-          try {
-            new Notification(item.title, {
-              body: item.subtitle,
-              tag: item.id,
-            });
-          } catch {
-            // Ignore browser Notification failures.
-          }
+          void showWebOrSwNotification({
+            title: item.title,
+            body: item.subtitle,
+            tag: item.id,
+          });
         }
       }
 
@@ -505,8 +582,9 @@ export function AdminLiveAlertsBar({
           <div className="flex flex-wrap items-center gap-2 text-ink">
             <span className="font-semibold">Website Browser View</span>
             <span className="text-umber">
-              Automatic live notifications activate when opened inside the
-              installed Admin App.
+              {isIosDevice
+                ? "For automatic iPhone alerts, open this page in Safari → Share (↑) → Add to Home Screen."
+                : "Automatic live notifications activate when opened inside the installed Admin App."}
             </span>
           </div>
 
@@ -558,11 +636,22 @@ export function AdminLiveAlertsBar({
               </h2>
               <p className="text-sm leading-relaxed text-umber">
                 Notifications or sound alerts are currently OFF for{" "}
-                <strong className="text-ink">Raghu Dada Seva Desk</strong>. Turn
-                them ON so you receive an immediate alert whenever a client
-                books a consultation or submits an inquiry.
+                <strong className="text-ink">Raghu Dada Seva Desk</strong>. Tap
+                below to turn them ON so every new client consultation &amp;
+                inquiry alerts you immediately.
               </p>
             </div>
+
+            {notifPermission === "denied" && !notifSettingsHint ? (
+              <div
+                role="status"
+                className="rounded-xl border border-[#C88A2B] bg-[#F3ECE1] p-3 text-xs leading-relaxed text-ink"
+              >
+                {isIosDevice
+                  ? "On iPhone, notifications were previously denied. Open iPhone Settings → Notifications → Raghu Dada Seva Desk → Turn ON Allow Notifications, then tap Turn On Notifications below to re-check."
+                  : "Notifications were previously blocked in device Settings. Please Allow Notifications for Raghu Dada Seva Desk, then tap below to re-check."}
+              </div>
+            ) : null}
 
             {notifSettingsHint ? (
               <div
@@ -576,10 +665,15 @@ export function AdminLiveAlertsBar({
             <div className="flex flex-col gap-2.5 sm:flex-row">
               <button
                 type="button"
+                disabled={isRequestingNotif}
                 onClick={() => void handleTurnOnNotifications()}
-                className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center rounded-full border border-kumkum bg-kumkum px-5 py-2 text-xs font-semibold text-ivory transition-colors hover:bg-[#611515]"
+                className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center rounded-full border border-kumkum bg-kumkum px-5 py-2 text-xs font-semibold text-ivory transition-colors hover:bg-[#611515] disabled:opacity-60"
               >
-                Turn On Notifications
+                {isRequestingNotif
+                  ? "Activating..."
+                  : notifPermission === "denied"
+                    ? "Re-check & Turn On"
+                    : "Turn On Notifications"}
               </button>
               <button
                 type="button"
