@@ -12,7 +12,7 @@ export type AdminTabId =
   | "inquiries"
   | "schedule"
   | "content"
-  | "media"
+  // | "media" // Temporarily hidden from client admin panel (kept in codebase for future use)
   | "clients";
 
 interface AdminNavItem {
@@ -47,11 +47,12 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     label: "Devotee Reviews",
     description: "Testimonials & Blessings",
   },
-  {
-    id: "media",
-    label: "Sacred Media",
-    description: "Home & /media Video Links",
-  },
+  // Commented out so Sacred Media manager is hidden from client Admin Panel while keeping public /media intact:
+  // {
+  //   id: "media",
+  //   label: "Sacred Media",
+  //   description: "Home & /media Video Links",
+  // },
   {
     id: "clients",
     label: "Payments & Clients",

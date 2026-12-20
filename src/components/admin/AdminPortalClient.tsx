@@ -6,6 +6,7 @@ import { useAppStore } from "@/components/layout/AppStoreProvider";
 import type { Client } from "@/lib/types";
 import { AdminAccessGate } from "./AdminAccessGate";
 import { AdminGlobalSearch } from "./AdminGlobalSearch";
+import { AdminLiveAlertsBar } from "./AdminLiveAlertsBar";
 import { AdminShell, type AdminTabId } from "./AdminShell";
 import { AvailabilityManager } from "./AvailabilityManager";
 import { BookingDetailDrawer } from "./BookingDetailDrawer";
@@ -13,7 +14,8 @@ import { BookingsManager } from "./BookingsManager";
 import { ClientDetailDrawer } from "./ClientDetailDrawer";
 import { InquiriesManager } from "./InquiriesManager";
 import { InquiryDetailDrawer } from "./InquiryDetailDrawer";
-import { MediaCuratorManager } from "./MediaCuratorManager";
+// Commented out so Sacred Media manager stays in codebase but is hidden from client admin panel:
+// import { MediaCuratorManager } from "./MediaCuratorManager";
 import { OverviewDashboard } from "./OverviewDashboard";
 import { PaymentsClientsManager } from "./PaymentsClientsManager";
 import { ReflectionsManager } from "./ReflectionsManager";
@@ -25,7 +27,7 @@ function parseTabParam(raw: string | null): AdminTabId {
     raw === "inquiries" ||
     raw === "schedule" ||
     raw === "content" ||
-    raw === "media" ||
+    // raw === "media" ||
     raw === "clients"
   ) {
     return raw;
@@ -132,6 +134,22 @@ export function AdminPortalClient() {
               </div>
             ) : null}
 
+            {dataSource === "supabase" && !adminSyncError ? (
+              <AdminLiveAlertsBar
+                onInspectBooking={(bookingId) => {
+                  setQuickInquiryId(null);
+                  setQuickClient(null);
+                  setQuickBookingId(bookingId);
+                }}
+                onInspectInquiry={(inquiryId) => {
+                  setQuickBookingId(null);
+                  setQuickClient(null);
+                  setQuickInquiryId(inquiryId);
+                }}
+                onOpenReviewsTab={() => handleSelectTab("content")}
+              />
+            ) : null}
+
             {activeTab === "overview" ? (
               <OverviewDashboard
                 onNavigateTab={handleSelectTab}
@@ -156,8 +174,8 @@ export function AdminPortalClient() {
               <AvailabilityManager />
             ) : activeTab === "content" ? (
               <ReflectionsManager />
-            ) : activeTab === "media" ? (
-              <MediaCuratorManager />
+            /* ) : activeTab === "media" ? (
+              <MediaCuratorManager /> */
             ) : (
               <PaymentsClientsManager />
             )}

@@ -9,6 +9,11 @@ import {
   buildBookingReminderWhatsAppUrl,
   buildBookingRescheduleWhatsAppUrl,
 } from "@/lib/deskWhatsapp";
+import {
+  buildReviewCollectUrl,
+  buildReviewRequestWhatsAppUrl,
+  inferReflectionCategoryFromService,
+} from "@/lib/reviewLinks";
 import { minutesToTime, parseTimeToMinutes } from "@/lib/slotEngine";
 import {
   ANCHOR_TIMEZONE,
@@ -155,6 +160,7 @@ function BookingDrawerBody({
   const [rescheduleReviewError, setRescheduleReviewError] = useState<
     string | null
   >(null);
+  const [copiedReviewLink, setCopiedReviewLink] = useState(false);
 
   useDrawerBehavior(true, onClose, { disableEscape: rescheduleOpen });
 
@@ -196,6 +202,32 @@ function BookingDrawerBody({
     booking,
     serviceTitle,
   });
+  const reflectionCategory = inferReflectionCategoryFromService(service);
+  const personalizedReviewUrl = buildReviewCollectUrl({
+    name: booking.clientNameSnapshot,
+    city: client?.city,
+    country: client?.country,
+    category: reflectionCategory,
+    referenceId: booking.bookingReference,
+  });
+  const reviewWhatsAppUrl = buildReviewRequestWhatsAppUrl({
+    phoneWhatsApp: booking.clientPhoneSnapshot,
+    fullName: booking.clientNameSnapshot,
+    city: client?.city,
+    country: client?.country,
+    category: reflectionCategory,
+    referenceId: booking.bookingReference,
+  });
+
+  const handleCopyPersonalizedReviewUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(personalizedReviewUrl);
+      setCopiedReviewLink(true);
+      window.setTimeout(() => setCopiedReviewLink(false), 2500);
+    } catch {
+      setCopiedReviewLink(false);
+    }
+  };
 
   const isVastu =
     service?.category === "muhurat_vastu" ||
@@ -641,6 +673,26 @@ function BookingDrawerBody({
                       Valid WhatsApp phone number not on file for direct outreach.
                     </p>
                   )}
+
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <a
+                      href={reviewWhatsAppUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 border border-[#C59B27]/60 bg-[#FAF6F0] px-4 py-2 text-xs font-semibold text-kumkum transition-colors hover:border-kumkum"
+                    >
+                      <span>Ask for Review on WhatsApp ↗</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyPersonalizedReviewUrl()}
+                      className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center border border-border-subtle bg-ivory px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold"
+                    >
+                      {copiedReviewLink
+                        ? "Review Link Copied ✓"
+                        : "Copy Devotee Review Link"}
+                    </button>
+                  </div>
                 </div>
               </div>
 

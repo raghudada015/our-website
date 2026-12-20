@@ -73,6 +73,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.6,
     },
     {
+      url: `${base}/review`,
+      lastModified: LAST_MODIFIED,
+      changeFrequency: "monthly",
+      priority: 0.65,
+    },
+    {
       url: `${base}/privacy`,
       lastModified: LAST_MODIFIED,
       changeFrequency: "yearly",

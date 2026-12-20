@@ -2,6 +2,10 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
+import {
+  buildReviewCollectUrl,
+  buildReviewRequestWhatsAppUrl,
+} from "@/lib/reviewLinks";
 import { AdminMutationBanner } from "./AdminMutationBanner";
 import {
   clampStarRating,
@@ -68,8 +72,25 @@ export function ReflectionsManager() {
   const [formError, setFormError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [copiedReviewLink, setCopiedReviewLink] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
+
+  const reviewCollectUrl = useMemo(() => buildReviewCollectUrl(), []);
+  const genericWhatsAppShareUrl = useMemo(
+    () => buildReviewRequestWhatsAppUrl(),
+    []
+  );
+
+  const handleCopyReviewLink = async () => {
+    try {
+      await navigator.clipboard.writeText(reviewCollectUrl);
+      setCopiedReviewLink(true);
+      window.setTimeout(() => setCopiedReviewLink(false), 2500);
+    } catch {
+      setCopiedReviewLink(false);
+    }
+  };
 
   const pendingCount = useMemo(
     () => devoteeReflections.filter((item) => !item.isPublished).length,
@@ -279,6 +300,50 @@ export function ReflectionsManager() {
           {pendingCount} devotee reflection(s) awaiting desk review
         </div>
       ) : null}
+
+      {/* Direct Client Review Collection Link Box */}
+      <div className="space-y-2.5 border border-[#C59B27]/45 bg-[#F3ECE1]/80 p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-marigold">
+              Client Review Collection Link
+            </p>
+            <p className="mt-0.5 text-xs text-umber">
+              Share this direct link with devotees after a consultation, Pooja, or
+              Katha to collect verified testimonials.
+            </p>
+            <p className="mt-1.5 break-all font-mono text-xs font-semibold text-ink">
+              {reviewCollectUrl}
+            </p>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleCopyReviewLink()}
+              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center border border-kumkum bg-kumkum px-4 py-2 text-xs font-semibold text-ivory transition-colors hover:bg-[#611515]"
+            >
+              {copiedReviewLink ? "Copied Review Link ✓" : "Copy Review Link"}
+            </button>
+            <a
+              href={genericWhatsAppShareUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center justify-center border border-[#C59B27]/55 bg-[#FAF6F0] px-4 py-2 text-xs font-semibold text-kumkum transition-colors hover:border-kumkum"
+            >
+              Share on WhatsApp ↗
+            </a>
+            <a
+              href="/review"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center justify-center border border-border-subtle bg-[#FAF6F0] px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-marigold"
+            >
+              Preview Form ↗
+            </a>
+          </div>
+        </div>
+      </div>
 
       <AdminMutationBanner
         successMessage={feedbackMsg}
