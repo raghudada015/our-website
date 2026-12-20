@@ -2,6 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAppStore } from "@/components/layout/AppStoreProvider";
+import {
+  fireCapacitorDeskNotification,
+  initCapacitorAdminShell,
+  isCapacitorNativeApp,
+} from "@/lib/capacitorAdminBridge";
 import { formatMoney } from "@/lib/currency";
 import {
   ANCHOR_TIMEZONE,
@@ -10,6 +15,11 @@ import {
 
 const SOUND_PREF_KEY = "raghudada_admin_alert_sound";
 const POLL_INTERVAL_MS = 15_000;
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
 
 interface LiveDeskAlert {
   id: string;
@@ -96,6 +106,10 @@ export function AdminLiveAlertsBar({
   >("unsupported");
   const [lastSyncedLabel, setLastSyncedLabel] = useState<string>("");
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isCapacitorNative, setIsCapacitorNative] = useState(false);
+  const [installPromptEvent, setInstallPromptEvent] =
+    useState<BeforeInstallPromptEvent | null>(null);
+  const [isStandaloneInstalled, setIsStandaloneInstalled] = useState(false);
 
   const baselineCapturedRef = useRef(false);
   const seenBookingIdsRef = useRef<Set<string>>(new Set());
@@ -115,9 +129,59 @@ export function AdminLiveAlertsBar({
       if ("Notification" in window) {
         setNotifPermission(Notification.permission);
       }
+      if (isCapacitorNativeApp()) {
+        setIsCapacitorNative(true);
+        void initCapacitorAdminShell();
+      } else if (
+        window.matchMedia?.("(display-mode: standalone)").matches ||
+        (window.navigator as unknown as { standalone?: boolean }).standalone
+      ) {
+        setIsStandaloneInstalled(true);
+      }
+
+      if ("serviceWorker" in navigator) {
+        void navigator.serviceWorker
+          .register("/admin-sw.js", { scope: "/admin" })
+          .catch(() => undefined);
+      }
     }, 0);
-    return () => window.clearTimeout(t);
+
+    const handleBeforeInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPromptEvent(event as BeforeInstallPromptEvent);
+    };
+
+    const handleAppInstalled = () => {
+      setInstallPromptEvent(null);
+      setIsStandaloneInstalled(true);
+    };
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    window.addEventListener("appinstalled", handleAppInstalled);
+
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener(
+        "beforeinstallprompt",
+        handleBeforeInstallPrompt
+      );
+      window.removeEventListener("appinstalled", handleAppInstalled);
+    };
   }, []);
+
+  const handleInstallDeskApp = async () => {
+    if (!installPromptEvent) return;
+    try {
+      await installPromptEvent.prompt();
+      const choice = await installPromptEvent.userChoice;
+      if (choice.outcome === "accepted") {
+        setInstallPromptEvent(null);
+        setIsStandaloneInstalled(true);
+      }
+    } catch {
+      // Ignore user dismissal errors.
+    }
+  };
 
   useEffect(() => {
     soundEnabledRef.current = soundEnabled;
@@ -310,6 +374,16 @@ export function AdminLiveAlertsBar({
       }
       if (
         typeof window !== "undefined" &&
+        isCapacitorNativeApp()
+      ) {
+        for (const item of newlyArrived.slice(0, 3)) {
+          void fireCapacitorDeskNotification({
+            title: item.title,
+            body: item.subtitle,
+          });
+        }
+      } else if (
+        typeof window !== "undefined" &&
         "Notification" in window &&
         Notification.permission === "granted"
       ) {
@@ -383,6 +457,24 @@ export function AdminLiveAlertsBar({
                     : "Enable Desktop Alerts"}
               </span>
             </button>
+          ) : null}
+
+          {isCapacitorNative ? (
+            <span className="inline-flex min-h-[36px] items-center rounded-full border border-[#2D6A4F]/40 bg-[#FAF6F0] px-3 py-1 text-[11px] font-semibold text-[#1B4332]">
+              Capacitor App Mode ✓
+            </span>
+          ) : installPromptEvent && !isStandaloneInstalled ? (
+            <button
+              type="button"
+              onClick={() => void handleInstallDeskApp()}
+              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border border-[#C59B27] bg-kumkum px-3.5 py-1 text-[11px] font-semibold text-ivory transition-colors hover:bg-[#611515]"
+            >
+              <span>Install Desk App</span>
+            </button>
+          ) : isStandaloneInstalled ? (
+            <span className="inline-flex min-h-[36px] items-center rounded-full border border-[#2D6A4F]/40 bg-[#FAF6F0] px-3 py-1 text-[11px] font-semibold text-[#1B4332]">
+              Installed App ✓
+            </span>
           ) : null}
 
           <button

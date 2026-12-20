@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   },
   description:
     "Authorized Seva Desk portal for managing consultations, Pooja & Katha inquiries, IST availability rules, and blocked Katha dates.",
+  manifest: "/admin-manifest.webmanifest",
   robots: {
     index: false,
     follow: false,

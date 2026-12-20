@@ -1,0 +1,24 @@
+{
+  "name": "Raghu Dada Seva Desk",
+  "short_name": "Seva Desk",
+  "description": "Private desk portal for Pujya Shree Raghu Dada consultations, Pooja & Katha inquiries, IST availability, and client alerts.",
+  "start_url": "/admin",
+  "scope": "/admin",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAF6F0",
+  "theme_color": "#7A1C1C",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/apple-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
