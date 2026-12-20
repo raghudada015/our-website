@@ -33,7 +33,15 @@ function parseTabParam(raw: string | null): AdminTabId {
 
 export function AdminPortalClient() {
   const searchParams = useSearchParams();
-  const { bookings, inquiries, devoteeReflections } = useAppStore();
+  const {
+    bookings,
+    inquiries,
+    devoteeReflections,
+    dataSource,
+    adminSyncError,
+    syncAdminStateFromServer,
+  } = useAppStore();
+  const [isRetryingSync, setIsRetryingSync] = useState(false);
 
   const [activeTab, setActiveTab] = useState<AdminTabId>(() =>
     parseTabParam(searchParams.get("tab"))
@@ -88,6 +96,40 @@ export function AdminPortalClient() {
             onOpenSearch={() => setIsSearchOpen(true)}
             onLock={onLock}
           >
+            {dataSource !== "supabase" || adminSyncError ? (
+              <div
+                role="alert"
+                className="mb-6 flex flex-col gap-3 rounded-2xl border-2 border-kumkum bg-[#FDF2EE] p-4 text-ink shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-5"
+              >
+                <div className="space-y-1">
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-kumkum">
+                    Not Connected to Live Database • Sample / Local Data Only
+                  </p>
+                  <p className="text-sm font-semibold text-ink">
+                    Do NOT treat these bookings, payments, or inquiries as real
+                    Razorpay customer records.
+                  </p>
+                  <p className="text-xs leading-relaxed text-umber">
+                    {adminSyncError ||
+                      "Server database did not sync. Ensure supabase/schema.sql and supabase/reset_and_seed.sql have been executed on your active Supabase project."}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={isRetryingSync}
+                  onClick={() => {
+                    setIsRetryingSync(true);
+                    void syncAdminStateFromServer().finally(() => {
+                      setIsRetryingSync(false);
+                    });
+                  }}
+                  className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-kumkum bg-kumkum px-5 py-2 text-xs font-semibold text-ivory transition-colors hover:bg-kumkum-hover disabled:opacity-70"
+                >
+                  {isRetryingSync ? "Syncing…" : "Retry Live Sync"}
+                </button>
+              </div>
+            ) : null}
+
             {activeTab === "overview" ? (
               <OverviewDashboard
                 onNavigateTab={handleSelectTab}

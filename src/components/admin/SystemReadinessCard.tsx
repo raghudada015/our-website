@@ -14,6 +14,9 @@ import type { GoogleCalendarMode } from "@/lib/types";
 interface HealthChecks {
   database: "supabase" | "demo-local";
   databaseReachable?: boolean | null;
+  schemaReady?: boolean | null;
+  databaseError?: string;
+  servicesCount?: number | null;
   paymentsMode: "live" | "test" | "demo";
   webhookConfigured: boolean;
   adminPasscodeCustom: boolean;
@@ -267,20 +270,23 @@ export function SystemReadinessCard() {
           label: "Database",
           statusLabel:
             checks.database === "supabase"
-              ? checks.databaseReachable === false
-                ? "Supabase Unreachable"
-                : "Supabase Live"
+              ? checks.schemaReady === false
+                ? "Tables Missing (Run schema.sql)"
+                : checks.databaseReachable === false
+                  ? "Supabase Unreachable"
+                  : "Supabase Live"
               : "Local Demo Mode",
           tone:
             checks.database === "supabase"
-              ? checks.databaseReachable === false
+              ? checks.databaseReachable === false || checks.schemaReady === false
                 ? "error"
                 : "ready"
               : "attention",
           detail:
             checks.database === "supabase"
-              ? checks.databaseReachable === false
-                ? "Warning: Supabase credentials are set, but connection ping failed."
+              ? checks.databaseReachable === false || checks.schemaReady === false
+                ? checks.databaseError ||
+                  "Warning: Supabase credentials are set, but required database tables or connection failed."
                 : "PostgreSQL persistence active across bookings, inquiries & schedule."
               : "Using browser localStorage demo store without external database.",
         },
@@ -357,6 +363,7 @@ export function SystemReadinessCard() {
     checks &&
       (checks.database !== "supabase" ||
         checks.databaseReachable === false ||
+        checks.schemaReady === false ||
         checks.paymentsMode !== "live" ||
         !checks.webhookConfigured ||
         !checks.adminPasscodeCustom)

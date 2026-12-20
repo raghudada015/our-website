@@ -98,6 +98,7 @@ export type DataSourceMode = "demo" | "supabase";
 export interface AppStoreSnapshot extends AppDataState {
   isHydrated: boolean;
   dataSource: DataSourceMode;
+  adminSyncError: string | null;
   locale: DevotionalLocale;
 }
 
@@ -314,6 +315,7 @@ const SERVER_SNAPSHOT: AppStoreSnapshot = {
   ...createInitialDataState(),
   isHydrated: false,
   dataSource: "demo",
+  adminSyncError: null,
   locale: "en",
 };
 
@@ -438,6 +440,7 @@ function getClientSnapshot(): AppStoreSnapshot {
     ...baseData,
     isHydrated: true,
     dataSource: "demo",
+    adminSyncError: null,
     locale: readStoredLocale(),
   };
 
@@ -450,10 +453,15 @@ function getServerSnapshot(): AppStoreSnapshot {
 
 function commitStoreState(
   updater: (prev: AppDataState) => AppDataState,
-  nextSource?: DataSourceMode
+  nextSource?: DataSourceMode,
+  nextAdminSyncError?: string | null
 ): AppDataState {
   const current = getClientSnapshot();
   const dataSource = nextSource ?? current.dataSource;
+  const adminSyncError =
+    nextAdminSyncError !== undefined
+      ? nextAdminSyncError
+      : current.adminSyncError;
   const nextData = updater({
     services: current.services,
     availabilityRules: current.availabilityRules,
@@ -472,6 +480,7 @@ function commitStoreState(
     ...nextData,
     isHydrated: true,
     dataSource,
+    adminSyncError,
     locale: current.locale,
   };
 
@@ -651,10 +660,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const syncAdminStateFromServer = useCallback(async (): Promise<boolean> => {
     try {
       const res = await fetch("/api/admin/state", { cache: "no-store" });
-      if (!res.ok) return false;
-
-      const json = (await res.json()) as {
+      const json = (await res.json().catch(() => null)) as {
         ok?: boolean;
+        error?: string;
         source?: DataSourceMode;
         services?: Service[];
         availabilityRules?: AvailabilityRule[];
@@ -667,9 +675,22 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         kathaEvents?: KathaEvent[];
         devoteeReflections?: DevoteeReflection[];
         mediaItems?: SacredMediaItem[];
-      };
+      } | null;
 
-      if (!json.ok || json.source !== "supabase") {
+      if (!res.ok || !json?.ok) {
+        const errMessage =
+          json?.error ||
+          `Server returned HTTP ${res.status} while loading live Supabase desk records.`;
+        commitStoreState((prev) => prev, "demo", errMessage);
+        return false;
+      }
+
+      if (json.source !== "supabase") {
+        commitStoreState(
+          (prev) => prev,
+          "demo",
+          "Supabase environment variables are not configured on the server — running in local demo mode."
+        );
         return false;
       }
 
@@ -689,11 +710,17 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
             json.devoteeReflections ?? prev.devoteeReflections,
           mediaItems: json.mediaItems ?? prev.mediaItems,
         }),
-        "supabase"
+        "supabase",
+        null
       );
 
       return true;
     } catch {
+      commitStoreState(
+        (prev) => prev,
+        "demo",
+        "Network error reaching /api/admin/state. Showing offline/local data only."
+      );
       return false;
     }
   }, []);
@@ -2497,6 +2524,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       ...createInitialDataState(),
       isHydrated: true,
       dataSource: "demo",
+      adminSyncError: getClientSnapshot().adminSyncError,
       locale: readStoredLocale(),
     };
     notifyListeners();

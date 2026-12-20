@@ -654,6 +654,14 @@ export function PaymentsLedgerView() {
                       {statusInfo.label}
                     </span>
                   </div>
+                  {(row.orderId?.startsWith("order_demo_") ||
+                    row.orderId?.startsWith("order_seed_") ||
+                    row.gatewayPaymentId?.startsWith("pay_demo_") ||
+                    row.gatewayPaymentId?.startsWith("pay_seed_")) ? (
+                    <span className="inline-block rounded-full border border-[#C59B27]/50 bg-[#FBF3DC] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#7A5012]">
+                      Sample / Test Record (No Real Bank Money)
+                    </span>
+                  ) : null}
 
                   <div className="flex items-baseline justify-between gap-2">
                     <p className="font-display text-lg font-semibold text-ink">
@@ -906,6 +914,14 @@ export function PaymentsLedgerView() {
                           >
                             {statusInfo.label}
                           </span>
+                          {(row.orderId?.startsWith("order_demo_") ||
+                            row.orderId?.startsWith("order_seed_") ||
+                            row.gatewayPaymentId?.startsWith("pay_demo_") ||
+                            row.gatewayPaymentId?.startsWith("pay_seed_")) ? (
+                            <span className="mt-1 block w-fit rounded-full border border-[#C59B27]/50 bg-[#FBF3DC] px-2 py-0.5 text-[10px] font-semibold text-[#7A5012]">
+                              Sample / Test Record
+                            </span>
+                          ) : null}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3.5 text-right align-top font-semibold text-ink">
                           {formatMoney(row.payment.amount)}

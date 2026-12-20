@@ -24,6 +24,8 @@ export async function GET() {
 
   const supabaseEnabled = isSupabaseConfigured();
   let databaseReachable: boolean | null = null;
+  let schemaReady: boolean | null = null;
+  let databaseError: string | null = null;
   let servicesCount: number | null = null;
 
   if (supabaseEnabled) {
@@ -31,18 +33,39 @@ export async function GET() {
       const supabase = getSupabaseAdminClient();
       if (!supabase) {
         databaseReachable = false;
+        schemaReady = false;
+        databaseError = "Database client could not be initialized.";
       } else {
-        // Lightweight COUNT query keeps Supabase Free Tier active on daily uptime pings
-        const { count, error } = await supabase
-          .from("services")
-          .select("id", { count: "exact", head: true });
-        databaseReachable = !error;
-        if (!error && typeof count === "number") {
-          servicesCount = count;
+        // Use real GET queries (never `head: true`) so missing tables (404 PGRST205) are caught accurately
+        const [srvRes, bkgRes, payRes, inqRes] = await Promise.all([
+          supabase.from("services").select("id", { count: "exact" }).limit(1),
+          supabase.from("bookings").select("id").limit(1),
+          supabase.from("payments").select("id").limit(1),
+          supabase.from("service_inquiries").select("id").limit(1),
+        ]);
+
+        const firstErr =
+          srvRes.error || bkgRes.error || payRes.error || inqRes.error;
+        if (firstErr) {
+          databaseReachable = false;
+          schemaReady = firstErr.code === "PGRST205" ? false : null;
+          databaseError =
+            firstErr.code === "PGRST205"
+              ? `${firstErr.message} — Run supabase/schema.sql & supabase/reset_and_seed.sql on this Supabase project.`
+              : firstErr.message;
+        } else {
+          databaseReachable = true;
+          schemaReady = true;
+          if (typeof srvRes.count === "number") {
+            servicesCount = srvRes.count;
+          }
         }
       }
-    } catch {
+    } catch (err) {
       databaseReachable = false;
+      schemaReady = false;
+      databaseError =
+        err instanceof Error ? err.message : "Unable to reach Supabase.";
     }
   }
 
@@ -59,14 +82,21 @@ export async function GET() {
 
   const checks = {
     database: supabaseEnabled ? ("supabase" as const) : ("demo-local" as const),
-    ...(supabaseEnabled ? { databaseReachable, servicesCount } : {}),
+    ...(supabaseEnabled
+      ? {
+          databaseReachable,
+          schemaReady,
+          servicesCount,
+          ...(databaseError ? { databaseError } : {}),
+        }
+      : {}),
     paymentsMode,
     webhookConfigured,
     adminPasscodeCustom: isCustomAdminPasscodeConfigured(),
     googleCalendarMode,
   };
 
-  if (supabaseEnabled && databaseReachable === false) {
+  if (supabaseEnabled && (databaseReachable === false || schemaReady === false)) {
     return NextResponse.json(
       {
         ok: false,

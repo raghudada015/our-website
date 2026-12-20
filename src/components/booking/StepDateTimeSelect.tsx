@@ -112,6 +112,7 @@ export function StepDateTimeSelect({
   const [settledRequestKey, setSettledRequestKey] = useState<string | null>(
     null
   );
+  const [serverSlotError, setServerSlotError] = useState<string | null>(null);
   const [serverSlotsState, setServerSlotsState] = useState<{
     requestKey: string;
     source: "supabase" | "demo";
@@ -143,36 +144,57 @@ export function StepDateTimeSelect({
         cache: "no-store",
         signal,
       })
-        .then((res) => (res.ok ? res.json() : null))
-        .then(
-          (
-            json: {
-              ok?: boolean;
-              source?: "supabase" | "demo";
-              selectedDateISO?: ISODateString;
-              datesSummary?: DateAvailabilitySummary[];
-              isBlocked?: boolean;
-              unavailableReason?: string | null;
-              slots?: ComputedSlot[];
-            } | null
-          ) => {
-            if (cancelled) return;
-            if (json?.ok && json.source === "supabase") {
-              setServerSlotsState({
-                requestKey: key,
-                source: json.source,
-                selectedDateISO: json.selectedDateISO ?? selectedDateISO ?? "",
-                datesSummary: json.datesSummary ?? [],
-                isBlocked: Boolean(json.isBlocked),
-                unavailableReason: json.unavailableReason ?? null,
-                slots: json.slots ?? [],
-              });
-            }
+        .then(async (res) => {
+          const json = (await res.json().catch(() => null)) as {
+            ok?: boolean;
+            error?: string;
+            source?: "supabase" | "demo";
+            selectedDateISO?: ISODateString;
+            datesSummary?: DateAvailabilitySummary[];
+            isBlocked?: boolean;
+            unavailableReason?: string | null;
+            slots?: ComputedSlot[];
+          } | null;
+
+          if (!res.ok) {
+            return {
+              failedStatus: res.status,
+              errorMessage:
+                json?.error ||
+                "Live slot scheduling could not be verified with the server.",
+            };
+          }
+          return { json };
+        })
+        .then((payload) => {
+          if (cancelled) return;
+          if ("failedStatus" in payload) {
+            setServerSlotError(payload.errorMessage ?? null);
             if (!isBackground) {
               setSettledRequestKey(key);
             }
+            return;
           }
-        )
+
+          const json = payload.json;
+          if (json?.ok && json.source === "supabase") {
+            setServerSlotError(null);
+            setServerSlotsState({
+              requestKey: key,
+              source: json.source,
+              selectedDateISO: json.selectedDateISO ?? selectedDateISO ?? "",
+              datesSummary: json.datesSummary ?? [],
+              isBlocked: Boolean(json.isBlocked),
+              unavailableReason: json.unavailableReason ?? null,
+              slots: json.slots ?? [],
+            });
+          } else if (json?.ok) {
+            setServerSlotError(null);
+          }
+          if (!isBackground) {
+            setSettledRequestKey(key);
+          }
+        })
         .catch(() => {
           // Offline / demo gracefully falls back to local slotEngine computation
           if (!cancelled && !isBackground) {
@@ -580,6 +602,21 @@ export function StepDateTimeSelect({
             <span>{isManualRefreshing ? "Refreshing…" : "Refresh Slots"}</span>
           </button>
         </div>
+
+        {serverSlotError ? (
+          <div
+            role="alert"
+            className="mt-3 rounded-xl border border-kumkum bg-[#FDF2EE] px-4 py-3 text-xs leading-relaxed text-ink"
+          >
+            <p className="font-semibold text-kumkum">
+              Live Slot Sync Unavailable ({serverSlotError})
+            </p>
+            <p className="mt-0.5 text-umber">
+              Please click Refresh Slots or message our WhatsApp Seva Desk (+91
+              63555 80770) before completing checkout.
+            </p>
+          </div>
+        ) : null}
 
         {selectedSlot &&
         !isLoadingServerSlots &&
