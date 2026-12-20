@@ -203,7 +203,7 @@ export function SacredCeremoniesKathaSection() {
 
           {/* Tab 1: Sacred Yagnas */}
           {effectiveTab === "yagnas" ? (
-            <div className="mt-7 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <div className="mt-7 grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
               {liveYagnas.map((item) => {
                 const purposeTag = YAGNA_PURPOSE_TAGS[item.id] ?? item.subtitle;
                 const inquiryHref = `/contact?intent=pooja&ritual=${encodeURIComponent(
@@ -214,22 +214,22 @@ export function SacredCeremoniesKathaSection() {
                   <Link
                     key={item.id}
                     href={inquiryHref}
-                    className="temple-card-dark gold-shimmer-border group flex flex-col justify-between rounded-2xl p-3.5 transition-all hover:-translate-y-0.5 hover:border-[#F0D278]/75 sm:p-5"
+                    className="temple-card-dark gold-shimmer-border group flex flex-col justify-between rounded-2xl p-3 transition-all hover:-translate-y-0.5 hover:border-[#F0D278]/75 sm:p-5"
                   >
                     <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/55 bg-[#FAF6F0] p-1">
+                      <div className="flex items-start justify-between gap-1.5 sm:gap-2">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/55 bg-[#FAF6F0] p-1 sm:h-11 sm:w-11">
                           <SacredRitualEmblem
                             iconKey={item.iconKey}
                             className="h-full w-full"
                           />
                         </span>
-                        <span className="rounded-full border border-[#D9B343]/35 bg-[#D9B343]/12 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#F0D278] sm:text-[10px]">
+                        <span className="rounded-full border border-[#D9B343]/35 bg-[#D9B343]/12 px-1.5 py-0.5 text-[8.5px] font-bold uppercase tracking-wider text-[#F0D278] sm:px-2 sm:text-[10px]">
                           Yagna Vidhi
                         </span>
                       </div>
 
-                      <h3 className="mt-3.5 font-display text-lg font-semibold leading-snug text-[#FAF6F0] group-hover:text-[#F0D278] sm:text-xl">
+                      <h3 className="mt-3 font-display text-base font-semibold leading-snug text-[#FAF6F0] group-hover:text-[#F0D278] sm:mt-3.5 sm:text-xl">
                         {item.title}
                       </h3>
 
@@ -275,7 +275,7 @@ export function SacredCeremoniesKathaSection() {
                 </Link>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-3">
                 {livePujasPaths.map((item) => {
                   const isVisaSpecial = item.slug === "videsh-visa-puja";
                   const purposeTag = PUJA_PURPOSE_TAGS[item.id] ?? item.subtitle;
@@ -287,22 +287,22 @@ export function SacredCeremoniesKathaSection() {
                     <Link
                       key={item.id}
                       href={inquiryHref}
-                      className={`temple-card-dark gold-shimmer-border group flex flex-col justify-between rounded-2xl p-3.5 transition-all hover:-translate-y-0.5 hover:border-[#F0D278]/80 sm:p-5 ${
+                      className={`temple-card-dark gold-shimmer-border group flex flex-col justify-between rounded-2xl p-3 transition-all hover:-translate-y-0.5 hover:border-[#F0D278]/80 sm:p-5 ${
                         isVisaSpecial
                           ? "ring-1 ring-[#F0D278]/65 bg-gradient-to-br from-[#3A1E15] to-[#1A120E]"
                           : ""
                       }`}
                     >
                       <div>
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/55 bg-[#FAF6F0] p-1">
+                        <div className="flex flex-wrap items-start justify-between gap-1.5 sm:gap-2">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/55 bg-[#FAF6F0] p-1 sm:h-11 sm:w-11">
                             <SacredRitualEmblem
                               iconKey={item.iconKey}
                               className="h-full w-full"
                             />
                           </span>
                           <span
-                            className={`rounded-full px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider sm:text-[10px] ${
+                            className={`rounded-full px-2 py-0.5 text-[8.5px] font-bold uppercase tracking-wider sm:px-2.5 sm:text-[10px] ${
                               isVisaSpecial
                                 ? "bg-gradient-to-r from-[#F0D278] to-[#D9B343] text-[#1A120E]"
                                 : "border border-[#C59B27]/35 bg-[#FAF6F0]/10 text-[#E8C973]"
@@ -312,7 +312,7 @@ export function SacredCeremoniesKathaSection() {
                           </span>
                         </div>
 
-                        <h3 className="mt-3.5 font-display text-lg font-semibold leading-snug text-[#FAF6F0] group-hover:text-[#F0D278] sm:text-xl">
+                        <h3 className="mt-3 font-display text-base font-semibold leading-snug text-[#FAF6F0] group-hover:text-[#F0D278] sm:mt-3.5 sm:text-xl">
                           {item.title}
                         </h3>
 
@@ -339,7 +339,7 @@ export function SacredCeremoniesKathaSection() {
 
           {/* Tab 3: Shreemad Bhagwat Katha Cinematic Split Feature */}
           {effectiveTab === "katha" && merged.hasActiveKatha ? (
-            <div className="temple-card-dark gold-shimmer-border mt-7 rounded-3xl p-5 sm:p-8 lg:p-10">
+            <div className="temple-card-dark gold-shimmer-border mt-7 rounded-3xl p-4 sm:p-8 lg:p-10">
               <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-10">
                 {/* Vyaspeeth Stage Photo */}
                 <div className="lg:col-span-6">
@@ -374,7 +374,7 @@ export function SacredCeremoniesKathaSection() {
                     {SHREEMAD_BHAGWAT_KATHA_SPEC.microTag}
                   </span>
 
-                  <h3 className="mt-3.5 font-display text-3xl font-semibold leading-tight text-[#FAF6F0] sm:text-4xl">
+                  <h3 className="mt-3.5 font-display text-2xl font-semibold leading-tight text-[#FAF6F0] sm:text-4xl">
                     {primaryKathaService?.title ||
                       SHREEMAD_BHAGWAT_KATHA_SPEC.title}
                   </h3>

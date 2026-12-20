@@ -110,7 +110,7 @@ export function PoojaCatalogSection({
               </div>
 
               {/* Live Yagna Illustrated Cards (grid-cols-2 md:grid-cols-4) */}
-              <div className="mt-6 grid grid-cols-2 gap-3.5 md:grid-cols-4">
+              <div className="mt-6 grid grid-cols-2 gap-2.5 sm:gap-3.5 md:grid-cols-4">
                 {liveYagnas.map((item) => {
                   const blessingTag =
                     YAGNA_BLESSING_TAGS[item.id] ?? item.subtitle;
@@ -121,28 +121,28 @@ export function PoojaCatalogSection({
                   return (
                     <article
                       key={item.id}
-                      className="temple-card-ivory gold-shimmer-border group flex flex-col justify-between rounded-2xl p-3.5 transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)] sm:p-5"
+                      className="temple-card-ivory gold-shimmer-border group flex flex-col justify-between rounded-2xl p-3 transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)] sm:p-5"
                     >
                       <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/50 bg-[#FAF6F0] p-1 sm:h-12 sm:w-12">
+                        <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/50 bg-[#FAF6F0] p-1 sm:h-12 sm:w-12">
                             <SacredRitualEmblem
                               iconKey={item.iconKey}
                               className="h-full w-full"
                             />
                           </span>
-                          <span className="font-ceremonial-eyebrow text-[9px] font-bold text-[#9E3B24]">
+                          <span className="font-ceremonial-eyebrow text-[8.5px] font-bold text-[#9E3B24] sm:text-[9px]">
                             Yagna Vidhi
                           </span>
                         </div>
 
-                        <h3 className="mt-3 font-display text-lg font-semibold leading-snug text-[#1E1B18] sm:text-xl">
+                        <h3 className="mt-3 font-display text-base font-semibold leading-snug text-[#1E1B18] sm:text-xl">
                           {item.title}
                         </h3>
                         <p className="mt-1 line-clamp-2 text-[11px] font-medium leading-snug text-[#5C534A] sm:text-xs">
                           {blessingTag}
                         </p>
-                        <span className="mt-2.5 inline-flex items-center rounded-full border border-[#C59B27]/45 bg-[#FAF6F0] px-2.5 py-0.5 text-[10px] font-semibold text-[#9E3B24]">
+                        <span className="mt-2.5 inline-flex items-center rounded-full border border-[#C59B27]/45 bg-[#FAF6F0] px-2 py-0.5 text-[9.5px] font-semibold text-[#9E3B24] sm:px-2.5 sm:text-[10px]">
                           Connect for Muhurat
                         </span>
                       </div>
@@ -150,7 +150,7 @@ export function PoojaCatalogSection({
                       <div className="mt-3.5 flex items-center gap-2 border-t border-[#E2D6C5] pt-3">
                         <Link
                           href={inquiryHref}
-                          className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-full bg-[#9E3B24] px-3 py-1.5 text-xs font-semibold text-[#FAF6F0] transition-colors hover:bg-[#822E1A] sm:min-h-[42px]"
+                          className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1 rounded-full bg-[#9E3B24] px-3 py-1.5 text-xs font-semibold text-[#FAF6F0] transition-colors hover:bg-[#822E1A]"
                         >
                           <span>Inquire</span>
                           <span aria-hidden="true">→</span>
@@ -247,16 +247,16 @@ export function PoojaCatalogSection({
                   return (
                     <article
                       key={item.id}
-                      className={`group flex flex-col justify-between rounded-2xl p-3.5 transition-all hover:-translate-y-0.5 sm:p-5 ${
+                      className={`group flex flex-col justify-between rounded-2xl p-3 transition-all hover:-translate-y-0.5 sm:p-5 ${
                         isVisaSpecial
                           ? "temple-card-dark gold-shimmer-border"
                           : "temple-card-ivory gold-shimmer-border hover:shadow-[var(--shadow-card)]"
                       }`}
                     >
                       <div>
-                        <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start justify-between gap-1.5 sm:gap-2">
                           <span
-                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border p-1 sm:h-12 sm:w-12 ${
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border p-1 sm:h-12 sm:w-12 ${
                               isVisaSpecial
                                 ? "border-[#F0D278]/55 bg-[#281712]"
                                 : "border-[#C59B27]/50 bg-[#FAF6F0]"
@@ -268,7 +268,7 @@ export function PoojaCatalogSection({
                             />
                           </span>
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[9.5px] font-semibold sm:text-[10px] ${
+                            className={`rounded-full px-2 py-0.5 text-[8.5px] font-semibold sm:text-[10px] ${
                               isVisaSpecial
                                 ? "border border-[#F0D278]/65 bg-[#9E3B24] text-[#FAF6F0]"
                                 : "border border-[#C59B27]/45 bg-[#FAF6F0] text-[#9E3B24]"
@@ -279,7 +279,7 @@ export function PoojaCatalogSection({
                         </div>
 
                         <h3
-                          className={`mt-3 font-display text-lg font-semibold leading-snug sm:text-xl ${
+                          className={`mt-3 font-display text-base font-semibold leading-snug sm:text-xl ${
                             isVisaSpecial ? "text-[#FAF6F0]" : "text-[#1E1B18]"
                           }`}
                         >
@@ -293,7 +293,7 @@ export function PoojaCatalogSection({
                           {blessingTag}
                         </p>
                         <span
-                          className={`mt-2.5 inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                          className={`mt-2.5 inline-flex items-center rounded-full px-2 py-0.5 text-[9.5px] font-semibold sm:px-2.5 sm:text-[10px] ${
                             isVisaSpecial
                               ? "border border-[#F0D278]/50 bg-[#120A07]/75 text-[#F0D278]"
                               : "border border-[#C59B27]/45 bg-[#FAF6F0] text-[#9E3B24]"
@@ -312,7 +312,7 @@ export function PoojaCatalogSection({
                       >
                         <Link
                           href={inquiryHref}
-                          className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors sm:min-h-[42px] ${
+                          className={`inline-flex min-h-[42px] flex-1 items-center justify-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                             isVisaSpecial
                               ? "border border-[#F0D278]/75 bg-[#FAF6F0] text-[#1A120E] hover:bg-[#F0D278]"
                               : "bg-[#9E3B24] text-[#FAF6F0] hover:bg-[#822E1A]"

@@ -710,7 +710,7 @@ export function StepDateTimeSelect({
                   <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-umber">
                     {period}
                   </h3>
-                  <div className="mt-2.5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
                     {periodSlots.map((slot) => {
                       const isSelected =
                         selectedSlot?.slotId === slot.slotId;
@@ -745,7 +745,7 @@ export function StepDateTimeSelect({
                               onSelectSlot(slot);
                             }
                           }}
-                          className={`flex min-h-[60px] cursor-pointer flex-col items-center justify-center rounded-xl border px-3 py-2.5 text-center transition-all ${
+                          className={`flex min-h-[60px] cursor-pointer flex-col items-center justify-center rounded-xl border px-2 py-2.5 text-center transition-all sm:px-3 ${
                             !slot.isAvailable
                               ? "cursor-not-allowed border-border-subtle bg-parchment/70 text-umber/70"
                               : isSelected

@@ -226,30 +226,30 @@ export function FourPillarsSection({
               {/* Card 1 — Signature Dark-Gold Spotlight: Horoscope / Janma Kundli */}
               {flagshipKundli ? (
                 <Reveal delay={0.05}>
-                  <article className="temple-card-dark gold-shimmer-border group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl p-6 sm:p-8">
+                  <article className="temple-card-dark gold-shimmer-border group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl p-5 sm:p-8">
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[#D9B343]/12 blur-2xl"
                     />
 
                     <div>
-                      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#C59B27]/25 pb-5">
-                        <div className="flex items-center gap-4">
-                          <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-[#C59B27]/50 bg-[#FAF6F0] p-1.5 shadow-[var(--shadow-gold-glow)] sm:h-24 sm:w-24">
+                      <div className="flex items-start justify-between gap-2.5 border-b border-[#C59B27]/25 pb-4 sm:gap-4 sm:pb-5">
+                        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+                          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#C59B27]/50 bg-[#FAF6F0] p-1 shadow-[var(--shadow-gold-glow)] sm:h-24 sm:w-24 sm:p-1.5">
                             <KundliChartArtwork className="h-full w-full" />
                           </span>
-                          <div className="space-y-2">
-                            <span className="inline-flex items-center rounded-full bg-gradient-to-r from-[#F0D278] to-[#D9B343] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#1A120E]">
+                          <div className="min-w-0 space-y-1.5 sm:space-y-2">
+                            <span className="inline-flex items-center rounded-full bg-gradient-to-r from-[#F0D278] to-[#D9B343] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#1A120E] sm:px-3 sm:py-1 sm:text-[10px] sm:tracking-[0.16em]">
                               {flagshipKundli.badge ?? "Most Requested"}
                             </span>
-                            <p className="font-ceremonial-eyebrow text-[10px] text-[#D5C5B2]">
+                            <p className="font-ceremonial-eyebrow text-[9.5px] text-[#D5C5B2] sm:text-[10px]">
                               હોરોસ્કોપ • Flagship Reading
                             </p>
                           </div>
                         </div>
 
-                        <div className="text-right">
-                          <p className="gold-foil-text font-display text-4xl font-bold leading-none tabular-nums sm:text-5xl">
+                        <div className="shrink-0 text-right">
+                          <p className="gold-foil-text font-display text-3xl font-bold leading-none tabular-nums sm:text-5xl">
                             {formatServicePriceLabel(
                               flagshipKundli,
                               activeCurrency
@@ -264,7 +264,7 @@ export function FourPillarsSection({
                         </div>
                       </div>
 
-                      <h3 className="mt-5 font-display text-3xl font-semibold leading-tight text-[#FAF6F0]">
+                      <h3 className="mt-4 font-display text-2xl font-semibold leading-tight text-[#FAF6F0] sm:mt-5 sm:text-3xl">
                         {flagshipKundli.title}
                       </h3>
 
@@ -304,25 +304,25 @@ export function FourPillarsSection({
               {/* Card 2 — Architectural Warm Parchment + Gold-Grid Card: Vastu Shastra */}
               {flagshipVastu ? (
                 <Reveal delay={0.1}>
-                  <article className="temple-card-ivory bg-sacred-lattice gold-shimmer-border group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl p-6 sm:p-8">
+                  <article className="temple-card-ivory bg-sacred-lattice gold-shimmer-border group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl p-5 sm:p-8">
                     <div>
-                      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#C59B27]/30 pb-5">
-                        <div className="flex items-center gap-4">
-                          <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-[#C59B27]/50 bg-[#FAF6F0] p-1.5 shadow-[var(--shadow-subtle)] sm:h-24 sm:w-24">
+                      <div className="flex items-start justify-between gap-2.5 border-b border-[#C59B27]/30 pb-4 sm:gap-4 sm:pb-5">
+                        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+                          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#C59B27]/50 bg-[#FAF6F0] p-1 shadow-[var(--shadow-subtle)] sm:h-24 sm:w-24 sm:p-1.5">
                             <VastuMandalaArtwork className="h-full w-full" />
                           </span>
-                          <div className="space-y-2">
-                            <span className="inline-flex items-center rounded-full border border-[#9E3B24]/30 bg-[#9E3B24] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#FAF6F0]">
+                          <div className="min-w-0 space-y-1.5 sm:space-y-2">
+                            <span className="inline-flex items-center rounded-full border border-[#9E3B24]/30 bg-[#9E3B24] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#FAF6F0] sm:px-3 sm:py-1 sm:text-[10px] sm:tracking-[0.16em]">
                               {flagshipVastu.badge ?? "Home & Commercial"}
                             </span>
-                            <p className="font-ceremonial-eyebrow text-[10px] text-[#5C534A]">
+                            <p className="font-ceremonial-eyebrow text-[9.5px] text-[#5C534A] sm:text-[10px]">
                               વાસ્તુ શાસ્ત્ર • Spatial Alignment
                             </p>
                           </div>
                         </div>
 
-                        <div className="text-right">
-                          <p className="font-display text-4xl font-bold leading-none tabular-nums text-[#9E3B24] sm:text-5xl">
+                        <div className="shrink-0 text-right">
+                          <p className="font-display text-3xl font-bold leading-none tabular-nums text-[#9E3B24] sm:text-5xl">
                             {formatServicePriceLabel(
                               flagshipVastu,
                               activeCurrency
@@ -337,7 +337,7 @@ export function FourPillarsSection({
                         </div>
                       </div>
 
-                      <h3 className="mt-5 font-display text-3xl font-semibold leading-tight text-[#1E1B18]">
+                      <h3 className="mt-4 font-display text-2xl font-semibold leading-tight text-[#1E1B18] sm:mt-5 sm:text-3xl">
                         {flagshipVastu.title}
                       </h3>
 

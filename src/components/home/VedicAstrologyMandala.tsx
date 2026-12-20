@@ -834,7 +834,7 @@ export function VedicAstrologyMandala() {
 
           {/* 120-Year Vimshottari Mahadasha Proportional Timing Bar */}
           <div className="mb-3">
-            <div className="mb-1 flex items-center justify-between text-[10px] text-[#D8CBB8]">
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] text-[#D8CBB8]">
               <span className="font-semibold text-[#F0D278]">
                 120-Year Vimshottari Cycle
               </span>
@@ -904,7 +904,7 @@ export function VedicAstrologyMandala() {
                     type="button"
                     onClick={() => selectGraha(graha.id)}
                     aria-pressed={isSelected}
-                    className={`min-h-[38px] cursor-pointer rounded-lg border px-2 py-1 text-center text-[11px] font-semibold transition-all ${
+                    className={`min-h-[44px] cursor-pointer rounded-lg border px-2 py-1 text-center text-[11px] font-semibold transition-all ${
                       isSelected
                         ? "border-[#F0D278] bg-[#C59B27]/25 text-[#FAF6F0]"
                         : "border-[#C59B27]/20 bg-[#281712]/70 text-[#D8CBB8] hover:border-[#C59B27]/55"
@@ -919,7 +919,7 @@ export function VedicAstrologyMandala() {
               })}
             </div>
           ) : (
-            <div className="mt-2.5 grid grid-cols-4 gap-1.5 sm:grid-cols-6">
+            <div className="mt-2.5 grid grid-cols-3 gap-1.5 sm:grid-cols-4 md:grid-cols-6">
               {BHAVA_NODES.map((house) => {
                 const isSelected = selectedBhavaNum === house.num;
                 return (
@@ -928,7 +928,7 @@ export function VedicAstrologyMandala() {
                     type="button"
                     onClick={() => selectBhava(house.num)}
                     aria-pressed={isSelected}
-                    className={`min-h-[38px] cursor-pointer rounded-lg border px-1.5 py-1 text-center text-[11px] font-semibold transition-all ${
+                    className={`min-h-[44px] cursor-pointer rounded-lg border px-2 py-1 text-center text-[11px] font-semibold transition-all ${
                       isSelected
                         ? "border-[#F0D278] bg-[#C59B27]/25 text-[#FAF6F0]"
                         : "border-[#C59B27]/20 bg-[#281712]/70 text-[#D8CBB8] hover:border-[#C59B27]/55"
@@ -963,7 +963,7 @@ export function VedicAstrologyMandala() {
                   </div>
                   <Link
                     href={activeGraha.ctaHref}
-                    className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border border-[#F0D278]/75 bg-[#9E3B24] px-4 py-1.5 text-xs font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-colors hover:border-[#F0D278] hover:bg-[#822E1A]"
+                    className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#F0D278]/75 bg-[#9E3B24] px-4 py-1.5 text-xs font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-colors hover:border-[#F0D278] hover:bg-[#822E1A] sm:w-auto"
                   >
                     <span>{activeGraha.ctaLabel}</span>
                     <span aria-hidden="true">→</span>
@@ -993,7 +993,7 @@ export function VedicAstrologyMandala() {
                   </div>
                   <Link
                     href={activeBhava.ctaHref}
-                    className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border border-[#F0D278]/75 bg-[#9E3B24] px-4 py-1.5 text-xs font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-colors hover:border-[#F0D278] hover:bg-[#822E1A]"
+                    className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#F0D278]/75 bg-[#9E3B24] px-4 py-1.5 text-xs font-semibold text-[#FAF6F0] shadow-[var(--shadow-subtle)] transition-colors hover:border-[#F0D278] hover:bg-[#822E1A] sm:w-auto"
                   >
                     <span>{activeBhava.ctaLabel}</span>
                     <span aria-hidden="true">→</span>

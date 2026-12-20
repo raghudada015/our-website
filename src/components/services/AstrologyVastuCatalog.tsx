@@ -193,11 +193,11 @@ export function AstrologyVastuCatalog({
             {(flagshipKundli || flagshipVastu) && (
           <div className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2">
             {flagshipKundli ? (
-              <article className="temple-card-dark gold-shimmer-border group flex flex-col justify-between overflow-hidden rounded-3xl p-6 sm:p-7">
+              <article className="temple-card-dark gold-shimmer-border group flex flex-col justify-between overflow-hidden rounded-3xl p-4 sm:p-7">
                 <div>
                   {/* 50% Visual Artwork + Giant Fee Stage */}
-                  <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#C59B27]/35 bg-[#120A07]/75 p-4 sm:p-5">
-                    <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-[#C59B27]/40 bg-[#1A120E] p-2 sm:h-28 sm:w-28">
+                  <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#C59B27]/35 bg-[#120A07]/75 p-3.5 sm:gap-4 sm:p-5">
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[#C59B27]/40 bg-[#1A120E] p-1.5 sm:h-28 sm:w-28 sm:p-2">
                       <KundliChartArtwork className="h-full w-full transition-transform duration-500 group-hover:scale-105" />
                     </div>
 
@@ -205,7 +205,7 @@ export function AstrologyVastuCatalog({
                       <span className="inline-flex rounded-full border border-[#F0D278]/60 bg-[#9E3B24] px-2.5 py-0.5 font-ceremonial-eyebrow text-[9px] font-bold text-[#FAF6F0]">
                         Most Requested
                       </span>
-                      <p className="gold-foil-text mt-2 font-display text-4xl font-bold leading-none tabular-sacred sm:text-5xl">
+                      <p className="gold-foil-text mt-2 font-display text-3xl font-bold leading-none tabular-sacred sm:text-5xl">
                         {formatServicePriceLabel(
                           flagshipKundli,
                           activeCurrency
@@ -281,11 +281,11 @@ export function AstrologyVastuCatalog({
             ) : null}
 
             {flagshipVastu ? (
-              <article className="temple-card-ivory gold-shimmer-border group flex flex-col justify-between overflow-hidden rounded-3xl p-6 sm:p-7">
+              <article className="temple-card-ivory gold-shimmer-border group flex flex-col justify-between overflow-hidden rounded-3xl p-4 sm:p-7">
                 <div>
                   {/* 50% Visual Vastu Mandala + Giant Fee Stage */}
-                  <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#C59B27]/40 bg-[#FAF6F0]/90 p-4 sm:p-5">
-                    <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-[#C59B27]/45 bg-[#F2E9DC] p-2 sm:h-28 sm:w-28">
+                  <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#C59B27]/40 bg-[#FAF6F0]/90 p-3.5 sm:gap-4 sm:p-5">
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[#C59B27]/45 bg-[#F2E9DC] p-1.5 sm:h-28 sm:w-28 sm:p-2">
                       <VastuMandalaArtwork className="h-full w-full transition-transform duration-500 group-hover:scale-105" />
                     </div>
 
@@ -293,7 +293,7 @@ export function AstrologyVastuCatalog({
                       <span className="inline-flex rounded-full border border-[#C59B27]/50 bg-[#F2E9DC] px-2.5 py-0.5 font-ceremonial-eyebrow text-[9px] font-bold text-[#9E3B24]">
                         Home &amp; Commercial
                       </span>
-                      <p className="mt-2 font-display text-4xl font-bold leading-none tabular-sacred text-[#9E3B24] sm:text-5xl">
+                      <p className="mt-2 font-display text-3xl font-bold leading-none tabular-sacred text-[#9E3B24] sm:text-5xl">
                         {formatServicePriceLabel(
                           flagshipVastu,
                           activeCurrency
@@ -400,14 +400,14 @@ export function AstrologyVastuCatalog({
                 <div className="mt-4 flex items-center gap-2 border-t border-[#E2D6C5] pt-3.5">
                   <Link
                     href={`/book?service=${service.slug}`}
-                    className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1 rounded-full bg-[#9E3B24] px-3.5 py-2 text-xs font-semibold text-[#FAF6F0] transition-colors hover:bg-[#822E1A]"
+                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-full bg-[#9E3B24] px-3.5 py-2 text-xs font-semibold text-[#FAF6F0] transition-colors hover:bg-[#822E1A]"
                   >
                     <span>Book Slot</span>
                     <span aria-hidden="true">→</span>
                   </Link>
                   <Link
                     href={`/services/${service.slug}`}
-                    className="inline-flex min-h-[42px] items-center justify-center rounded-full border border-[#CEBFA8] bg-[#FAF6F0] px-3 py-2 text-xs font-semibold text-[#1E1B18] transition-colors hover:border-[#C59B27]"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#CEBFA8] bg-[#FAF6F0] px-3.5 py-2 text-xs font-semibold text-[#1E1B18] transition-colors hover:border-[#C59B27]"
                   >
                     Details
                   </Link>

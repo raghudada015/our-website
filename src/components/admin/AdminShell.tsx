@@ -284,7 +284,7 @@ export function AdminShell({
               type="button"
               onClick={onOpenSearch}
               aria-label="Open quick lookup search"
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 border border-border-subtle bg-[#FAF6F0] px-2.5 text-xs font-medium text-umber transition-colors hover:border-marigold hover:text-ink"
+              className="inline-flex h-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border-subtle bg-[#FAF6F0] px-2.5 text-xs font-medium text-umber transition-colors hover:border-marigold hover:text-ink"
             >
               <svg
                 viewBox="0 0 20 20"
@@ -306,7 +306,7 @@ export function AdminShell({
                   strokeLinecap="round"
                 />
               </svg>
-              <span>Search</span>
+              <span className="hidden sm:inline">Search</span>
             </button>
           ) : null}
 
@@ -324,7 +324,8 @@ export function AdminShell({
             }}
             className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-kumkum bg-kumkum px-3 py-2 text-xs font-semibold text-ivory transition-colors hover:border-marigold"
           >
-            + Calendar Block
+            <span className="sm:hidden">+ Block</span>
+            <span className="hidden sm:inline">+ Calendar Block</span>
           </button>
         </div>
       </header>

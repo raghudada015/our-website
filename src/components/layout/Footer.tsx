@@ -194,7 +194,7 @@ export function Footer() {
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className="inline-flex min-h-[28px] items-center text-[#D8CBB8] transition-colors hover:text-[#E5C158]"
+                      className="inline-flex min-h-[36px] items-center text-[#D8CBB8] transition-colors hover:text-[#E5C158] lg:min-h-[28px]"
                     >
                       {item.label}
                     </Link>

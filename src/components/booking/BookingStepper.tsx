@@ -10,6 +10,7 @@ interface StepDef {
   shortCode: string;
   title: string;
   mobileTitle: string;
+  compactChip: string;
 }
 
 interface BookingStepperProps {
@@ -24,24 +25,28 @@ const BOOKING_STEPS: readonly StepDef[] = [
     shortCode: "1",
     title: "1. Service",
     mobileTitle: "Service",
+    compactChip: "Service",
   },
   {
     number: 2,
     shortCode: "2",
     title: "2. Date & Time",
     mobileTitle: "Date & Time",
+    compactChip: "Slot",
   },
   {
     number: 3,
     shortCode: "3",
     title: "3. Birth / Vastu Details",
     mobileTitle: "Birth / Vastu Details",
+    compactChip: "Details",
   },
   {
     number: 4,
     shortCode: "4",
     title: "4. Confirm",
     mobileTitle: "Confirm",
+    compactChip: "Pay",
   },
 ];
 
@@ -130,7 +135,7 @@ export function BookingStepper({
               onClick={() => isClickable && onStepSelect?.(item.number)}
               aria-current={isCurrent ? "step" : undefined}
               aria-label={item.title}
-              className={`flex min-h-[38px] items-center justify-center gap-1 rounded-xl border px-1.5 text-[11px] font-semibold transition-colors ${
+              className={`flex min-h-[42px] items-center justify-center gap-1 rounded-xl border px-1 text-[10.5px] font-semibold transition-colors sm:text-[11px] ${
                 isCurrent
                   ? "border-kumkum bg-kumkum text-ivory"
                   : isCompleted
@@ -139,7 +144,7 @@ export function BookingStepper({
               }`}
             >
               <span>{item.shortCode}.</span>
-              <span className="truncate">{item.mobileTitle.split(" ")[0]}</span>
+              <span>{item.compactChip}</span>
               {isCompleted ? (
                 <span aria-hidden="true" className="text-marigold">
                   ✓
